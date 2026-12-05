@@ -1,0 +1,11 @@
+{
+  "expected_assets": 248,
+  "device_photos_expected": 240,
+  "server_only_photos_expected": 8,
+  "server_assets": 248,
+  "server_distinct_checksums": 248,
+  "missing_on_server": [],
+  "unexpected_on_server": [],
+  "file_name_differs": [],
+  "all_checksums_match": true
+}

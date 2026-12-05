@@ -1,0 +1,4 @@
+.env
+library/
+postgres/
+.api-key

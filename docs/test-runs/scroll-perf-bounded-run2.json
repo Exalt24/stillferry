@@ -1,0 +1,23 @@
+{
+  "file": "scroll-perf-bounded.json",
+  "cache_mode": "bounded",
+  "photos": 2200,
+  "flings_down": 32,
+  "flings_total": 64,
+  "scroll_seconds": 41.7,
+  "process_max_rss_mb": 288.4,
+  "process_rss_mb_at_end": 277.9,
+  "frames": 1144,
+  "budget_ms": 16.67,
+  "build_ms_p50": 3.18,
+  "build_ms_p95": 9.1,
+  "build_ms_p99": 14.33,
+  "build_ms_max": 23.64,
+  "raster_ms_p50": 7.8,
+  "raster_ms_p95": 17.59,
+  "raster_ms_max": 388.66,
+  "total_span_ms_p95": 28.02,
+  "janky_build_percent": 0.7,
+  "janky_raster_percent": 7.95,
+  "janky_frame_percent": 8.65
+}

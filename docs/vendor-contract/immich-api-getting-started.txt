@@ -1,0 +1,124 @@
+URL: https://api.immich.app/getting-started
+STATUS: 200
+
+Search...
+
+/
+Introduction
+Getting started
+Authentication
+Permissions
+SDK
+Endpoints
+Models
+
+Endpoints
+
+API keys
+Activities
+Albums
+Asset files
+Assets
+Authentication
+Authentication (admin)
+Cluster groups
+Config (admin)
+Config (public)
+Config (user)
+Database Backups (admin)
+Deprecated
+Download
+Duplicates
+Faces
+Integrity (admin)
+Jobs
+Libraries
+Maintenance (admin)
+Map
+Memories
+Notifications
+Notifications (admin)
+Partners
+Passkeys
+People
+Plugins
+Queues
+Search
+Server
+Sessions
+Shared links
+Stacks
+Sync
+System config
+System metadata
+Tags
+Timeline
+Trash
+Users
+Users (admin)
+Views
+Workflows
+Getting started
+
+Learn how to authorize your requests to the Immich API
+
+1. Create an API key
+
+The easiest way to get started building with the Immich API is to create an API key. API keys can be created in User Settings > API Keys in the Immich web application. While they can be created with fine-grainted permissions, the easiest way to get started is to just use the Permission: all permission. For more details on the permissions system, see the Permission documentation page.
+
+Warning
+
+API keys are like passwords, which can give access to your account. It is important to keep them safe, and only share them with applications you trust.
+
+Tip
+
+Use the live response feature to view real data from the Immich API
+
+2. Explore!
+
+Explore the documentation, view Endpoints, Models and other resources to learn more about the Immich API.
+
+Next Steps
+
+Learn about Authentication
+Learn about Permissions
+
+Download
+
+Android
+
+iOS
+
+Server
+
+Company
+
+FUTO
+
+Purchase
+
+Merch
+
+Sites
+
+Documentation
+
+My Immich
+
+Immich API
+
+Immich Data
+
+Immich Datasets
+
+Awesome Immich
+
+Miscellaneous
+
+Roadmap
+
+Cursed Knowledge
+
+Privacy Policy
+
+FAQ

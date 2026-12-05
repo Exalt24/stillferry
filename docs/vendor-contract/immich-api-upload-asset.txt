@@ -1,0 +1,179 @@
+URL: https://api.immich.app/endpoints/assets/uploadAsset
+STATUS: 200
+
+Search...
+
+/
+Introduction
+Getting started
+Authentication
+Permissions
+SDK
+Endpoints
+Models
+
+Endpoints
+
+API keys
+Activities
+Albums
+Asset files
+Assets
+Authentication
+Authentication (admin)
+Cluster groups
+Config (admin)
+Config (public)
+Config (user)
+Database Backups (admin)
+Deprecated
+Download
+Duplicates
+Faces
+Integrity (admin)
+Jobs
+Libraries
+Maintenance (admin)
+Map
+Memories
+Notifications
+Notifications (admin)
+Partners
+Passkeys
+People
+Plugins
+Queues
+Search
+Server
+Sessions
+Shared links
+Stacks
+Sync
+System config
+System metadata
+Tags
+Timeline
+Trash
+Users
+Users (admin)
+Views
+Workflows
+Upload asset
+
+Uploads a new asset to the server.
+
+Status:Stable
+Auth: Shared Link
+Permission: asset.upload
+
+POST
+/assets
+uploadAsset
+
+Query Parameters
+Property
+Type
+Status
+Description
+key
+String
+slug
+String
+Request
+Property
+Type
+Status
+Description
+assetData *
+binary
+Asset file data
+duration
+Number
+Duration in milliseconds (for videos)
+fileCreatedAt *
+DateTime
+File creation date
+fileModifiedAt *
+DateTime
+File modification date
+filename
+String
+Filename
+isFavorite
+Boolean
+Mark as favorite
+livePhotoVideoId
+UUID
+Live photo video ID
+metadata
+AssetMetadataUpsertItemDto[]
+Asset metadata items
+sidecarData
+binary
+Sidecar file data
+visibility
+AssetVisibility
+Responses
+200
+-
+AssetMediaResponseDto
+201
+-
+AssetMediaResponseDto
+History
+v2 — Marked as Status:Stable
+v1 — Marked as Status:Beta
+v1 — Added
+Live Response
+
+Connect to a demo server, or your own, to try this endpoint.
+
+Connect
+
+Previous
+
+Assets.updateAssets
+
+Next
+
+Assets.deleteAssets
+
+Download
+
+Android
+
+iOS
+
+Server
+
+Company
+
+FUTO
+
+Purchase
+
+Merch
+
+Sites
+
+Documentation
+
+My Immich
+
+Immich API
+
+Immich Data
+
+Immich Datasets
+
+Awesome Immich
+
+Miscellaneous
+
+Roadmap
+
+Cursed Knowledge
+
+Privacy Policy
+
+FAQ

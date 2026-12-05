@@ -1,0 +1,12 @@
+{
+  "queue": {
+    "done": {
+      "count": 240,
+      "attempts_total": 0,
+      "found_on_server_already": 0
+    }
+  },
+  "local_assets": 240,
+  "local_hashed": 240,
+  "remote_assets_known": 248
+}

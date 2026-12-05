@@ -1,0 +1,38 @@
+# integration_test/db_connections_test.dart, run on the Android 14 emulator (flutter test -d emulator-5556)
+
+## the fix in place (singleInstance: false, 4 sqflite worker threads, one batch per replace, scan generations kept with MAX and removed with <)
+00:00 +0: loading C:/Projects/Professional/Projects/Apps/stillferry/integration_test/db_connections_test.dart
+00:00 +0: closing one connection leaves the other open
+00:00 +1: two scans running at once do not delete each other photos
+00:01 +2: two connections replacing the server list at once both finish
+CONTENTION 30 concurrent replaces of 200 rows on two connections: 9360 ms
+00:10 +3: (tearDownAll)
+00:10 +3: All tests passed!
+
+## scan test with the old logic (seen_gen overwritten, rows removed with <>): the two scans delete each other's photos
+00:00 +0: loading C:/Projects/Professional/Projects/Apps/stillferry/integration_test/db_connections_test.dart
+00:00 +0: closing one connection leaves the other open
+00:00 +1: two scans running at once do not delete each other photos
+Expected: <200>
+  Actual: <0>
+00:01 +1 -1: two scans running at once do not delete each other photos [E]
+  Test failed. See exception logs above.
+00:01 +1 -1: two connections replacing the server list at once both finish
+CONTENTION 30 concurrent replaces of 200 rows on two connections: 9342 ms
+00:10 +2 -1: (tearDownAll)
+00:10 +2 -1: Some tests failed.
+
+## sqflite's default singleInstance: true (the first test)
+DatabaseException(error database_closed)
+00:00 +0 -1: closing one connection leaves the other open [E]
+00:01 +0 -1: Some tests failed.
+
+## one worker thread, db.transaction (the second test; the future never completed)
+The following TimeoutException was thrown running a test:
+TimeoutException after 0:00:40.000000: Future not completed
+00:41 +1 -1: two connections replacing the server list at once both finish [E]
+
+## one worker thread, one batch per replace (the second test; still stalled)
+The following TimeoutException was thrown running a test:
+TimeoutException after 0:00:40.000000: Future not completed
+00:41 +1 -1: two connections replacing the server list at once both finish [E]

@@ -1,0 +1,204 @@
+{
+  "naive": {
+    "runs": 3,
+    "janky_frame_percent": {
+      "values": [
+        14.57,
+        12.15,
+        9.95
+      ],
+      "median": 12.15
+    },
+    "janky_build_percent": {
+      "values": [
+        0.98,
+        0.98,
+        1.06
+      ],
+      "median": 0.98
+    },
+    "janky_raster_percent": {
+      "values": [
+        13.58,
+        11.26,
+        8.89
+      ],
+      "median": 11.26
+    },
+    "build_ms_p50": {
+      "values": [
+        3.41,
+        3.65,
+        3.69
+      ],
+      "median": 3.65
+    },
+    "build_ms_p95": {
+      "values": [
+        11.29,
+        10.11,
+        9.87
+      ],
+      "median": 10.11
+    },
+    "raster_ms_p50": {
+      "values": [
+        8.93,
+        7.52,
+        6.57
+      ],
+      "median": 7.52
+    },
+    "raster_ms_p95": {
+      "values": [
+        20.44,
+        20.74,
+        18.15
+      ],
+      "median": 20.44
+    },
+    "total_span_ms_p95": {
+      "values": [
+        39.82,
+        40.34,
+        35.74
+      ],
+      "median": 39.82
+    },
+    "tiles_with_picture_percent_mean": {
+      "values": [
+        53.2
+      ],
+      "median": 53.2
+    },
+    "peak_total_pss_kb": {
+      "values": [
+        295783,
+        279887,
+        271500
+      ],
+      "median": 279887,
+      "median_mb": 273.3
+    },
+    "peak_native_heap_kb": {
+      "values": [
+        156544,
+        134944,
+        133104
+      ],
+      "median": 134944,
+      "median_mb": 131.8
+    },
+    "peak_java_heap_kb": {
+      "values": [
+        21068,
+        17712,
+        17680
+      ],
+      "median": 17712,
+      "median_mb": 17.3
+    }
+  },
+  "bounded": {
+    "runs": 3,
+    "janky_frame_percent": {
+      "values": [
+        20.05,
+        8.65,
+        9.75
+      ],
+      "median": 9.75
+    },
+    "janky_build_percent": {
+      "values": [
+        2.85,
+        0.7,
+        0.79
+      ],
+      "median": 0.79
+    },
+    "janky_raster_percent": {
+      "values": [
+        17.74,
+        7.95,
+        8.96
+      ],
+      "median": 8.96
+    },
+    "build_ms_p50": {
+      "values": [
+        4.01,
+        3.18,
+        3.14
+      ],
+      "median": 3.18
+    },
+    "build_ms_p95": {
+      "values": [
+        13.52,
+        9.1,
+        9.56
+      ],
+      "median": 9.56
+    },
+    "raster_ms_p50": {
+      "values": [
+        10.09,
+        7.8,
+        7.91
+      ],
+      "median": 7.91
+    },
+    "raster_ms_p95": {
+      "values": [
+        24.64,
+        17.59,
+        18.61
+      ],
+      "median": 18.61
+    },
+    "total_span_ms_p95": {
+      "values": [
+        51.0,
+        28.02,
+        33.6
+      ],
+      "median": 33.6
+    },
+    "tiles_with_picture_percent_mean": {
+      "values": [
+        34.8
+      ],
+      "median": 34.8
+    },
+    "peak_total_pss_kb": {
+      "values": [
+        201257,
+        205963,
+        204358
+      ],
+      "median": 204358,
+      "median_mb": 199.6
+    },
+    "peak_native_heap_kb": {
+      "values": [
+        58708,
+        64244,
+        61040
+      ],
+      "median": 61040,
+      "median_mb": 59.6
+    },
+    "peak_java_heap_kb": {
+      "values": [
+        15256,
+        14976,
+        16844
+      ],
+      "median": 15256,
+      "median_mb": 14.9
+    }
+  },
+  "peak_pss_change_percent": -27.0,
+  "native_heap_change_percent": -54.8
+}

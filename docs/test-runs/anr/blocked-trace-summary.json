@@ -1,0 +1,65 @@
+{
+  "trace": "blocked-trace.pftrace",
+  "longest_slices": [
+    {
+      "name": "DartMessenger#handleMessageFromDart on dev.exalt24.stillferry/media",
+      "ms": 11576.16,
+      "thread": "lt24.stillferry",
+      "on_main_thread": 1
+    },
+    {
+      "name": "stillferry.media.page",
+      "ms": 11484.28,
+      "thread": "lt24.stillferry",
+      "on_main_thread": 1
+    },
+    {
+      "name": "HandleMessage",
+      "ms": 704.59,
+      "thread": "DartWorker",
+      "on_main_thread": 0
+    },
+    {
+      "name": "DartIsolate::HandleMessage",
+      "ms": 650.44,
+      "thread": "lt24.stillferry",
+      "on_main_thread": 1
+    },
+    {
+      "name": "Dart_HandleMessage",
+      "ms": 650.41,
+      "thread": "lt24.stillferry",
+      "on_main_thread": 1
+    },
+    {
+      "name": "HandleMessage",
+      "ms": 650.34,
+      "thread": "lt24.stillferry",
+      "on_main_thread": 1
+    },
+    {
+      "name": "BUILD",
+      "ms": 641.7,
+      "thread": "lt24.stillferry",
+      "on_main_thread": 1
+    },
+    {
+      "name": "VsyncProcessCallback",
+      "ms": 563.39,
+      "thread": "lt24.stillferry",
+      "on_main_thread": 1
+    }
+  ],
+  "media_page_slices": [
+    {
+      "ms": 11484.28,
+      "thread": "lt24.stillferry",
+      "on_main_thread": 1
+    }
+  ],
+  "main_thread_frames": {
+    "frames": 35,
+    "over_budget": 4,
+    "longest_ms": 145.7
+  }
+}

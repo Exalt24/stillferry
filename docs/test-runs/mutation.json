@@ -1,0 +1,381 @@
+{
+  "mutants": [
+    {
+      "id": "M01",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "queue keeps one entry per checksum",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +16 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum [E]",
+        "00:00 +34 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
+      ]
+    },
+    {
+      "id": "M02",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "photos the server already holds are never queued",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +16 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum [E]",
+        "00:00 +36 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
+      ]
+    },
+    {
+      "id": "M03",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "recovery after a kill takes in-flight entries back",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +30 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale returns in-flight photos to pending and charges nothing [E]",
+        "00:00 +30 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale with a lease leaves a fresh lease alone [E]",
+        "00:00 +32 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
+      ]
+    },
+    {
+      "id": "M04",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a lease only expires after its time",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +31 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale returns in-flight photos to pending and charges nothing [E]",
+        "00:00 +32 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale with a lease leaves a fresh lease alone [E]",
+        "00:00 +32 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
+      ]
+    },
+    {
+      "id": "M05",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a waiting photo is not retried before its time",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +19 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a network failure waits with backoff and costs an attempt, then succeeds later [E]",
+        "00:00 +24 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a failed check puts the whole batch to wait [E]",
+        "00:00 +25 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a verdict that is missing for a photo counts as a failure of that photo only [E]"
+      ]
+    },
+    {
+      "id": "M06",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "the deadline ends a run",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +28 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run the deadline stops the run and says more work is left [E]"
+      ]
+    },
+    {
+      "id": "M07",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a closed gate stops the run before the next batch",
+      "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +26 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a closed gate stops the run before anything is sent and keeps the photos pending [E]"
+      ]
+    },
+    {
+      "id": "M08",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a closed gate stops the run between photos",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +29 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a gate that closes between photos stops after the current one [E]"
+      ]
+    },
+    {
+      "id": "M09",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "newest photos go first",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +18 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run sends newest photos first and checks in batches of the given size [E]",
+        "00:00 +26 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a verdict that is missing for a photo counts as a failure of that photo only [E]"
+      ]
+    },
+    {
+      "id": "M10",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a refused key on the check call stops the run",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +23 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a refused key on the check call also stops the run without a charge [E]"
+      ]
+    },
+    {
+      "id": "M11",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a refused key on an upload is not charged as an attempt",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +22 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a refused key stops the run and charges no attempt [E]"
+      ]
+    },
+    {
+      "id": "M12",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a rejected file fails for good",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +20 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a rejected photo fails for good on the first try [E]",
+        "00:00 +43 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
+      ]
+    },
+    {
+      "id": "M13",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a photo fails for good at the maximum attempt count",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +21 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run gives up after the maximum number of attempts [E]"
+      ]
+    },
+    {
+      "id": "M14",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "the backoff stops growing at the cap",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +15 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: RetryPolicy is never below the base or above the cap, and never shrinks [E]"
+      ]
+    },
+    {
+      "id": "M15",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "the backoff doubles",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +14 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: RetryPolicy doubles with each failure and stops at the cap [E]"
+      ]
+    },
+    {
+      "id": "M16",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a photo the server already had is marked as found, not uploaded",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +17 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run uploads what the server wants and settles what it already holds [E]",
+        "00:00 +31 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
+      ]
+    },
+    {
+      "id": "M17",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a photo found on the server is reported as settled",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +29 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run reports settled photos through the callback [E]"
+      ]
+    },
+    {
+      "id": "M18",
+      "file": "lib/core/day_grouping.dart",
+      "guard": "days run newest first",
+      "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +0 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay puts photos of one calendar day together, newest day first [E]",
+        "00:00 +0 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay splits at local midnight, not at UTC midnight [E]",
+        "00:00 +2 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order [E]"
+      ]
+    },
+    {
+      "id": "M19",
+      "file": "lib/core/day_grouping.dart",
+      "guard": "photos inside a day run newest first",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +0 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay puts photos of one calendar day together, newest day first [E]",
+        "00:00 +3 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order [E]"
+      ]
+    },
+    {
+      "id": "M20",
+      "file": "lib/core/day_grouping.dart",
+      "guard": "the key breaks ties so input order never matters",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +2 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay breaks ties by key so input order never matters [E]",
+        "00:00 +13 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order [E]"
+      ]
+    },
+    {
+      "id": "M21",
+      "file": "lib/core/day_grouping.dart",
+      "guard": "a server photo with a device twin is not listed twice",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +36 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline marks a photo the server has as both and a missing one as local only [E]",
+        "00:00 +37 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline two device files with the same content share one server photo and both show as both [E]",
+        "00:00 +37 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline property: states agree with the checksum sets [E]"
+      ]
+    },
+    {
+      "id": "M22",
+      "file": "lib/core/day_grouping.dart",
+      "guard": "a device photo the server holds shows as both",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +36 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline marks a photo the server has as both and a missing one as local only [E]",
+        "00:00 +37 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline two device files with the same content share one server photo and both show as both [E]",
+        "00:00 +37 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline property: states agree with the checksum sets [E]"
+      ]
+    },
+    {
+      "id": "M23",
+      "file": "lib/ui/timeline_layout.dart",
+      "guard": "a grid row holds a full set of columns",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +59 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout section starts add up header and grid heights [E]",
+        "00:01 +62 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout property: the computed extent matches the real laid out scroll extent [E]"
+      ]
+    },
+    {
+      "id": "M24",
+      "file": "lib/ui/timeline_layout.dart",
+      "guard": "the section search includes the section that starts at the offset",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +60 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout sectionAt picks the group that covers an offset, first and last included [E]"
+      ]
+    },
+    {
+      "id": "M25",
+      "file": "lib/ui/timeline_layout.dart",
+      "guard": "the scrubber position is clamped to the track",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +58 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: offset and fraction are inverses on the track and clamp outside it [E]"
+      ]
+    },
+    {
+      "id": "M26",
+      "file": "lib/ui/thumbnail_cache.dart",
+      "guard": "the cache stays inside its byte budget",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +7 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/thumbnail_cache_test.dart: holds no more bytes than its budget and drops the least recently used first [E]"
+      ]
+    },
+    {
+      "id": "M27",
+      "file": "lib/ui/thumbnail_cache.dart",
+      "guard": "the newest queued request loads first",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +10 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/thumbnail_cache_test.dart: limits concurrent loads, loads the newest queued request first, and drops cancelled queued ones [E]"
+      ]
+    },
+    {
+      "id": "M28",
+      "file": "lib/ui/thumbnail_cache.dart",
+      "guard": "a used entry moves to the fresh end of the cache",
+      "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +7 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/thumbnail_cache_test.dart: holds no more bytes than its budget and drops the least recently used first [E]"
+      ]
+    },
+    {
+      "id": "M29",
+      "file": "lib/data/immich_http.dart",
+      "guard": "a 403 is an auth failure like a 401",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:06 +45 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: status codes map to what the queue should do [E]"
+      ]
+    },
+    {
+      "id": "M30",
+      "file": "lib/data/immich_http.dart",
+      "guard": "a request timeout and a 429 are retryable",
+      "status": "caught",
+      "seconds": 11,
+      "first_failures": [
+        "00:00 +44 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: status codes map to what the queue should do [E]"
+      ]
+    },
+    {
+      "id": "M31",
+      "file": "lib/data/immich_http.dart",
+      "guard": "single digit bytes are padded in the hex checksum",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +51 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: listRemote turns base64 checksums to hex and follows nextPage [E]",
+        "00:00 +53 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: listRemote hexFromBase64 pads single digit bytes [E]"
+      ]
+    },
+    {
+      "id": "M32",
+      "file": "lib/data/immich_http.dart",
+      "guard": "a 200 on upload means the server already had the photo",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +51 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: upload a 200 means the server already had it [E]"
+      ]
+    },
+    {
+      "id": "M33",
+      "file": "lib/data/immich_http.dart",
+      "guard": "the checksum header goes with every upload",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +48 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: upload sends the file and dates as multipart with the checksum header [E]"
+      ]
+    },
+    {
+      "id": "M34",
+      "file": "lib/data/immich_http.dart",
+      "guard": "accept means accept",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +46 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: checkBulk posts ids and checksums with the key and reads accept and reject [E]"
+      ]
+    },
+    {
+      "id": "M35",
+      "file": "lib/core/sha1.dart",
+      "guard": "the last short chunk is cut to its real length",
+      "status": "caught",
+      "seconds": 5,
+      "first_failures": [
+        "00:00 +11 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/sha1_test.dart: SHA-1 of a file matches the published vector: abc [E]",
+        "00:00 +11 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/sha1_test.dart: SHA-1 of a file matches the published vector: fox [E]",
+        "00:00 +11 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/sha1_test.dart: SHA-1 of a file matches the published vector: million a [E]"
+      ]
+    }
+  ],
+  "total": 35,
+  "caught": 35,
+  "survived": [],
+  "invalid": []
+}

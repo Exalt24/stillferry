@@ -1,0 +1,90 @@
+{
+  "trace": "fixed-trace.pftrace",
+  "longest_slices": [
+    {
+      "name": "stillferry.media.page",
+      "ms": 2303.58,
+      "thread": "pool-3-thread-1",
+      "on_main_thread": 0
+    },
+    {
+      "name": "stillferry.media.page",
+      "ms": 1999.56,
+      "thread": "pool-3-thread-1",
+      "on_main_thread": 0
+    },
+    {
+      "name": "stillferry.media.page",
+      "ms": 1909.97,
+      "thread": "pool-3-thread-2",
+      "on_main_thread": 0
+    },
+    {
+      "name": "stillferry.media.page",
+      "ms": 1872.62,
+      "thread": "pool-3-thread-3",
+      "on_main_thread": 0
+    },
+    {
+      "name": "stillferry.media.page",
+      "ms": 1777.04,
+      "thread": "pool-3-thread-4",
+      "on_main_thread": 0
+    },
+    {
+      "name": "stillferry.media.page",
+      "ms": 974.03,
+      "thread": "pool-3-thread-2",
+      "on_main_thread": 0
+    },
+    {
+      "name": "DartIsolate::HandleMessage",
+      "ms": 633.05,
+      "thread": "lt24.stillferry",
+      "on_main_thread": 1
+    },
+    {
+      "name": "Dart_HandleMessage",
+      "ms": 632.87,
+      "thread": "lt24.stillferry",
+      "on_main_thread": 1
+    }
+  ],
+  "media_page_slices": [
+    {
+      "ms": 2303.58,
+      "thread": "pool-3-thread-1",
+      "on_main_thread": 0
+    },
+    {
+      "ms": 1909.97,
+      "thread": "pool-3-thread-2",
+      "on_main_thread": 0
+    },
+    {
+      "ms": 1872.62,
+      "thread": "pool-3-thread-3",
+      "on_main_thread": 0
+    },
+    {
+      "ms": 1777.04,
+      "thread": "pool-3-thread-4",
+      "on_main_thread": 0
+    },
+    {
+      "ms": 1999.56,
+      "thread": "pool-3-thread-1",
+      "on_main_thread": 0
+    },
+    {
+      "ms": 974.03,
+      "thread": "pool-3-thread-2",
+      "on_main_thread": 0
+    }
+  ],
+  "main_thread_frames": {
+    "frames": 50,
+    "over_budget": 3,
+    "longest_ms": 123.64
+  }
+}

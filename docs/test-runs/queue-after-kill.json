@@ -1,0 +1,22 @@
+{
+  "queue": {
+    "pending": {
+      "count": 167,
+      "attempts_total": 0,
+      "found_on_server_already": 0
+    },
+    "inFlight": {
+      "count": 1,
+      "attempts_total": 0,
+      "found_on_server_already": 0
+    },
+    "done": {
+      "count": 72,
+      "attempts_total": 0,
+      "found_on_server_already": 0
+    }
+  },
+  "local_assets": 240,
+  "local_hashed": 240,
+  "remote_assets_known": 80
+}

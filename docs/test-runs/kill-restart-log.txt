@@ -1,0 +1,4 @@
+12-05 22:12:44.203 I/ActivityManager(  522): Start proc 23910:dev.exalt24.stillferry/u0a208 for next-top-activity {dev.exalt24.stillferry/dev.exalt24.stillferry.MainActivity}
+12-05 22:13:16.616 I/ActivityManager(  522): Force stopping dev.exalt24.stillferry appid=10208 user=0: from pid 24114
+12-05 22:13:16.619 I/ActivityManager(  522): Killing 23910:dev.exalt24.stillferry/u0a208 (adj 0): stop dev.exalt24.stillferry due to from pid 24114
+12-05 22:13:16.845 I/ActivityManager(  522): Start proc 24128:dev.exalt24.stillferry/u0a208 for service {dev.exalt24.stillferry/androidx.work.impl.background.systemjob.SystemJobService}

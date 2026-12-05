@@ -1,0 +1,23 @@
+{
+  "file": "scroll-perf-naive.json",
+  "cache_mode": "naive",
+  "photos": 2200,
+  "flings_down": 32,
+  "flings_total": 64,
+  "scroll_seconds": 44.7,
+  "process_max_rss_mb": 394.7,
+  "process_rss_mb_at_end": 337.6,
+  "frames": 1128,
+  "budget_ms": 16.67,
+  "build_ms_p50": 3.65,
+  "build_ms_p95": 10.11,
+  "build_ms_p99": 15.47,
+  "build_ms_max": 53.13,
+  "raster_ms_p50": 7.52,
+  "raster_ms_p95": 20.74,
+  "raster_ms_max": 475.69,
+  "total_span_ms_p95": 40.34,
+  "janky_build_percent": 0.98,
+  "janky_raster_percent": 11.26,
+  "janky_frame_percent": 12.15
+}

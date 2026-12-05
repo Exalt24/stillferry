@@ -1,0 +1,174 @@
+"""Mutation pass: remove or flip one guard at a time and require the test suite to go red.
+
+    python tools/mutate.py [--only M01,M02] [--append] [--out docs/test-runs/mutation.json] [--flutter PATH]
+
+Each mutant is an exact text replacement in one source file. The pass first runs the suite on the
+untouched code (it must be green), then for every mutant applies it, runs `flutter test`, restores the
+file, and records whether the suite failed (the mutant was caught) or passed (it survived). The exit
+code is 0 only when every mutant was caught and every pattern was found exactly once.
+"""
+import argparse
+import json
+import pathlib
+import subprocess
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+ENGINE = "lib/core/upload_engine.dart"
+GROUP = "lib/core/day_grouping.dart"
+LAYOUT = "lib/ui/timeline_layout.dart"
+CACHE = "lib/ui/thumbnail_cache.dart"
+HTTP = "lib/data/immich_http.dart"
+SHA = "lib/core/sha1.dart"
+
+# (id, file, what the guard does, old text, new text)
+MUTANTS = [
+    ("M01", ENGINE, "queue keeps one entry per checksum",
+     "if (knownIds.contains(l.id) || knownChecksums.contains(c)) continue;",
+     "if (knownIds.contains(l.id)) continue;"),
+    ("M02", ENGINE, "photos the server already holds are never queued",
+     "      if (remoteChecksums.contains(c)) continue;\n", ""),
+    ("M03", ENGINE, "recovery after a kill takes in-flight entries back",
+     "if (i.status == UploadStatus.inFlight && now - i.leasedMs >= leaseMs) {", "if (false) {"),
+    ("M04", ENGINE, "a lease only expires after its time",
+     "now - i.leasedMs >= leaseMs", "now - i.leasedMs < leaseMs"),
+    ("M05", ENGINE, "a waiting photo is not retried before its time",
+     "i.nextAttemptMs <= now)", "i.nextAttemptMs >= now)"),
+    ("M06", ENGINE, "the deadline ends a run",
+     "      if (deadlineMs != null && now >= deadlineMs) break;\n", ""),
+    ("M07", ENGINE, "a closed gate stops the run before the next batch",
+     "      if (!await gate.allowed()) {\n        report.block = RunBlock.gate;\n        break;\n      }\n", ""),
+    ("M08", ENGINE, "a closed gate stops the run between photos",
+     "      if (!await gate.allowed()) {\n        report.block = RunBlock.gate;\n        return true;\n      }\n", ""),
+    ("M09", ENGINE, "newest photos go first",
+     "b.takenMs.compareTo(a.takenMs)", "a.takenMs.compareTo(b.takenMs)"),
+    ("M10", ENGINE, "a refused key on the check call stops the run",
+     "      if (e.kind == ApiFailure.auth) {\n        report.block = RunBlock.auth;\n        return true;\n      }\n", ""),
+    ("M11", ENGINE, "a refused key on an upload is not charged as an attempt",
+     "          await store.put(i.copyWith(status: UploadStatus.pending));\n          report.block = RunBlock.auth;",
+     "          await _fail(leased, e, report);\n          report.block = RunBlock.auth;"),
+    ("M12", ENGINE, "a rejected file fails for good",
+     "if (e.kind == ApiFailure.rejected) {", "if (false) {"),
+    ("M13", ENGINE, "a photo fails for good at the maximum attempt count",
+     "if (attempts >= policy.maxAttempts) {", "if (attempts > policy.maxAttempts) {"),
+    ("M14", ENGINE, "the backoff stops growing at the cap",
+     "      if (wait >= capMs) return capMs;\n", ""),
+    ("M15", ENGINE, "the backoff doubles",
+     "wait *= 2;", "wait += baseMs;"),
+    ("M16", ENGINE, "a photo the server already had is marked as found, not uploaded",
+     "          duplicate: true,\n", "          duplicate: false,\n"),
+    ("M17", ENGINE, "a photo found on the server is reported as settled",
+     "        await onSettled?.call(settled);\n        report.duplicates++;", "        report.duplicates++;"),
+    ("M18", GROUP, "days run newest first",
+     "..sort((a, b) => b.compareTo(a));", "..sort((a, b) => a.compareTo(b));"),
+    ("M19", GROUP, "photos inside a day run newest first",
+     "final byTime = b.takenMs.compareTo(a.takenMs);", "final byTime = a.takenMs.compareTo(b.takenMs);"),
+    ("M20", GROUP, "the key breaks ties so input order never matters",
+     "return byTime != 0 ? byTime : a.key.compareTo(b.key);", "return byTime;"),
+    ("M21", GROUP, "a server photo with a device twin is not listed twice",
+     "    if (localChecksums.contains(r.checksum)) continue;\n", ""),
+    ("M22", GROUP, "a device photo the server holds shows as both",
+     "state: match == null ? SyncState.localOnly : SyncState.both,", "state: SyncState.localOnly,"),
+    ("M23", LAYOUT, "a grid row holds a full set of columns",
+     "final rows = (count + columns - 1) ~/ columns;", "final rows = count ~/ columns;"),
+    ("M24", LAYOUT, "the section search includes the section that starts at the offset",
+     "if (starts[mid] <= offset) {", "if (starts[mid] < offset) {"),
+    ("M25", LAYOUT, "the scrubber position is clamped to the track",
+     "fraction.clamp(0.0, 1.0) * maxScrollExtent;", "fraction * maxScrollExtent;"),
+    ("M26", CACHE, "the cache stays inside its byte budget",
+     "while (_held > options.maxBytes && _bytes.length > 1) {", "while (false) {"),
+    ("M27", CACHE, "the newest queued request loads first",
+     "          ? _queue.removeLast()\n          : _queue.removeAt(0);",
+     "          ? _queue.removeAt(0)\n          : _queue.removeAt(0);"),
+    ("M28", CACHE, "a used entry moves to the fresh end of the cache",
+     "      _bytes[key] = cached;\n", ""),
+    ("M29", HTTP, "a 403 is an auth failure like a 401",
+     "if (status == 401 || status == 403) return ApiFailure.auth;", "if (status == 401) return ApiFailure.auth;"),
+    ("M30", HTTP, "a request timeout and a 429 are retryable",
+     "status == 408 || status == 429 || status >= 500", "status >= 500"),
+    ("M31", HTTP, "single digit bytes are padded in the hex checksum",
+     "padLeft(2, '0')", "padLeft(1, '0')"),
+    ("M32", HTTP, "a 200 on upload means the server already had the photo",
+     "duplicate: r.statusCode == 200 || json['status'] == 'duplicate',", "duplicate: false,"),
+    ("M33", HTTP, "the checksum header goes with every upload",
+     "..headers['x-immich-checksum'] = request.checksum", "..headers['x-ignored'] = request.checksum"),
+    ("M34", HTTP, "accept means accept",
+     "['action'] == 'accept'", "['action'] == 'reject'"),
+    ("M35", SHA, "the last short chunk is cut to its real length",
+     "input.add(n == buffer.length ? buffer : buffer.sublist(0, n));", "input.add(buffer);"),
+]
+
+
+def run_suite(flutter, timeout):
+    started = time.time()
+    try:
+        r = subprocess.run([flutter, "test", "--no-pub", "test"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return 124, "timed out after %d s" % timeout, time.time() - started
+    return r.returncode, (r.stdout + r.stderr), time.time() - started
+
+
+def failing_tests(output):
+    lines = [ln.strip() for ln in output.splitlines() if "[E]" in ln or ln.strip().startswith("Some tests failed")]
+    return lines[:3]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", default="")
+    ap.add_argument("--out", default="docs/test-runs/mutation.json")
+    ap.add_argument("--flutter", default="C:/Tools/flutter/bin/flutter.bat")
+    ap.add_argument("--timeout", type=int, default=480)
+    ap.add_argument("--append", action="store_true", help="keep the results already in --out and replace or add the mutants run now (a long pass in chunks)")
+    a = ap.parse_args()
+    wanted = set(filter(None, a.only.split(",")))
+    out = ROOT / a.out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    code, text, secs = run_suite(a.flutter, a.timeout)
+    print("baseline: exit %d in %.0f s" % (code, secs), flush=True)
+    if code != 0:
+        print(text[-2000:])
+        return 2
+    results = []
+    if a.append and out.exists():
+        results = [r for r in json.loads(out.read_text(encoding="utf-8")).get("mutants", []) if r["id"] not in wanted]
+    for mid, rel, what, old, new in MUTANTS:
+        if wanted and mid not in wanted:
+            continue
+        path = ROOT / rel
+        original = path.read_text(encoding="utf-8")
+        count = original.count(old)
+        if count != 1:
+            results.append({"id": mid, "file": rel, "guard": what, "status": "INVALID", "matches": count})
+            print(mid, "INVALID pattern, found %d times" % count, flush=True)
+            continue
+        try:
+            path.write_text(original.replace(old, new, 1), encoding="utf-8")
+            code, text, secs = run_suite(a.flutter, a.timeout)
+        finally:
+            path.write_text(original, encoding="utf-8")
+        status = "caught" if code != 0 else "SURVIVED"
+        entry = {"id": mid, "file": rel, "guard": what, "status": status, "seconds": round(secs)}
+        if code != 0:
+            entry["first_failures"] = failing_tests(text)
+        results.append(entry)
+        print(mid, status, "(%s)" % what, flush=True)
+        out.write_text(json.dumps({"mutants": results}, indent=2), encoding="utf-8")
+    order = {m[0]: i for i, m in enumerate(MUTANTS)}
+    results.sort(key=lambda r: order.get(r["id"], 999))
+    caught = sum(1 for r in results if r["status"] == "caught")
+    summary = {
+        "mutants": results,
+        "total": len(results),
+        "caught": caught,
+        "survived": [r["id"] for r in results if r["status"] == "SURVIVED"],
+        "invalid": [r["id"] for r in results if r["status"] == "INVALID"],
+    }
+    out.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print("caught %d of %d" % (caught, len(results)))
+    return 0 if caught == len(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

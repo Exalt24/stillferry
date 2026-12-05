@@ -1,0 +1,291 @@
+{
+  "label": "naive",
+  "package": "dev.exalt24.stillferry",
+  "samples": 40,
+  "peak_total_pss_kb": 271500,
+  "peak_java_heap_kb": 17680,
+  "peak_native_heap_kb": 133104,
+  "peak_graphics_kb": 0,
+  "series": [
+    {
+      "total_pss_kb": 96366,
+      "java_heap_kb": 9340,
+      "native_heap_kb": 24384,
+      "graphics_kb": 0,
+      "t_s": 29.8
+    },
+    {
+      "total_pss_kb": 116994,
+      "java_heap_kb": 11320,
+      "native_heap_kb": 30100,
+      "graphics_kb": 0,
+      "t_s": 32.1
+    },
+    {
+      "total_pss_kb": 119406,
+      "java_heap_kb": 10828,
+      "native_heap_kb": 30412,
+      "graphics_kb": 0,
+      "t_s": 34.2
+    },
+    {
+      "total_pss_kb": 119907,
+      "java_heap_kb": 10652,
+      "native_heap_kb": 31424,
+      "graphics_kb": 0,
+      "t_s": 36.4
+    },
+    {
+      "total_pss_kb": 122495,
+      "java_heap_kb": 11136,
+      "native_heap_kb": 30896,
+      "graphics_kb": 0,
+      "t_s": 38.5
+    },
+    {
+      "total_pss_kb": 123098,
+      "java_heap_kb": 11248,
+      "native_heap_kb": 31004,
+      "graphics_kb": 0,
+      "t_s": 40.7
+    },
+    {
+      "total_pss_kb": 123117,
+      "java_heap_kb": 10572,
+      "native_heap_kb": 31252,
+      "graphics_kb": 0,
+      "t_s": 42.8
+    },
+    {
+      "total_pss_kb": 148901,
+      "java_heap_kb": 11456,
+      "native_heap_kb": 41900,
+      "graphics_kb": 0,
+      "t_s": 45.0
+    },
+    {
+      "total_pss_kb": 155861,
+      "java_heap_kb": 9924,
+      "native_heap_kb": 42168,
+      "graphics_kb": 0,
+      "t_s": 47.2
+    },
+    {
+      "total_pss_kb": 158564,
+      "java_heap_kb": 9912,
+      "native_heap_kb": 42432,
+      "graphics_kb": 0,
+      "t_s": 49.3
+    },
+    {
+      "total_pss_kb": 157084,
+      "java_heap_kb": 9912,
+      "native_heap_kb": 41960,
+      "graphics_kb": 0,
+      "t_s": 51.5
+    },
+    {
+      "total_pss_kb": 160260,
+      "java_heap_kb": 9876,
+      "native_heap_kb": 42028,
+      "graphics_kb": 0,
+      "t_s": 53.6
+    },
+    {
+      "total_pss_kb": 160412,
+      "java_heap_kb": 9912,
+      "native_heap_kb": 42072,
+      "graphics_kb": 0,
+      "t_s": 55.8
+    },
+    {
+      "total_pss_kb": 157482,
+      "java_heap_kb": 9912,
+      "native_heap_kb": 42068,
+      "graphics_kb": 0,
+      "t_s": 57.9
+    },
+    {
+      "total_pss_kb": 161734,
+      "java_heap_kb": 9840,
+      "native_heap_kb": 42148,
+      "graphics_kb": 0,
+      "t_s": 60.1
+    },
+    {
+      "total_pss_kb": 162226,
+      "java_heap_kb": 9912,
+      "native_heap_kb": 42044,
+      "graphics_kb": 0,
+      "t_s": 62.6
+    },
+    {
+      "total_pss_kb": 160998,
+      "java_heap_kb": 9916,
+      "native_heap_kb": 42068,
+      "graphics_kb": 0,
+      "t_s": 65.1
+    },
+    {
+      "total_pss_kb": 165322,
+      "java_heap_kb": 9912,
+      "native_heap_kb": 42172,
+      "graphics_kb": 0,
+      "t_s": 67.2
+    },
+    {
+      "total_pss_kb": 160064,
+      "java_heap_kb": 9956,
+      "native_heap_kb": 42284,
+      "graphics_kb": 0,
+      "t_s": 69.4
+    },
+    {
+      "total_pss_kb": 161904,
+      "java_heap_kb": 12496,
+      "native_heap_kb": 43948,
+      "graphics_kb": 0,
+      "t_s": 71.5
+    },
+    {
+      "total_pss_kb": 171902,
+      "java_heap_kb": 14996,
+      "native_heap_kb": 48372,
+      "graphics_kb": 0,
+      "t_s": 73.8
+    },
+    {
+      "total_pss_kb": 170821,
+      "java_heap_kb": 10612,
+      "native_heap_kb": 51864,
+      "graphics_kb": 0,
+      "t_s": 75.9
+    },
+    {
+      "total_pss_kb": 186860,
+      "java_heap_kb": 17340,
+      "native_heap_kb": 58396,
+      "graphics_kb": 0,
+      "t_s": 78.2
+    },
+    {
+      "total_pss_kb": 199628,
+      "java_heap_kb": 17148,
+      "native_heap_kb": 70060,
+      "graphics_kb": 0,
+      "t_s": 80.4
+    },
+    {
+      "total_pss_kb": 215932,
+      "java_heap_kb": 17680,
+      "native_heap_kb": 83560,
+      "graphics_kb": 0,
+      "t_s": 82.7
+    },
+    {
+      "total_pss_kb": 215792,
+      "java_heap_kb": 14804,
+      "native_heap_kb": 84696,
+      "graphics_kb": 0,
+      "t_s": 85.1
+    },
+    {
+      "total_pss_kb": 224068,
+      "java_heap_kb": 12516,
+      "native_heap_kb": 93704,
+      "graphics_kb": 0,
+      "t_s": 87.4
+    },
+    {
+      "total_pss_kb": 234996,
+      "java_heap_kb": 12788,
+      "native_heap_kb": 101660,
+      "graphics_kb": 0,
+      "t_s": 89.6
+    },
+    {
+      "total_pss_kb": 233832,
+      "java_heap_kb": 11632,
+      "native_heap_kb": 102412,
+      "graphics_kb": 0,
+      "t_s": 91.8
+    },
+    {
+      "total_pss_kb": 251104,
+      "java_heap_kb": 15856,
+      "native_heap_kb": 112220,
+      "graphics_kb": 0,
+      "t_s": 94.3
+    },
+    {
+      "total_pss_kb": 261924,
+      "java_heap_kb": 16480,
+      "native_heap_kb": 119360,
+      "graphics_kb": 0,
+      "t_s": 96.6
+    },
+    {
+      "total_pss_kb": 252024,
+      "java_heap_kb": 12688,
+      "native_heap_kb": 114732,
+      "graphics_kb": 0,
+      "t_s": 98.7
+    },
+    {
+      "total_pss_kb": 266912,
+      "java_heap_kb": 12848,
+      "native_heap_kb": 126456,
+      "graphics_kb": 0,
+      "t_s": 100.9
+    },
+    {
+      "total_pss_kb": 250992,
+      "java_heap_kb": 11892,
+      "native_heap_kb": 113504,
+      "graphics_kb": 0,
+      "t_s": 103.1
+    },
+    {
+      "total_pss_kb": 271500,
+      "java_heap_kb": 10976,
+      "native_heap_kb": 133104,
+      "graphics_kb": 0,
+      "t_s": 105.5
+    },
+    {
+      "total_pss_kb": 267119,
+      "java_heap_kb": 14232,
+      "native_heap_kb": 125144,
+      "graphics_kb": 0,
+      "t_s": 107.7
+    },
+    {
+      "total_pss_kb": 253179,
+      "java_heap_kb": 12108,
+      "native_heap_kb": 114536,
+      "graphics_kb": 0,
+      "t_s": 109.9
+    },
+    {
+      "total_pss_kb": 252451,
+      "java_heap_kb": 12316,
+      "native_heap_kb": 112612,
+      "graphics_kb": 0,
+      "t_s": 112.0
+    },
+    {
+      "total_pss_kb": 257331,
+      "java_heap_kb": 13008,
+      "native_heap_kb": 115944,
+      "graphics_kb": 0,
+      "t_s": 114.2
+    },
+    {
+      "total_pss_kb": 261415,
+      "java_heap_kb": 13648,
+      "native_heap_kb": 118948,
+      "graphics_kb": 0,
+      "t_s": 116.5
+    }
+  ]
+}

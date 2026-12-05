@@ -1,0 +1,445 @@
+import 'models.dart';
+
+/// Lifecycle of one photo in the upload queue.
+///
+///     pending -> inFlight -> done
+///                  |  \-> retryWait -> inFlight -> ...
+///                  |  \-> failed
+///   (a killed process leaves inFlight; recoverStale puts it back to pending)
+enum UploadStatus { pending, inFlight, retryWait, done, failed }
+
+/// Why a call to the server did not work, which decides what the queue does about it.
+enum ApiFailure {
+  /// No connection, reset, DNS: retry later.
+  network,
+
+  /// The call took too long: retry later.
+  timeout,
+
+  /// 5xx or 429: retry later.
+  server,
+
+  /// 401 or 403: the whole run stops and no photo is charged an attempt.
+  auth,
+
+  /// Another 4xx: this photo will never be accepted as sent.
+  rejected,
+}
+
+class ApiException implements Exception {
+  const ApiException(this.kind, [this.message = '', this.status]);
+
+  final ApiFailure kind;
+  final String message;
+  final int? status;
+
+  @override
+  String toString() => 'ApiException(${kind.name} ${status ?? ''}: $message)';
+}
+
+class CheckRequest {
+  const CheckRequest(this.id, this.checksum);
+
+  final int id;
+  final String checksum;
+}
+
+class CheckVerdict {
+  const CheckVerdict({required this.id, required this.accept, this.remoteId});
+
+  final int id;
+
+  /// True when the server wants the file; false when it already holds it.
+  final bool accept;
+  final String? remoteId;
+}
+
+class UploadRequest {
+  const UploadRequest({
+    required this.localId,
+    required this.path,
+    required this.name,
+    required this.takenMs,
+    required this.modifiedMs,
+    required this.checksum,
+  });
+
+  final int localId;
+  final String path;
+  final String name;
+  final int takenMs;
+  final int modifiedMs;
+  final String checksum;
+}
+
+class UploadOutcome {
+  const UploadOutcome({required this.remoteId, required this.duplicate});
+
+  final String remoteId;
+  final bool duplicate;
+}
+
+/// The two Immich calls the queue needs. The HTTP version lives in `data/immich_http.dart`.
+abstract class ImmichApi {
+  Future<List<CheckVerdict>> checkBulk(List<CheckRequest> requests);
+
+  Future<UploadOutcome> upload(UploadRequest request);
+}
+
+class UploadItem {
+  const UploadItem({
+    required this.localId,
+    required this.checksum,
+    required this.path,
+    required this.name,
+    required this.takenMs,
+    required this.modifiedMs,
+    this.status = UploadStatus.pending,
+    this.attempts = 0,
+    this.nextAttemptMs = 0,
+    this.leasedMs = 0,
+    this.remoteId,
+    this.lastError,
+    this.duplicate = false,
+  });
+
+  final int localId;
+  final String checksum;
+  final String path;
+  final String name;
+  final int takenMs;
+  final int modifiedMs;
+  final UploadStatus status;
+  final int attempts;
+  final int nextAttemptMs;
+  final int leasedMs;
+  final String? remoteId;
+  final String? lastError;
+
+  /// True when the server already held the photo, so nothing was sent.
+  final bool duplicate;
+
+  UploadItem copyWith({
+    UploadStatus? status,
+    int? attempts,
+    int? nextAttemptMs,
+    int? leasedMs,
+    String? remoteId,
+    String? lastError,
+    bool clearError = false,
+    bool? duplicate,
+  }) => UploadItem(
+    localId: localId,
+    checksum: checksum,
+    path: path,
+    name: name,
+    takenMs: takenMs,
+    modifiedMs: modifiedMs,
+    status: status ?? this.status,
+    attempts: attempts ?? this.attempts,
+    nextAttemptMs: nextAttemptMs ?? this.nextAttemptMs,
+    leasedMs: leasedMs ?? this.leasedMs,
+    remoteId: remoteId ?? this.remoteId,
+    lastError: clearError ? null : (lastError ?? this.lastError),
+    duplicate: duplicate ?? this.duplicate,
+  );
+}
+
+abstract class UploadStore {
+  Future<List<UploadItem>> items();
+
+  Future<void> put(UploadItem item);
+}
+
+/// Decides whether the run may use the network right now (unmetered only, charging, battery).
+abstract class RunGate {
+  Future<bool> allowed();
+}
+
+class AlwaysAllowed implements RunGate {
+  const AlwaysAllowed();
+
+  @override
+  Future<bool> allowed() async => true;
+}
+
+/// Retry timing: the wait doubles with every failed attempt and stops growing at [capMs].
+class RetryPolicy {
+  const RetryPolicy({
+    this.baseMs = 30000,
+    this.capMs = 3600000,
+    this.maxAttempts = 12,
+  });
+
+  final int baseMs;
+  final int capMs;
+  final int maxAttempts;
+
+  /// Wait after `attempts` failures so far (at least 1).
+  int backoffMs(int attempts) {
+    var wait = baseMs;
+    for (var i = 1; i < attempts; i++) {
+      wait *= 2;
+      if (wait >= capMs) return capMs;
+    }
+    return wait < capMs ? wait : capMs;
+  }
+}
+
+enum RunBlock { none, gate, auth }
+
+class RunReport {
+  RunReport({
+    this.checked = 0,
+    this.uploaded = 0,
+    this.duplicates = 0,
+    this.retried = 0,
+    this.failed = 0,
+    this.block = RunBlock.none,
+    this.moreWork = false,
+    this.nextDueMs,
+  });
+
+  int checked;
+  int uploaded;
+  int duplicates;
+  int retried;
+  int failed;
+  RunBlock block;
+
+  /// Something is still pending or waiting for a retry, so the job should be rescheduled.
+  bool moreWork;
+
+  /// Earliest time a waiting photo becomes due again.
+  int? nextDueMs;
+
+  @override
+  String toString() =>
+      'RunReport(checked $checked, uploaded $uploaded, duplicates $duplicates, retried $retried, failed $failed, block ${block.name}, moreWork $moreWork)';
+}
+
+/// The upload queue: check what the server already holds, send the rest, survive faults and kills.
+class UploadEngine {
+  UploadEngine({
+    required this.store,
+    required this.api,
+    required this.nowMs,
+    this.policy = const RetryPolicy(),
+    this.gate = const AlwaysAllowed(),
+    this.batchSize = 50,
+    this.onSettled,
+  });
+
+  final UploadStore store;
+  final ImmichApi api;
+  final int Function() nowMs;
+  final RetryPolicy policy;
+  final RunGate gate;
+  final int batchSize;
+
+  /// Called after a photo is stored as done (uploaded, or found on the server already).
+  final Future<void> Function(UploadItem item)? onSettled;
+
+  /// Adds photos that have a checksum, are not on the server and are not queued yet. One queue entry
+  /// per checksum: two files with the same content share one upload.
+  Future<int> enqueue(
+    Iterable<LocalAsset> local,
+    Set<String> remoteChecksums,
+  ) async {
+    final existing = await store.items();
+    final knownIds = <int>{for (final i in existing) i.localId};
+    final knownChecksums = <String>{for (final i in existing) i.checksum};
+    var added = 0;
+    for (final l in local) {
+      final c = l.checksum;
+      if (c == null) continue;
+      if (remoteChecksums.contains(c)) continue;
+      if (knownIds.contains(l.id) || knownChecksums.contains(c)) continue;
+      await store.put(
+        UploadItem(
+          localId: l.id,
+          checksum: c,
+          path: l.path,
+          name: l.name,
+          takenMs: l.takenMs,
+          modifiedMs: l.modifiedMs,
+        ),
+      );
+      knownIds.add(l.id);
+      knownChecksums.add(c);
+      added++;
+    }
+    return added;
+  }
+
+  /// A killed process leaves entries in flight. Entries leased longer ago than [leaseMs] go back to
+  /// pending without costing an attempt; [leaseMs] 0 takes every one (the worker is the only runner).
+  Future<int> recoverStale({int leaseMs = 0}) async {
+    final now = nowMs();
+    var n = 0;
+    for (final i in await store.items()) {
+      if (i.status == UploadStatus.inFlight && now - i.leasedMs >= leaseMs) {
+        await store.put(i.copyWith(status: UploadStatus.pending));
+        n++;
+      }
+    }
+    return n;
+  }
+
+  bool _due(UploadItem i, int now) =>
+      i.status == UploadStatus.pending ||
+      (i.status == UploadStatus.retryWait && i.nextAttemptMs <= now);
+
+  Future<RunReport> run({int? deadlineMs}) async {
+    final report = RunReport();
+    while (true) {
+      final now = nowMs();
+      if (deadlineMs != null && now >= deadlineMs) break;
+      if (!await gate.allowed()) {
+        report.block = RunBlock.gate;
+        break;
+      }
+      final all = await store.items();
+      final due = all.where((i) => _due(i, now)).toList()
+        ..sort((a, b) => b.takenMs.compareTo(a.takenMs));
+      if (due.isEmpty) break;
+      final stop = await _runBatch(due.take(batchSize).toList(), report);
+      if (stop) break;
+    }
+    final left = await store.items();
+    report.moreWork =
+        report.block != RunBlock.none ||
+        left.any(
+          (i) =>
+              i.status == UploadStatus.pending ||
+              i.status == UploadStatus.retryWait,
+        );
+    for (final i in left) {
+      final next = report.nextDueMs;
+      if (i.status == UploadStatus.retryWait &&
+          (next == null || i.nextAttemptMs < next)) {
+        report.nextDueMs = i.nextAttemptMs;
+      }
+    }
+    return report;
+  }
+
+  /// Returns true when the run must stop (auth failure or the gate closed).
+  Future<bool> _runBatch(List<UploadItem> batch, RunReport report) async {
+    List<CheckVerdict> verdicts;
+    try {
+      verdicts = await api.checkBulk([
+        for (final i in batch) CheckRequest(i.localId, i.checksum),
+      ]);
+    } on ApiException catch (e) {
+      if (e.kind == ApiFailure.auth) {
+        report.block = RunBlock.auth;
+        return true;
+      }
+      for (final i in batch) {
+        await _fail(i, e, report);
+      }
+      return false;
+    }
+    report.checked += batch.length;
+    final byId = <int, CheckVerdict>{for (final v in verdicts) v.id: v};
+    final toSend = <UploadItem>[];
+    for (final i in batch) {
+      final v = byId[i.localId];
+      if (v == null) {
+        await _fail(
+          i,
+          const ApiException(ApiFailure.server, 'no verdict for this photo'),
+          report,
+        );
+      } else if (!v.accept) {
+        final settled = i.copyWith(
+          status: UploadStatus.done,
+          remoteId: v.remoteId,
+          duplicate: true,
+          clearError: true,
+        );
+        await store.put(settled);
+        await onSettled?.call(settled);
+        report.duplicates++;
+      } else {
+        toSend.add(i);
+      }
+    }
+    for (final i in toSend) {
+      if (!await gate.allowed()) {
+        report.block = RunBlock.gate;
+        return true;
+      }
+      final leased = i.copyWith(
+        status: UploadStatus.inFlight,
+        leasedMs: nowMs(),
+      );
+      await store.put(leased);
+      try {
+        final out = await api.upload(
+          UploadRequest(
+            localId: i.localId,
+            path: i.path,
+            name: i.name,
+            takenMs: i.takenMs,
+            modifiedMs: i.modifiedMs,
+            checksum: i.checksum,
+          ),
+        );
+        final settled = leased.copyWith(
+          status: UploadStatus.done,
+          remoteId: out.remoteId,
+          duplicate: out.duplicate,
+          clearError: true,
+        );
+        await store.put(settled);
+        await onSettled?.call(settled);
+        if (out.duplicate) {
+          report.duplicates++;
+        } else {
+          report.uploaded++;
+        }
+      } on ApiException catch (e) {
+        if (e.kind == ApiFailure.auth) {
+          await store.put(i.copyWith(status: UploadStatus.pending));
+          report.block = RunBlock.auth;
+          return true;
+        }
+        await _fail(leased, e, report);
+      }
+    }
+    return false;
+  }
+
+  Future<void> _fail(UploadItem item, ApiException e, RunReport report) async {
+    if (e.kind == ApiFailure.rejected) {
+      await store.put(
+        item.copyWith(status: UploadStatus.failed, lastError: e.toString()),
+      );
+      report.failed++;
+      return;
+    }
+    final attempts = item.attempts + 1;
+    if (attempts >= policy.maxAttempts) {
+      await store.put(
+        item.copyWith(
+          status: UploadStatus.failed,
+          attempts: attempts,
+          lastError: e.toString(),
+        ),
+      );
+      report.failed++;
+      return;
+    }
+    await store.put(
+      item.copyWith(
+        status: UploadStatus.retryWait,
+        attempts: attempts,
+        nextAttemptMs: nowMs() + policy.backoffMs(attempts),
+        lastError: e.toString(),
+      ),
+    );
+    report.retried++;
+  }
+}
