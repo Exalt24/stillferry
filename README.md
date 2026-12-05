@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Exalt24/stillferry/actions/workflows/ci.yml/badge.svg)](https://github.com/Exalt24/stillferry/actions/workflows/ci.yml)
 
-A Flutter Android client that uploads device photos to a self-hosted Immich server, with a timeline grid built to stay smooth on thousands of photos.
+Flutter Android client that uploads device photos to a self-hosted Immich server, with a smooth timeline grid.
 
 ![Stillferry on an Android emulator: the timeline of device photos grouped by day, a scrubber drag, then the upload from the phone to a real Immich server, with the badges turning from phone only to on the server.](docs/demo.gif)
 
