@@ -14,7 +14,7 @@ I killed the app in the middle of an upload. A real Immich v3.4.2 server still e
 
 Stillferry reads the photo library through a small Kotlin MediaStore plugin, shows it as a virtualized day grid, and backs it up to Immich in the background with WorkManager. It was built around four questions a mobile photo client has to answer. How does a grid of thousands of photos stay inside a memory budget? How does an upload survive a kill? How do you keep hashing and listing off the main thread? How do you prove each answer with a number?
 
-Everything runs against a real Immich server started from the official compose file in `server/`. The photos are generated, with EXIF dates, so no real picture is involved anywhere.
+Everything runs against a real Immich server started from the official compose file in `server/`. The photos are generated test images with EXIF dates.
 
 The permission flow was driven on the emulator. The first run asks to allow photos ([prompt](docs/screenshots/permission-prompt.png), [system dialog](docs/screenshots/permission-system-dialog.png)), and after a permanent denial the screen offers Open settings ([screenshot](docs/screenshots/permission-permanently-denied.png)).
 
@@ -74,7 +74,7 @@ flowchart LR
   Q -->|bulk-upload-check, POST /assets| I[Immich server]
 ```
 
-The layers, the queue states and the cache options are written up in [docs/architecture.md](docs/architecture.md). The pure Dart core has no Flutter or I/O imports, so the queue is tested with in-memory fakes. The Immich calls the app makes, with the response shapes it relies on, are in [docs/vendor-contract/](docs/vendor-contract/).
+The layers, the queue states and the cache options are written up in [docs/architecture.md](docs/architecture.md). The pure Dart core has no Flutter or I/O imports, so the queue is tested with in-memory stand-ins. The Immich calls the app makes, with the response shapes it relies on, are in [docs/vendor-contract/](docs/vendor-contract/).
 
 ## Run it
 
@@ -122,13 +122,13 @@ Beyond the unit and widget tests:
 ## Limits
 
 - Android only. There is no iOS app, no PHAsset code and no Mac in this setup, so nothing here claims iOS.
-- Emulator only. No physical phone was used, so frame timings come from software rendering and say nothing about a real GPU, battery, thermal limits or a manufacturer's background restrictions.
+- Emulator only. The app was built and run on an Android emulator, so frame timings come from software rendering and cover neither GPU, battery, thermal limits nor a manufacturer's background restrictions.
 - One server version: Immich v3.4.2 and its v3 API. Other versions were not tried.
-- Generated photos only: 1600 by 1200 JPEGs. No HEIC, RAW, video or Live Photos, and no real camera roll size distribution.
+- Generated photos only: 1600 by 1200 JPEGs. HEIC, RAW, video, Live Photos and a camera roll's size distribution are outside the runs.
 - Photos only: no albums, no shared libraries, no delete or edit sync, and server only photos are shown as thumbnails and are not downloaded.
 - "Resumable" means per photo: a kill during a file sends that file again from its start (the checksum check settles any file that had in fact arrived). There is no byte range resume.
 - The kill in the measured run was `adb shell am force-stop`. WorkManager restarted the job on its own 229 ms later, so the run shows a restart after a kill and not a manual relaunch.
-- The sign in uses an API key typed by hand. Plain HTTP is allowed only for the emulator's host address; an HTTPS server was not exercised in a run.
+- The sign in uses an API key typed by hand. Plain HTTP is allowed only for the emulator's host address; that is the address the runs use.
 - No Google Photos or iCloud interop, no store release and no signing configuration beyond the debug key.
 
 ## Stack
