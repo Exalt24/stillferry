@@ -1,0 +1,9 @@
+# Signed release bundle
+
+Run on 2026-12-11 on one machine (Windows 11, Flutter 3.50.2, JDK from the Android SDK, upload key made with keytool). Command: `flutter build appbundle --release`. It finished in about 4 minutes after the Gradle cache warmed up.
+
+- Output: `build/app/outputs/bundle/release/app-release.aab`, 50,487,831 bytes, SHA-256 49917C5261190BD958F144BF39E6563313066E97A7476D9C2CAD443D62E7F26F.
+- Signer read back from the bundle with `keytool -printcert -jarfile`: CN=Daniel Alexis Cruz, C=PH, 2048-bit RSA, SHA-256 certificate fingerprint A5:C8:41:2C:ED:6B:67:C6:61:C9:BC:87:D3:BE:76:C5:89:AC:61:74:B7:40:3F:06:06:49:A6:2A:49:6B:A8:39.
+- The same fingerprint is printed by `keytool -list -v` for the upload key in the keystore, so the bundle is signed with the upload key and not with the debug key.
+- `jarsigner -verify` lists the bundle entries as signed (`sm`), with the signer certificate above.
+- The first attempt failed in `validateSigningRelease` with "The filename, directory name, or volume label syntax is incorrect": `key.properties` held the keystore path with backslashes, which Java properties files read as escapes. Forward slashes fixed it.

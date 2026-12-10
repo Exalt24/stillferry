@@ -129,7 +129,7 @@ Beyond the unit and widget tests:
 - "Resumable" means per photo: a kill during a file sends that file again from its start (the checksum check settles any file that had in fact arrived). There is no byte range resume.
 - The kill in the measured run was `adb shell am force-stop`. WorkManager restarted the job on its own 229 ms later, so the run shows a restart after a kill and not a manual relaunch.
 - The sign in uses an API key typed by hand. Plain HTTP is allowed only for the emulator's host address; that is the address the runs use.
-- No Google Photos or iCloud interop, no store release and no signing configuration beyond the debug key.
+- No Google Photos or iCloud interop and no store upload. The release bundle is signed with a local upload key ([docs/release.md](docs/release.md), [saved run](docs/test-runs/release-bundle.txt)); a fresh clone without that key signs with the debug key.
 
 ## Stack
 
