@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stillferry privacy policy</title><style>body{font:17px/1.6 system-ui,Segoe UI,sans-serif;margin:0;padding:24px 16px;background:#fff;color:#1b1f24}main{max-width:720px;margin:0 auto}h1{font-size:28px;line-height:1.25}h2{font-size:20px;margin-top:32px}li{margin:8px 0}a{color:#1d4ed8}@media (prefers-color-scheme:dark){body{background:#0e1115;color:#e6e9ee}a{color:#8ab4ff}}</style></head>
+<body><main>
+<h1>Stillferry privacy policy</h1>
+<p>Last updated: 2026-12-11</p>
+<p>Developer: Daniel Alexis Cruz</p>
+<p>Stillferry is an Android app that shows the photos on your phone as a timeline and uploads them to an Immich server that you run yourself. This page says what the app does with your information. The short version: your photos go from your phone to the server address you type in, and nowhere else. The developer receives nothing.</p>
+<h2>What the app collects</h2>
+<p>The developer collects nothing. The app has no account, no sign-in to any service of the developer, no advertising, no analytics, no crash reporting and no tracking of any kind. It does not contact any server run by the developer or by a third party. There is no data for the developer to see, sell or share.</p>
+<h2>What the app sends, and to where</h2>
+<p>When you press Connect and upload, the app sends the photos on your phone, their file names, their dates and a checksum of each file to the Immich server whose address you entered, together with the API key you entered so that the server accepts the upload. The server is yours: you or someone you chose runs it, and what it stores and for how long is decided there, not by this app. The app's network security configuration allows plain HTTP only to the Android emulator's own host address (10.0.2.2), which is used for testing; every other server is meant to be reached over HTTPS, so the upload is encrypted on the way. The app never uploads to any other place.</p>
+<h2>What stays on your phone</h2>
+<ul><li>The server address, the API key, the settings you choose (Wi-Fi only, pause) and the list of photos with their upload state are stored in the app's private storage on your phone. Android removes them when you uninstall the app. Signing out in the app deletes the API key.</li><li>Thumbnails of your photos are drawn from the phone's own media library and kept in memory while you scroll. They are not copied anywhere.</li></ul>
+<h2>Permissions the app asks for, and why</h2>
+<ul><li><strong>Photos (read media images, or read storage on Android 12 and older):</strong> to list your photos, show them in the timeline and upload them to your server. This is the main purpose of the app. The app reads images only, and it asks when you first open it. If you refuse, the app shows the screen again with an Open settings button and reads nothing.</li><li><strong>Network access:</strong> to talk to your Immich server. It is not used to reach anything else.</li></ul>
+<p>The upload continues in the background through Android's WorkManager, which may start the app again after Android stopped it so that an upload can finish. It stops when everything is uploaded or when you pause it in the settings.</p>
+<h2>Deleting your data</h2>
+<p>Photos on your server are deleted in the Immich web or mobile app, or by whoever runs that server. Everything the app keeps on your phone is removed by uninstalling it or by clearing its storage in Android's settings. The app never deletes the photos on your phone.</p>
+<h2>Children</h2>
+<p>The app is not directed at children and the developer collects no information from anyone, children included.</p>
+<h2>Changes</h2>
+<p>If this policy changes, the new version will be posted at this address with a new date at the top.</p>
+<h2>Contact</h2>
+<p>Questions about this policy: danielalexiscruz.pro@gmail.com</p>
+</main></body></html>
