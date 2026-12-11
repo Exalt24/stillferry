@@ -14,7 +14,7 @@
 <h2>Permissions the app asks for, and why</h2>
 <ul><li><strong>Photos (read media images, or read storage on Android 12 and older):</strong> to list your photos, show them in the timeline and upload them to your server. This is the main purpose of the app. The app reads images only, and it asks when you first open it. If you refuse, the app shows the screen again with an Open settings button and reads nothing.</li><li><strong>Network access:</strong> to talk to your Immich server. It is not used to reach anything else.</li></ul>
 <p>The upload continues in the background through Android's WorkManager, which may start the app again after Android stopped it so that an upload can finish. It stops when everything is uploaded or when you pause it in the settings.</p>
-<h2>Deleting your data</h2>
+<h2 id="deleting-your-data">Deleting your data</h2>
 <p>Photos on your server are deleted in the Immich web or mobile app, or by whoever runs that server. Everything the app keeps on your phone is removed by uninstalling it or by clearing its storage in Android's settings. The app never deletes the photos on your phone.</p>
 <h2>Children</h2>
 <p>The app is not directed at children and the developer collects no information from anyone, children included.</p>
