@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:stillferry_media/stillferry_media.dart';
 
 import '../app_controller.dart';
+import 'help_page.dart';
 import 'sign_in_page.dart';
 import 'thumbnail_cache.dart';
 import 'timeline_view.dart';
@@ -166,6 +167,14 @@ class TimelinePage extends StatelessWidget {
             tooltip: 'Upload now',
             icon: const Icon(Icons.cloud_upload_outlined),
             onPressed: c.server == null ? null : c.syncNow,
+          ),
+          IconButton(
+            key: const ValueKey<String>('help-button'),
+            tooltip: 'Help',
+            icon: const Icon(Icons.help_outline),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const HelpPage())),
           ),
           IconButton(
             key: const ValueKey<String>('settings-button'),

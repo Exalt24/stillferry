@@ -118,6 +118,7 @@ Beyond the unit and widget tests:
 - `test/core/day_grouping_test.dart` and `test/ui/timeline_layout_test.dart` hold seeded property tests for the day grouping and for the scrubber layout against the real laid out scroll extent.
 - `python tools/mutate.py` applies 35 one line mutants to the sources, one at a time, and requires the suite to fail on every one. The last pass caught all of them ([docs/test-runs/mutation.json](docs/test-runs/mutation.json)).
 - `integration_test/` holds the on-device runs: `flutter drive --profile` for the scroll timings, the isolate hashing test, and the database tests that need a real sqflite.
+- `integration_test/help_webview_test.dart` tests the help screen, a real Android WebView inside a Flutter route (`lib/ui/help_page.dart`). Run with `flutter test integration_test/help_webview_test.dart -d emulator-5554`, it reads the page title and heading back through the page's own JavaScript and clicks a button inside the page. Both tests passed on the emulator, and the same run against a page with the heading changed and the button handler removed failed both ([docs/test-runs/integration-webview-run.txt](docs/test-runs/integration-webview-run.txt)). The three database tests in `integration_test/db_connections_test.dart` passed in the same session.
 
 ## Limits
 

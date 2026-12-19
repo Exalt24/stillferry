@@ -1,0 +1,14 @@
+Flutter integration_test on the stillferry_test emulator (Android 14 x86_64), 2026-12-19
+flutter test integration_test/help_webview_test.dart -d emulator-5554
+
+real help page:
+00:00 +0: the help page loads in the WebView with its title and heading
+00:01 +1: a tap inside the page reveals the hidden details
+00:03 +2: All tests passed!
+
+same run with the page heading changed and the button handler removed:
+Expected: 'How Stillferry works'  Actual: 'Help'   (test 1 failed)
+Expected: 'false'  Actual: 'true'   (test 2 failed)
+
+flutter test integration_test/db_connections_test.dart -d emulator-5554
+00:10 +3: All tests passed!
