@@ -2,6 +2,7 @@ package dev.exalt24.stillferry_media
 
 import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
@@ -15,9 +16,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.os.Trace
-import android.util.Log
 import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Log
 import android.util.Size
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -32,15 +33,15 @@ import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 
 /**
- * Reads the device photo library through MediaStore and hands it to Dart over one method channel.
+ * Reads the device photo and video library through MediaStore and hands it to Dart over one method channel.
  *
  * Listing and thumbnail work runs on a small IO pool and answers on the main thread. `page` takes an
  * `onMainThread` flag that exists only to reproduce the ANR drill documented in docs/anr-drill.md:
  * with it set the same work runs inside the channel handler, which is the Android main thread.
  *
- * The plugin class is also registered in the background engine WorkManager starts, where there is no
- * Activity: listing and thumbnails only need the application context, and only the permission request
- * needs an Activity.
+ * The plugin class is also registered in the background engines, where there is no Activity: listing,
+ * thumbnails and the run lock only need the application context; permission requests and starting the
+ * backlog need an Activity or an app on screen.
  */
 class StillferryMediaPlugin :
     FlutterPlugin,
@@ -53,6 +54,7 @@ class StillferryMediaPlugin :
     private var activity: Activity? = null
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingPermission: MethodChannel.Result? = null
+    private var pendingNotification: MethodChannel.Result? = null
     private val io = Executors.newFixedThreadPool(4)
     private val main = Handler(Looper.getMainLooper())
 
@@ -87,12 +89,9 @@ class StillferryMediaPlugin :
         when (call.method) {
             "permissionStatus" -> result.success(permissionStatus())
             "requestPermission" -> requestPermission(result)
-            "openAppSettings" -> {
-                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(intent)
-                result.success(null)
-            }
+            "hasMediaLocation" -> result.success(granted(Manifest.permission.ACCESS_MEDIA_LOCATION))
+            "openAppSettings" -> open(result, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)))
+            "openUrl" -> open(result, Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url") ?: "")))
             "count" -> runAsync(result, false) { count() }
             "page" -> {
                 val offset = call.argument<Int>("offset") ?: 0
@@ -105,7 +104,33 @@ class StillferryMediaPlugin :
                 val px = call.argument<Int>("size") ?: 256
                 runAsync(result, false) { thumbnail(id, px) }
             }
+            "acquireRunLock" -> result.success(RunLock.acquire(call.argument<String>("owner") ?: ""))
+            "releaseRunLock" -> {
+                RunLock.releaseAll(call.argument<String>("owner") ?: "")
+                result.success(null)
+            }
+            "requestNotifications" -> requestNotifications(result)
+            "startBacklog" -> try {
+                result.success(Backlog.start(context, call.argument<Boolean>("wifiOnly") ?: true))
+            } catch (e: Exception) {
+                result.error("backlog_error", e.message, null)
+            }
+            "stopBacklog" -> {
+                Backlog.stop(context)
+                result.success(null)
+            }
+            "backlogState" -> result.success(if (Backlog.running) "running" else if (Backlog.scheduled(context)) "waiting" else "idle")
             else -> result.notImplemented()
+        }
+    }
+
+    private fun open(result: MethodChannel.Result, intent: Intent) {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(intent)
+            result.success(true)
+        } catch (e: ActivityNotFoundException) {
+            result.success(false)
         }
     }
 
@@ -134,18 +159,25 @@ class StillferryMediaPlugin :
 
     // Permission flow -------------------------------------------------------------------------
 
-    private fun permissionName(): String =
-        if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES
-        else Manifest.permission.READ_EXTERNAL_STORAGE
+    private fun granted(permission: String) =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    /** The permissions that must all be held to see the whole library. */
+    private fun required(): List<String> =
+        if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        else listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
 
     private fun prefs() = context.getSharedPreferences("stillferry_media", Context.MODE_PRIVATE)
 
+    /** `limited`: Android 14 "Select photos and videos", where only the picked items are visible. */
     private fun permissionStatus(): String {
-        val perm = permissionName()
-        if (ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED) return "granted"
-        val asked = prefs().getBoolean("asked", false)
+        if (required().all { granted(it) }) return "granted"
+        if (Build.VERSION.SDK_INT >= 34 && granted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)) return "limited"
+        val asked = prefs().getBoolean("asked2", false)
         val act = activity
-        if (asked && act != null && !ActivityCompat.shouldShowRequestPermissionRationale(act, perm)) return "permanentlyDenied"
+        if (asked && act != null && required().none { granted(it) || ActivityCompat.shouldShowRequestPermissionRationale(act, it) }) {
+            return "permanentlyDenied"
+        }
         return "denied"
     }
 
@@ -155,20 +187,35 @@ class StillferryMediaPlugin :
             result.error("no_activity", "the permission dialog needs a foreground Activity", null)
             return
         }
-        if (permissionStatus() == "granted") {
-            result.success("granted")
-            return
-        }
         if (pendingPermission != null) {
             result.error("busy", "a permission request is already open", null)
             return
         }
         pendingPermission = result
-        prefs().edit().putBoolean("asked", true).apply()
-        ActivityCompat.requestPermissions(act, arrayOf(permissionName()), REQUEST_CODE)
+        prefs().edit().putBoolean("asked2", true).apply()
+        // Without ACCESS_MEDIA_LOCATION Android blanks the GPS tags in every file read, so the copy on the
+        // server would lose where it was taken and would not match the same file sent by another app.
+        val wanted = required() + Manifest.permission.ACCESS_MEDIA_LOCATION +
+            if (Build.VERSION.SDK_INT >= 34) listOf(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) else emptyList()
+        ActivityCompat.requestPermissions(act, wanted.toTypedArray(), REQUEST_CODE)
+    }
+
+    private fun requestNotifications(result: MethodChannel.Result) {
+        val act = activity
+        if (Build.VERSION.SDK_INT < 33 || granted(Manifest.permission.POST_NOTIFICATIONS) || act == null || pendingNotification != null) {
+            result.success(null)
+            return
+        }
+        pendingNotification = result
+        ActivityCompat.requestPermissions(act, arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_CODE)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray): Boolean {
+        if (requestCode == NOTIFICATION_CODE) {
+            pendingNotification?.success(null)
+            pendingNotification = null
+            return true
+        }
         if (requestCode != REQUEST_CODE) return false
         val pending = pendingPermission ?: return true
         pendingPermission = null
@@ -178,10 +225,14 @@ class StillferryMediaPlugin :
 
     // MediaStore ------------------------------------------------------------------------------
 
-    private val imagesUri: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+    private val filesUri: Uri = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
+
+    private val mediaOnly =
+        "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN " +
+            "(${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}, ${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO})"
 
     private fun count(): Int {
-        context.contentResolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), null, null, null)?.use { return it.count }
+        context.contentResolver.query(filesUri, arrayOf(MediaStore.MediaColumns._ID), mediaOnly, null, null)?.use { return it.count }
         return 0
     }
 
@@ -199,43 +250,45 @@ class StillferryMediaPlugin :
 
     private fun page(offset: Int, limit: Int): List<Map<String, Any?>> {
         val projection = arrayOf(
-            MediaStore.Images.Media._ID,
-            MediaStore.Images.Media.DISPLAY_NAME,
-            MediaStore.Images.Media.DATE_TAKEN,
-            MediaStore.Images.Media.DATE_ADDED,
-            MediaStore.Images.Media.DATE_MODIFIED,
-            MediaStore.Images.Media.SIZE,
-            MediaStore.Images.Media.WIDTH,
-            MediaStore.Images.Media.HEIGHT,
-            MediaStore.Images.Media.MIME_TYPE,
-            MediaStore.Images.Media.DATA,
+            MediaStore.MediaColumns._ID,
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.DATE_TAKEN,
+            MediaStore.MediaColumns.DATE_ADDED,
+            MediaStore.MediaColumns.DATE_MODIFIED,
+            MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.WIDTH,
+            MediaStore.MediaColumns.HEIGHT,
+            MediaStore.MediaColumns.MIME_TYPE,
+            MediaStore.MediaColumns.DATA,
         )
         val args = Bundle().apply {
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, mediaOnly)
             putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
             putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
-            putStringArray(ContentResolver.QUERY_ARG_SORT_COLUMNS, arrayOf(MediaStore.Images.Media.DATE_TAKEN, MediaStore.Images.Media._ID))
+            putStringArray(ContentResolver.QUERY_ARG_SORT_COLUMNS, arrayOf(MediaStore.MediaColumns.DATE_TAKEN, MediaStore.MediaColumns._ID))
             putInt(ContentResolver.QUERY_ARG_SORT_DIRECTION, ContentResolver.QUERY_SORT_DIRECTION_DESCENDING)
         }
         val out = ArrayList<Map<String, Any?>>()
-        context.contentResolver.query(imagesUri, projection, args, null)?.use { c ->
-            val idCol = c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
-            val nameCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
-            val takenCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
-            val addedCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED)
-            val modCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)
-            val sizeCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
-            val wCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.WIDTH)
-            val hCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.HEIGHT)
-            val mimeCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.MIME_TYPE)
-            val dataCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATA)
+        context.contentResolver.query(filesUri, projection, args, null)?.use { c ->
+            val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+            val nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+            val takenCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_TAKEN)
+            val addedCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
+            val modCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+            val sizeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
+            val wCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.WIDTH)
+            val hCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.HEIGHT)
+            val mimeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
+            val dataCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATA)
             while (c.moveToNext()) {
                 val path = c.getString(dataCol)
+                val mime = c.getString(mimeCol) ?: ""
                 var width = c.getInt(wCol)
                 var height = c.getInt(hCol)
                 // MediaStore reports the stored size. A rotated photo must be laid out the other way
                 // round, so the EXIF orientation is read per file; this is the per-row cost the ANR
                 // drill makes visible when the whole library is walked on the main thread.
-                if (path != null && orientationSwapsAxes(path)) {
+                if (path != null && mime.startsWith("image/") && orientationSwapsAxes(path)) {
                     val t = width; width = height; height = t
                 }
                 var taken = c.getLong(takenCol)
@@ -250,7 +303,7 @@ class StillferryMediaPlugin :
                         "size" to c.getLong(sizeCol),
                         "width" to width,
                         "height" to height,
-                        "mime" to c.getString(mimeCol),
+                        "mime" to mime,
                         "path" to path,
                     )
                 )
@@ -268,8 +321,7 @@ class StillferryMediaPlugin :
     }
 
     private fun thumbnail(id: Long, px: Int): ByteArray {
-        val uri = ContentUris.withAppendedId(imagesUri, id)
-        val bitmap: Bitmap = context.contentResolver.loadThumbnail(uri, Size(px, px), null)
+        val bitmap: Bitmap = context.contentResolver.loadThumbnail(mediaUri(id), Size(px, px), null)
         try {
             val bytes = ByteArrayOutputStream(px * px / 4)
             bitmap.compress(Bitmap.CompressFormat.JPEG, 80, bytes)
@@ -279,9 +331,18 @@ class StillferryMediaPlugin :
         }
     }
 
+    /** loadThumbnail wants the image or video collection's own address, not the generic file one. */
+    private fun mediaUri(id: Long): Uri {
+        val file = ContentUris.withAppendedId(filesUri, id)
+        val video = context.contentResolver.getType(file)?.startsWith("video/") == true
+        val collection = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        return ContentUris.withAppendedId(collection, id)
+    }
+
     companion object {
         const val TAG = "StillferryMedia"
         const val CHANNEL = "dev.exalt24.stillferry/media"
         const val REQUEST_CODE = 4211
+        const val NOTIFICATION_CODE = 4215
     }
 }

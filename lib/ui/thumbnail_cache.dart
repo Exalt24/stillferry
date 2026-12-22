@@ -16,17 +16,15 @@ abstract class ThumbnailSource {
 
 /// Device photos through MediaStore, server-only photos over HTTP with the API key.
 class DeviceAndServerThumbnails implements ThumbnailSource {
-  DeviceAndServerThumbnails({
-    required this.media,
-    this.apiOf,
-    http.Client? client,
-  }) : _client = client ?? http.Client();
+  DeviceAndServerThumbnails({required this.media, this.apiOf, this.client});
 
   final MediaStoreClient media;
 
   /// Looked up on every load, because the user can sign in after the cache was built.
   final ImmichHttpApi? Function()? apiOf;
-  final http.Client _client;
+
+  /// For tests; otherwise the server's own client is used, which knows an accepted certificate.
+  final http.Client? client;
 
   @override
   Future<Uint8List> load(TimelineItem item, int px) async {
@@ -37,10 +35,9 @@ class DeviceAndServerThumbnails implements ThumbnailSource {
     if (remote == null || server == null) {
       throw StateError('no source for ${item.key}');
     }
-    final r = await _client.get(
-      server.thumbnailUrl(remote),
-      headers: server.headers,
-    );
+    final url = server.thumbnailUrl(remote);
+    final r =
+        await (client?.get(url, headers: server.headers) ?? server.get(url));
     if (r.statusCode != 200) throw StateError('thumbnail ${r.statusCode}');
     return r.bodyBytes;
   }

@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// One photo row as MediaStore reports it.
+/// One photo or video row as MediaStore reports it.
 class MediaItem {
   const MediaItem({
     required this.id,
@@ -37,9 +37,12 @@ class MediaItem {
   final String path;
 }
 
-enum MediaPermission { granted, denied, permanentlyDenied }
+/// [limited] is Android 14's "Select photos and videos": only the picked items are visible.
+enum MediaPermission { granted, limited, denied, permanentlyDenied }
 
-/// Dart side of the Kotlin MediaStore plugin (one method channel).
+enum BacklogState { idle, waiting, running }
+
+/// Dart side of the Kotlin plugin (one method channel).
 class MediaStoreClient {
   MediaStoreClient({MethodChannel? channel, this.onMainThread = false})
     : _channel = channel ?? const MethodChannel(channelName);
@@ -55,6 +58,8 @@ class MediaStoreClient {
     switch (raw) {
       case 'granted':
         return MediaPermission.granted;
+      case 'limited':
+        return MediaPermission.limited;
       case 'permanentlyDenied':
         return MediaPermission.permanentlyDenied;
       default:
@@ -68,8 +73,19 @@ class MediaStoreClient {
   Future<MediaPermission> requestPermission() async =>
       parsePermission(await _channel.invokeMethod<String>('requestPermission'));
 
+  /// False when Android hides GPS positions from the app.
+  Future<bool> hasMediaLocation() async =>
+      (await _channel.invokeMethod<bool>('hasMediaLocation')) ?? false;
+
   Future<void> openAppSettings() =>
       _channel.invokeMethod<void>('openAppSettings');
+
+  /// False when no app on the phone can open the address.
+  Future<bool> openUrl(String url) async =>
+      (await _channel.invokeMethod<bool>('openUrl', <String, Object?>{
+        'url': url,
+      })) ??
+      false;
 
   Future<int> count() async => (await _channel.invokeMethod<int>('count')) ?? 0;
 
@@ -100,5 +116,34 @@ class MediaStoreClient {
       );
     }
     return bytes;
+  }
+
+  /// One upload runner at a time. False while another one holds the lock.
+  Future<bool> acquireRunLock(String owner) async =>
+      (await _channel.invokeMethod<bool>('acquireRunLock', <String, Object?>{
+        'owner': owner,
+      })) ??
+      false;
+
+  Future<void> releaseRunLock(String owner) => _channel.invokeMethod<void>(
+    'releaseRunLock',
+    <String, Object?>{'owner': owner},
+  );
+
+  Future<void> requestNotifications() =>
+      _channel.invokeMethod<void>('requestNotifications');
+
+  /// Starts the run that keeps going with the app closed. Only works while the app is on screen.
+  Future<bool> startBacklog({required bool wifiOnly}) async =>
+      (await _channel.invokeMethod<bool>('startBacklog', <String, Object?>{
+        'wifiOnly': wifiOnly,
+      })) ??
+      false;
+
+  Future<void> stopBacklog() => _channel.invokeMethod<void>('stopBacklog');
+
+  Future<BacklogState> backlogState() async {
+    final raw = await _channel.invokeMethod<String>('backlogState');
+    return BacklogState.values.asNameMap()[raw] ?? BacklogState.idle;
   }
 }

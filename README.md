@@ -2,25 +2,26 @@
 
 [![CI](https://github.com/Exalt24/stillferry/actions/workflows/ci.yml/badge.svg)](https://github.com/Exalt24/stillferry/actions/workflows/ci.yml)
 
-Flutter Android client that uploads device photos to a self-hosted Immich server, with a smooth timeline grid.
+Android app that finishes backing up your photos and videos to your own [Immich](https://immich.app) server, with the app closed and the screen off, and shows you which files are not there yet and why. It is a companion to the official Immich app, not a replacement.
 
 ![Stillferry on an Android emulator: the timeline of device photos grouped by day, a scrubber drag, then the upload from the phone to a real Immich server, with the badges turning from phone only to on the server.](docs/demo.gif)
 
-*The release build on an Android emulator against a real Immich server, with generated sample photos; the upload part is shown at 4x speed. [Full quality clip](docs/demo.mp4), [captions as text](docs/demo-transcript.md).*
+*Recorded with version 1.0 (the screens have changed since): a release build on an Android emulator against a real Immich server with generated photos, upload shown at 4x speed. [Full quality clip](docs/demo.mp4), [captions as text](docs/demo-transcript.md).*
 
-I killed the app in the middle of an upload. A real Immich v3.4.2 server still ended the run with exactly 248 assets and 248 distinct checksums, none missing and none extra ([docs/test-runs/e2e-verify.json](docs/test-runs/e2e-verify.json)).
+## What it does
 
-## What it is
+- Sends everything in one run that keeps going after you leave the app: a user initiated data transfer job on Android 14 and later, a foreground service below. A notification shows the progress and has a Stop button.
+- Photos and videos, with the location the camera stored in them.
+- Large files go in pieces through Immich's resumable upload (v4), so a dropped connection costs one 8 MB piece and not the whole video.
+- Says "all files on your server" only after the server has confirmed every checksum. Otherwise it lists each missing file with its reason.
+- Never sends a file the server already has, so it can run beside the official app. It never changes or deletes anything on the phone.
+- HTTPS by default. Plain HTTP only for home network and VPN addresses, after you allow it. A self signed certificate is accepted only after you have seen its fingerprint.
 
-Stillferry reads the photo library through a small Kotlin MediaStore plugin, shows it as a virtualized day grid, and backs it up to Immich in the background with WorkManager. It was built around four questions a mobile photo client has to answer. How does a grid of thousands of photos stay inside a memory budget? How does an upload survive a kill? How do you keep hashing and listing off the main thread? How do you prove each answer with a number?
-
-Everything runs against a real Immich server started from the official compose file in `server/`. The photos are generated test images with EXIF dates.
-
-The permission flow was driven on the emulator. The first run asks to allow photos ([prompt](docs/screenshots/permission-prompt.png), [system dialog](docs/screenshots/permission-system-dialog.png)), and after a permanent denial the screen offers Open settings ([screenshot](docs/screenshots/permission-permanently-denied.png)).
+It does not do albums, search, sharing, editing or two way sync. The Immich app does those.
 
 ## Measured results
 
-Every figure comes from a file in `docs/test-runs/`. The scroll, memory, hashing and main thread numbers come from an Android 14 x86_64 emulator with software rendering, 2200 generated photos and a profile build. The upload run uses 240 generated photos and a debug build, because the queue is copied off the device with `run-as`.
+Every figure comes from a file in `docs/test-runs/`. All runs are on an Android emulator with generated files. The kill, scroll, memory, hashing and main thread numbers below were measured with version 1.0 against Immich v3.4.2: scroll and hashing on an Android 14 x86_64 emulator with software rendering, 2200 photos and a profile build; the upload run with 240 photos and a debug build.
 
 **Upload that survives a kill** (`tools/e2e.py`, Immich v3.4.2 on `10.0.2.2`)
 
@@ -69,9 +70,10 @@ flowchart LR
   K -->|method channel| D[Dart core<br/>day grouping, queue, SHA-1]
   D --> DB[(SQLite<br/>local, remote, uploads)]
   D --> UI[Sliver grid, sticky days,<br/>scrubber, bounded cache]
-  WM[WorkManager task] --> Q[Upload queue]
+  BG[Backlog job or service] --> Q[Upload queue]
+  WM[WorkManager, every 15 min] --> Q
   DB --- Q
-  Q -->|bulk-upload-check, POST /assets| I[Immich server]
+  Q -->|bulk-upload-check, /assets, /uploads| I[Immich server]
 ```
 
 The layers, the queue states and the cache options are written up in [docs/architecture.md](docs/architecture.md). The pure Dart core has no Flutter or I/O imports, so the queue is tested with in-memory stand-ins. The Immich calls the app makes, with the response shapes it relies on, are in [docs/vendor-contract/](docs/vendor-contract/).
@@ -84,7 +86,7 @@ You need Flutter 3.50.2, Docker, the Android SDK (platform tools and an emulator
 git clone https://github.com/Exalt24/stillferry && cd stillferry
 python -m pip install pillow numpy
 python tools/make_photos.py --count 2200 --out build/photos      # generated JPEGs with EXIF dates
-cd server && cp .env.example .env && docker compose up -d && python bootstrap.py && cd ..   # Immich v3.4.2 and an API key
+cd server && cp .env.example .env && docker compose up -d && python bootstrap.py && cd ..   # Immich v4.0.1 and an API key
 ```
 
 `bootstrap.py` waits for the server, creates a throwaway admin account and writes an API key to `server/.api-key` (git ignored). The server holds generated photos only.
@@ -96,11 +98,11 @@ python tools/push_photos.py build/photos          # pushes the folder, waits unt
 flutter run -d emulator-5554                       # debug build
 ```
 
-In the app, open the settings (gear), enter `http://10.0.2.2:2283` and the key from `server/.api-key`, press Connect, then the upload button. The status line under the title shows how many photos are on the phone, how many are on the server and how many wait.
+In the app, press Connect, enter `http://10.0.2.2:2283` and the key from `server/.api-key`, tick the box that allows http, and press Connect. The backup starts at once and the card at the top shows where it stands. To try it with your own server, make the key in Immich with the permissions `asset.read`, `asset.view`, `asset.upload` and `server.about`.
 
 Two build switches reproduce the measured "before" builds: `--dart-define=CACHE_MODE=naive` (the first thumbnail cache) and `--dart-define=MEDIA_THREAD=main` (the listing on the main thread).
 
-To repeat the kill and resume run, push 240 photos, seed the server with the 8 server only ones, then `python tools/e2e.py kill-at 80 --snapshot-out docs/test-runs/queue-after-kill.json` while pressing Connect in the app, and finish with `python tools/e2e.py verify --device <folder> --keep 240 --remote-only <folder>`. The commands are listed at the top of `tools/e2e.py`.
+To repeat the kill and resume run, push 240 photos, seed the server with the 8 server only ones, then `python tools/e2e.py kill-at 80 --snapshot-out docs/test-runs/queue-after-kill.json` while pressing Connect in the app (the recorded run was made with version 1.0), and finish with `python tools/e2e.py verify --device <folder> --keep 240 --remote-only <folder>`. The commands are listed at the top of `tools/e2e.py`.
 
 ## Tests
 
@@ -110,31 +112,31 @@ flutter analyze
 flutter test
 ```
 
-The last run printed `All tests passed!` with 70 tests, no analyzer issues and a clean format check ([docs/test-runs/unit-tests.txt](docs/test-runs/unit-tests.txt)).
+The last run printed `All tests passed!` with 99 tests, no analyzer issues and a clean format check ([docs/test-runs/unit-tests.txt](docs/test-runs/unit-tests.txt)).
 
 Beyond the unit and widget tests:
 
 - `test/core/upload_property_test.dart` runs seeded random worlds (duplicate content, photos the server already holds, refused files, network faults, a flaky Wi-Fi gate, process kills) and requires the queue to converge with no photo uploaded twice.
 - `test/core/day_grouping_test.dart` and `test/ui/timeline_layout_test.dart` hold seeded property tests for the day grouping and for the scrubber layout against the real laid out scroll extent.
-- `python tools/mutate.py` applies 35 one line mutants to the sources, one at a time, and requires the suite to fail on every one. The last pass caught all of them ([docs/test-runs/mutation.json](docs/test-runs/mutation.json)).
+- `python tools/mutate.py` applies 42 one line mutants to the sources, one at a time, and requires the suite to fail on every one. The last pass caught all of them ([docs/test-runs/mutation.json](docs/test-runs/mutation.json)).
 - `integration_test/` holds the on-device runs: `flutter drive --profile` for the scroll timings, the isolate hashing test, and the database tests that need a real sqflite.
 - `integration_test/help_webview_test.dart` tests the help screen, a real Android WebView inside a Flutter route (`lib/ui/help_page.dart`). Run with `flutter test integration_test/help_webview_test.dart -d emulator-5554`, it reads the page title and heading back through the page's own JavaScript and clicks a button inside the page. Both tests passed on the emulator, and the same run against a page with the heading changed and the button handler removed failed both ([docs/test-runs/integration-webview-run.txt](docs/test-runs/integration-webview-run.txt)). The three database tests in `integration_test/db_connections_test.dart` passed in the same session.
 
 ## Limits
 
-- Android only. There is no iOS app, no PHAsset code and no Mac in this setup, so nothing here claims iOS.
-- Emulator only. The app was built and run on an Android emulator, so frame timings come from software rendering and cover neither GPU, battery, thermal limits nor a manufacturer's background restrictions.
-- One server version: Immich v3.4.2 and its v3 API. Other versions were not tried.
-- Generated photos only: 1600 by 1200 JPEGs. HEIC, RAW, video, Live Photos and a camera roll's size distribution are outside the runs.
-- Photos only: no albums, no shared libraries, no delete or edit sync, and server only photos are shown as thumbnails and are not downloaded.
-- "Resumable" means per photo: a kill during a file sends that file again from its start (the checksum check settles any file that had in fact arrived). There is no byte range resume.
-- The kill in the measured run was `adb shell am force-stop`. WorkManager restarted the job on its own 229 ms later, so the run shows a restart after a kill and not a manual relaunch.
-- The sign in uses an API key typed by hand. Plain HTTP is allowed only for the emulator's host address; that is the address the runs use.
-- No Google Photos or iCloud interop and no store upload. The release bundle is signed with a local upload key ([docs/release.md](docs/release.md), [saved run](docs/test-runs/release-bundle.txt)); a fresh clone without that key signs with the debug key.
+- Android 10 and later only. There is no iOS app.
+- Emulator only. No real phone has run it, so battery, heat and a manufacturer's background restrictions (the usual cause of stopped backups) are untested.
+- Immich v4.0.1 for this version; version 1.0 was run against v3.4.2. On a v3 server large files go in one request and start over after a drop.
+- Generated files only: JPEGs and H.264 MP4s. HEIC, RAW, motion photos and a real camera roll are outside the runs.
+- One direction. No albums, no shared libraries, no delete or edit sync, and server only photos are shown as thumbnails and are not downloaded.
+- Android starts the long run only while the app is on screen. New photos taken later are picked up by a periodic job, about every 15 minutes at best.
+- A Stop from Android's own task manager, or force stopping the app, ends the run until you open the app again.
+- The sign in is an API key typed by hand.
+- Not published on a store. The release bundle is signed with a local upload key ([docs/release.md](docs/release.md)); a fresh clone without that key signs with the debug key.
 
 ## Stack
 
-Flutter 3.50.2 and Dart 3.14, a Kotlin platform channel plugin (MediaStore, `loadThumbnail`, runtime permissions, `android.os.Trace`), WorkManager through the `workmanager` package, SQLite through `sqflite`, `crypto` for SHA-1, `Isolate.run` for background hashing, Immich v3.4.2 over its REST API, Docker Compose for the server, GitHub Actions for CI.
+Flutter 3.50.2 and Dart 3.14, a Kotlin platform channel plugin (MediaStore, `loadThumbnail`, runtime permissions, `android.os.Trace`), a user initiated data transfer job and a foreground service in Kotlin, WorkManager through the `workmanager` package, SQLite through `sqflite`, `crypto` for SHA-1, `Isolate.run` for background hashing, Immich v4 over its REST API, Docker Compose for the server, GitHub Actions for CI.
 
 ## License
 

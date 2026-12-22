@@ -73,6 +73,7 @@ List<TimelineItem> mergeTimeline(
         localId: l.id,
         remoteId: match?.remoteId,
         checksum: c,
+        video: l.mime.startsWith('video/'),
       ),
     );
   }
@@ -86,6 +87,7 @@ List<TimelineItem> mergeTimeline(
         state: SyncState.remoteOnly,
         remoteId: r.remoteId,
         checksum: r.checksum,
+        video: r.video,
       ),
     );
   }

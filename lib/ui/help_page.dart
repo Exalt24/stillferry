@@ -12,20 +12,28 @@ const String helpHtml = '''
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Stillferry works</title>
 <style>
-  body { font-family: sans-serif; margin: 20px; line-height: 1.45; }
-  h1 { font-size: 22px; }
-  h2 { font-size: 17px; margin-top: 24px; }
+  :root { color-scheme: light dark; }
+  body { font-family: sans-serif; font-size: 18px; margin: 20px; line-height: 1.5; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 20px; margin-top: 24px; }
   .hidden { display: none; }
-  button { font-size: 16px; padding: 10px 16px; }
+  button { font-size: 18px; padding: 12px 16px; }
+  @media (prefers-color-scheme: dark) { body { background: #111418; color: #e1e2e8; } }
 </style>
 </head>
 <body>
 <h1 id="heading">How Stillferry works</h1>
-<p id="intro">Photos on this phone are listed by day. A photo that is also on your server shows a second badge.</p>
-<h2>Uploads</h2>
-<p id="uploads">Uploads run in the background, one photo at a time, and a killed upload starts again from the queue.</p>
+<ol id="intro">
+<li>Connect your Immich server with its address and a key.</li>
+<li>The first backup starts at once and keeps going with the app closed.</li>
+<li>New photos and videos are sent about every 15 minutes.</li>
+</ol>
+<h2>Is everything safe?</h2>
+<p id="uploads">The card at the top says so only after your server confirms every file. "See which" lists what is missing and why.</p>
+<h2>Beside the Immich app</h2>
+<p>You can keep both. A file your server already has is never sent twice.</p>
 <button id="more-button" onclick="document.getElementById('more').classList.remove('hidden'); this.textContent = 'Hide details'; this.setAttribute('data-open', 'yes');">Show details</button>
-<p id="more" class="hidden">A photo is identified by its checksum, so the same file is never stored twice on the server.</p>
+<p id="more" class="hidden">Each file is matched by its checksum. Stillferry never deletes or changes anything on this phone. A file you delete on the server is not sent again unless you sign out or change server.</p>
 </body>
 </html>
 ''';

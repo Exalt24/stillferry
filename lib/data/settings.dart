@@ -11,16 +11,35 @@ class AppSettings {
     final url = await _db.setting(SettingKeys.serverUrl);
     final key = await _db.setting(SettingKeys.apiKey);
     if (url == null || key == null || url.isEmpty || key.isEmpty) return null;
-    return ServerConfig(url: url, apiKey: key);
+    return ServerConfig(
+      url: url,
+      apiKey: key,
+      certificateSha256: await _db.setting(SettingKeys.certificate),
+    );
   }
 
+  /// Saves the server. Another address or key means another library, so what was known is dropped.
   Future<void> saveServer(ServerConfig c) async {
+    final url = await _db.setting(SettingKeys.serverUrl);
+    final key = await _db.setting(SettingKeys.apiKey);
+    if (url != null && (url != c.url || key != c.apiKey)) {
+      await _db.forgetServer();
+    }
+    final cert = c.certificateSha256;
+    if (cert == null) {
+      await _db.deleteSetting(SettingKeys.certificate);
+    } else {
+      await _db.putSetting(SettingKeys.certificate, cert);
+    }
     await _db.putSetting(SettingKeys.serverUrl, c.url);
     await _db.putSetting(SettingKeys.apiKey, c.apiKey);
     await _db.deleteSetting(SettingKeys.authFailed);
   }
 
+  Future<String?> serverUrl() => _db.setting(SettingKeys.serverUrl);
+
   Future<void> signOut() async {
+    await _db.forgetServer();
     await _db.deleteSetting(SettingKeys.apiKey);
     await _db.deleteSetting(SettingKeys.authFailed);
   }

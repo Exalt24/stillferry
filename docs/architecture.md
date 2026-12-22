@@ -1,6 +1,6 @@
 ---
 type: reference
-updated: 2026-12-06
+updated: 2026-12-23
 ---
 
 *How Stillferry is put together, one layer at a time. Every claim names the file that holds it.*
@@ -9,51 +9,69 @@ updated: 2026-12-06
 
 | Layer | Files | What it owns |
 |---|---|---|
-| Platform channel | `packages/stillferry_media/` (Kotlin plugin plus a small Dart client) | The permission flow, MediaStore paging, thumbnails. |
-| Core (pure Dart) | `lib/core/` | Day grouping, the upload queue state machine, SHA-1 hashing. No Flutter, no I/O. |
-| Data | `lib/data/` | SQLite tables, the Immich HTTP client, the scan and hash service, settings. |
-| Background | `lib/background/` | The WorkManager callback and the upload job it runs. |
-| UI | `lib/ui/` | The sliver grid, the sticky day headers, the scrubber, the thumbnail cache, the sign in page. |
+| Platform channel | `packages/stillferry_media/` (Kotlin plugin plus a small Dart client) | Permissions, MediaStore paging, thumbnails, the backlog job and its notification. |
+| Core (pure Dart) | `lib/core/` | Day grouping, the upload queue state machine, the home screen status, SHA-1 hashing. No Flutter, no I/O. |
+| Data | `lib/data/` | SQLite tables, the Immich HTTP client, the server address rules, the scan and hash service, settings. |
+| Background | `lib/background/` | The backlog run and the periodic WorkManager job. |
+| UI | `lib/ui/` | The sliver grid, the scrubber, the status card, the "not on server" list, settings and help. |
 
-The core never imports the data layer. The queue talks to two interfaces, `UploadStore` and `ImmichApi`, plus a `RunGate` that says whether a run may continue (Wi-Fi, pause switch). The tests supply in-memory fakes, which is what makes the seeded property test in `test/core/upload_property_test.dart` possible.
+The core never imports the data layer. The queue talks to two interfaces, `UploadStore` and `ImmichApi`, plus a `RunGate` that says whether a run may continue (the pause switch). The tests supply in-memory stand-ins, which is what makes the seeded property test in `test/core/upload_property_test.dart` possible.
 
 ## The platform channel
 
 `StillferryMediaPlugin.kt` serves one method channel, `dev.exalt24.stillferry/media`.
 
-- `permissionStatus`, `requestPermission`, `openAppSettings`: `READ_MEDIA_IMAGES` on Android 13 and later, `READ_EXTERNAL_STORAGE` below. A request that was refused and can no longer show a dialog reports `permanentlyDenied`, and the app then offers the system settings page instead of a dialog that would never appear.
-- `page(offset, limit)`: a MediaStore query with `QUERY_ARG_LIMIT` and `QUERY_ARG_OFFSET`, newest first. Each row carries the EXIF orientation, so a rotated photo is laid out the right way round.
+- Permissions: `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` (`READ_EXTERNAL_STORAGE` below Android 13). It also asks for `ACCESS_MEDIA_LOCATION`: without it Android hands the app a copy of each photo with the GPS position removed.
+- `page(offset, limit)`: a MediaStore query over photos and videos, newest first.
 - `thumbnail(id, size)`: `ContentResolver.loadThumbnail`, re-encoded as JPEG.
+- A run lock, so only one Dart runner works the queue at a time.
 
-Listing and thumbnail work runs on a four thread pool and answers on the main thread. The same plugin class is registered in the engine WorkManager starts, where there is no Activity: only the permission request needs one.
+## The two background runs
 
-## Day grouping and the grid
+`Backlog.kt` starts the long run that sends everything, with the app closed and the screen off. It runs `backlogMain` (`lib/background/backlog.dart`) in its own Flutter engine.
 
-`lib/core/day_grouping.dart` turns device rows and server rows into days. A photo that exists on both sides appears once, as `both`. A server photo with no device twin appears as `remote only`. A device photo the server does not hold is `local only`. The ordering is fully defined (newest day first, newest photo first inside a day, the key as the final tie break), so the same input always gives the same list.
+- Android 14 and later: a user initiated data transfer job. It has no 10 minute limit and shows a notification with a Stop button. Android only lets it be scheduled while the app is on screen.
+- Android 10 to 13: a `dataSync` foreground service holding a wake lock and a Wi-Fi lock.
 
-`lib/ui/timeline_view.dart` builds a `CustomScrollView` with one `SliverMainAxisGroup` per day: a pinned `SliverPersistentHeader` and a `SliverGrid`. Only the tiles near the viewport exist at any moment. `lib/ui/timeline_layout.dart` computes every section offset from the counts alone, which is what the scrubber needs to jump to a position and to name the day under the thumb without building anything.
+`lib/background/backlog_run.dart` is its loop: check the server, scan, hash, compare, send until nothing is left. A server that stops answering is waited for in 30 second steps (30 minutes at most) without using up any file's tries.
 
-## The thumbnail cache
+The periodic WorkManager task (`lib/background/upload_job.dart`) picks up new photos and videos about every 15 minutes, within Android's own scheduling.
 
-`lib/ui/thumbnail_cache.dart` holds thumbnail bytes (device photos through MediaStore, server only photos over HTTP with the API key) in a byte budget (24 MB by default) with least recently used eviction. Requests are tile sized, queued requests that scrolled out of view are cancelled, and the newest request loads first. `--dart-define=CACHE_MODE=naive` rebuilds the first implementation (no byte budget, every request 512 px, images decoded at full size, requests served in scroll order even for tiles that have already scrolled away) so the measured before and after builds come from one source tree.
+## Uploading
+
+A file up to 16 MB goes in one `POST /api/assets`. A larger one uses the resumable upload Immich added in v4 (`/api/uploads`): the file is created with its SHA-1 and length, then sent in 8 MB pieces. The upload's address is stored with the queue entry, so the next run asks the server how much it holds and sends only the rest. A server without that address (v3) gets the single request.
+
+Immich answers the create call with an interim `104` before the `201`. `dart:io` takes the 104 for the answer, so that one request is written on a plain socket (`postSkippingInterim` in `lib/data/immich_http.dart`).
+
+No upload has a limit on its total time. It is abandoned only when no bytes have moved for 60 seconds.
 
 ## The upload queue
 
 `lib/core/upload_engine.dart` is a state machine over `pending`, `inFlight`, `retryWait`, `done` and `failed`.
 
-1. A run first calls `bulk-upload-check` with the SHA-1 of every candidate. Photos the server already holds are settled as `done` with the `duplicate` flag and nothing is sent.
-2. Each accepted photo is leased (`inFlight` with a lease time), uploaded as multipart with the `x-immich-checksum` header, and settled by the answer: 201 is a new asset, 200 is a duplicate the server already had.
-3. A network error, a timeout, a 5xx or a 429 sends the photo to `retryWait` with an exponential delay (capped at one hour). Twelve attempts end in `failed`.
-4. A 401 or 403 stops the whole run and charges no photo an attempt, so a wrong key never burns through a queue.
-5. Any other 4xx fails that photo for good.
-6. After a kill the leases expire, `recoverStale` puts the entries back to `pending`, and the next run sends them again. The server settles any photo that had in fact arrived before the kill through the checksum check, so nothing is sent twice.
+1. A run first calls `bulk-upload-check` with the SHA-1 of every candidate. Files the server already holds are settled as `done` and nothing is sent.
+2. Each accepted file is leased (`inFlight`), uploaded, and settled by the answer.
+3. A network error, a timeout, a 5xx or a 429 sends the file to `retryWait` with a doubling delay (capped at one hour). Twelve attempts end in `failed`, and "Back up now" gives failed files another round.
+4. A 401 or 403 stops the whole run and charges no file an attempt.
+5. Any other 4xx fails that file for good.
+6. After a kill, `recoverStale` puts `inFlight` entries back to `pending`. The checksum check settles any file that had in fact arrived.
 
-`lib/background/upload_job.dart` wires the engine to the real store and the real HTTP client and runs it inside a WorkManager task. WorkManager persists the task, so a force stop or a reboot does not lose it: it starts again the next time the app process is created.
+## What "on your server" means
+
+The app lists the server's assets, then asks `bulk-upload-check` about every device checksum the list did not show (archived, hidden or trashed items). The home screen says all files are safe only after that answer, and the "not on server" list names a reason for each file that is missing (`lib/core/backup_status.dart`).
 
 ## State on the phone
 
-`lib/data/app_db.dart` keeps three tables in a SQLite file in WAL mode: `local_assets` (what MediaStore lists, plus the SHA-1 once computed), `remote_assets` (what the server reported) and `uploads` (the queue). The foreground engine and the WorkManager engine each open their own connection, and a busy timeout covers the moments both write.
+`lib/data/app_db.dart` keeps four tables in a SQLite file in WAL mode: `local_assets`, `remote_assets`, `server_trash` and `uploads` (the queue). Each engine opens its own connection, and a busy timeout covers the moments both write. Another server address or key clears what was known about the old one.
+
+## Server address and certificates
+
+`lib/data/server_url.dart` takes what was typed. Plain HTTP is accepted only for home network and VPN addresses, and only after the person ticks a box saying so. A certificate Android does not trust is shown by its SHA-256 and used only after the person accepts it.
 
 ## Hashing
 
-`lib/core/sha1.dart` hashes files in chunks and `hashFilesInIsolate` runs a batch of 24 files on a background isolate (`Isolate.run`), so the UI isolate only receives the finished digests.
+`lib/core/sha1.dart` hashes files in chunks and `hashFilesInIsolate` runs a batch of 24 files on a background isolate, so the UI isolate only receives the digests.
+
+## The thumbnail cache
+
+`lib/ui/thumbnail_cache.dart` holds thumbnail bytes in a byte budget (24 MB by default) with least recently used eviction. Queued requests that scrolled out of view are cancelled and the newest request loads first. `--dart-define=CACHE_MODE=naive` rebuilds the first implementation so the measured before and after builds come from one source tree.

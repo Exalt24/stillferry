@@ -20,10 +20,17 @@ class BuildConfig {
 
 /// What the signed in app needs to talk to the server.
 class ServerConfig {
-  const ServerConfig({required this.url, required this.apiKey});
+  const ServerConfig({
+    required this.url,
+    required this.apiKey,
+    this.certificateSha256,
+  });
 
   final String url;
   final String apiKey;
+
+  /// A self signed certificate the person confirmed for this server.
+  final String? certificateSha256;
 }
 
 class SettingKeys {
@@ -33,4 +40,6 @@ class SettingKeys {
   static const String paused = 'paused';
   static const String lastRun = 'last_run';
   static const String authFailed = 'auth_failed';
+  static const String certificate = 'cert_sha256';
+  static const String hashedWithLocation = 'hashed_with_location';
 }

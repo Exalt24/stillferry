@@ -15,13 +15,15 @@ class TimelineView extends StatefulWidget {
     super.key,
     required this.groups,
     required this.cache,
-    this.columns = 4,
+    this.columns,
     this.controller,
   });
 
   final List<DayGroup> groups;
   final ThumbnailCache cache;
-  final int columns;
+
+  /// Null picks as many as fit at about 100 logical pixels each: 4 on a phone, more when turned.
+  final int? columns;
   final ScrollController? controller;
 
   @override
@@ -43,10 +45,14 @@ class _TimelineViewState extends State<TimelineView> {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     return LayoutBuilder(
       builder: (context, box) {
+        final columns = widget.columns ?? (box.maxWidth ~/ 100).clamp(3, 10);
+        final header = (MediaQuery.textScalerOf(context).scale(14) * 1.5 + 16)
+            .clamp(44.0, 96.0);
         final layout = TimelineLayout(
           groups: widget.groups,
-          columns: widget.columns,
+          columns: columns,
           width: box.maxWidth,
+          headerHeight: header,
         );
         final tilePx = (layout.cell * dpr).ceil();
         return Stack(
@@ -68,7 +74,7 @@ class _TimelineViewState extends State<TimelineView> {
                       ),
                       SliverGrid(
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: widget.columns,
+                          crossAxisCount: columns,
                           mainAxisSpacing: layout.spacing,
                           crossAxisSpacing: layout.spacing,
                         ),
@@ -186,7 +192,8 @@ class _PhotoTileState extends State<PhotoTile> {
         ? widget.tilePx
         : null;
     return Semantics(
-      label: '${widget.item.name}, ${stateLabel(widget.item.state)}',
+      label:
+          '${widget.item.name}, ${widget.item.video ? 'video, ' : ''}${stateLabel(widget.item.state)}',
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
@@ -200,6 +207,17 @@ class _PhotoTileState extends State<PhotoTile> {
               fit: BoxFit.cover,
               cacheWidth: decodeWidth,
               gaplessPlayback: true,
+            ),
+          if (widget.item.video)
+            const Positioned(
+              left: 4,
+              top: 4,
+              child: Icon(
+                Icons.play_circle_fill,
+                size: 22,
+                color: Colors.white,
+                shadows: <Shadow>[Shadow(blurRadius: 4)],
+              ),
             ),
           Positioned(
             right: 4,

@@ -1,28 +1,67 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 
 import '../core/models.dart';
 import '../core/upload_engine.dart';
 
-/// Immich v3 over HTTP with an API key. The calls and fields follow the pinned OpenAPI file in
-/// docs/vendor-contract/: POST /assets (multipart, `x-immich-checksum` header), POST
-/// /assets/bulk-upload-check, POST /search/metadata and GET /server/about.
+typedef BodylessPost = Future<http.Response> Function(
+  Uri url,
+  Map<String, String> headers,
+);
+
+/// Immich over HTTP with an API key. Files up to [resumableAbove] go in one POST /assets (multipart,
+/// `x-immich-checksum` header). Larger ones go in pieces to /uploads, the resumable upload Immich v4
+/// added, so a dropped connection costs one piece and not the whole file; a v3 server has no such
+/// address and gets the single POST. The other calls are POST /assets/bulk-upload-check, POST
+/// /search/metadata and GET /server/about.
 class ImmichHttpApi implements ImmichApi {
   ImmichHttpApi({
     required String baseUrl,
     required this.apiKey,
     http.Client? client,
+    String? certificateSha256,
     this.timeout = const Duration(seconds: 60),
-  }) : baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), ''),
-       _client = client ?? http.Client();
+    this.responseTimeout = const Duration(minutes: 5),
+    this.resumableAbove = 16 * 1024 * 1024,
+    this.chunkBytes = 8 * 1024 * 1024,
+    BodylessPost? bodylessPost,
+  }) : _bodylessPost =
+           bodylessPost ??
+           ((url, headers) =>
+               postSkippingInterim(url, headers, certificateSha256)),
+       baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), ''),
+       _client = client ?? clientTrusting(certificateSha256);
 
   final String baseUrl;
   final String apiKey;
+
+  /// For the small calls, the whole call. For an upload, only the longest pause without progress: a
+  /// large file on a slow line may take an hour and must not be cut off.
   final Duration timeout;
+
+  /// How long to wait for the answer once the last byte has been handed to the socket.
+  final Duration responseTimeout;
+  final int resumableAbove;
+  final int chunkBytes;
   final http.Client _client;
+  final BodylessPost _bodylessPost;
+
+  /// A client that also accepts the one self signed certificate the person confirmed.
+  static http.Client clientTrusting(String? certificateSha256) {
+    if (certificateSha256 == null) return http.Client();
+    final inner = HttpClient()
+      ..badCertificateCallback = (cert, host, port) =>
+          fingerprint(cert.der) == certificateSha256;
+    return IOClient(inner);
+  }
+
+  static String fingerprint(List<int> der) => sha256.convert(der).toString();
 
   Map<String, String> get headers => <String, String>{
     'x-api-key': apiKey,
@@ -32,29 +71,60 @@ class ImmichHttpApi implements ImmichApi {
   /// Maps a status code to what the queue should do about it.
   static ApiFailure failureFor(int status) {
     if (status == 401 || status == 403) return ApiFailure.auth;
-    if (status == 408 || status == 429 || status >= 500) {
+    if (status == 408 || status == 409 || status == 429 || status >= 500) {
       return ApiFailure.server;
     }
     return ApiFailure.rejected;
   }
 
-  Future<T> _guard<T>(Future<T> Function() call) async {
+  Future<T> _guardNetwork<T>(Future<T> Function() call) async {
     try {
-      return await call().timeout(timeout);
+      return await call();
     } on TimeoutException {
       throw const ApiException(ApiFailure.timeout, 'request timed out');
+    } on http.RequestAbortedException {
+      throw const ApiException(ApiFailure.timeout, 'no progress, given up');
     } on SocketException catch (e) {
       throw ApiException(ApiFailure.network, e.message);
-    } on http.ClientException catch (e) {
+    } on HandshakeException catch (e) {
+      throw ApiException(ApiFailure.certificate, e.message);
+    } on TlsException catch (e) {
       throw ApiException(ApiFailure.network, e.message);
+    } on HttpException catch (e) {
+      throw ApiException(ApiFailure.network, e.message);
+    } on http.ClientException catch (e) {
+      final m = e.message;
+      throw ApiException(
+        m.contains('CERTIFICATE') || m.contains('HandshakeException')
+            ? ApiFailure.certificate
+            : ApiFailure.network,
+        m,
+      );
+    } on FileSystemException catch (e) {
+      throw ApiException(ApiFailure.rejected, 'cannot read file: ${e.message}');
     }
   }
+
+  Future<T> _guard<T>(Future<T> Function() call) =>
+      _guardNetwork(() => call().timeout(timeout));
 
   void _expect(http.Response r, Set<int> ok) {
     if (!ok.contains(r.statusCode)) {
       throw ApiException(
         failureFor(r.statusCode),
         r.body.length > 200 ? r.body.substring(0, 200) : r.body,
+        r.statusCode,
+      );
+    }
+  }
+
+  Map<String, Object?> _json(http.Response r) {
+    try {
+      return jsonDecode(r.body) as Map<String, Object?>;
+    } on Object {
+      throw ApiException(
+        ApiFailure.notImmich,
+        'the answer was not Immich',
         r.statusCode,
       );
     }
@@ -78,94 +148,391 @@ class ImmichHttpApi implements ImmichApi {
           body: body,
         );
         _expect(r, <int>{200, 201});
-        final results =
-            (jsonDecode(r.body) as Map<String, Object?>)['results']!
-                as List<Object?>;
+        final results = _json(r)['results']! as List<Object?>;
         return <CheckVerdict>[
           for (final raw in results)
             CheckVerdict(
               id: int.parse((raw! as Map<String, Object?>)['id']! as String),
               accept: (raw as Map<String, Object?>)['action'] == 'accept',
               remoteId: raw['assetId'] as String?,
+              trashed: raw['isTrashed'] == true,
             ),
         ];
       });
 
+  /// Sends one request whose body is read from a stream. It is aborted when no piece has been taken
+  /// for [timeout], and the wait for the answer afterwards is [responseTimeout].
+  Future<http.Response> _sendBody({
+    required String method,
+    required Uri url,
+    required Map<String, String> requestHeaders,
+    required Stream<List<int>> body,
+    required int length,
+    void Function(int bytes)? onBytes,
+  }) async {
+    final abort = Completer<void>();
+    Timer? stall;
+    void arm(Duration wait) {
+      stall?.cancel();
+      stall = Timer(wait, () {
+        if (!abort.isCompleted) abort.complete();
+      });
+    }
+
+    final request = http.AbortableStreamedRequest(
+      method,
+      url,
+      abortTrigger: abort.future,
+    )..contentLength = length;
+    request.headers.addAll(requestHeaders);
+    arm(timeout);
+    var taken = 0;
+    // addStream follows the socket's pace, so a large file is never buffered whole in memory.
+    final feeding = request.sink
+        .addStream(
+          body.map((piece) {
+            taken += piece.length;
+            onBytes?.call(taken);
+            arm(taken >= length ? responseTimeout : timeout);
+            return piece;
+          }),
+        )
+        .whenComplete(request.sink.close);
+    unawaited(feeding.catchError((Object _) {}));
+    if (length == 0) arm(responseTimeout);
+    try {
+      final streamed = await _client.send(request);
+      return await http.Response.fromStream(streamed).timeout(responseTimeout);
+    } finally {
+      stall?.cancel();
+    }
+  }
+
   @override
-  Future<UploadOutcome> upload(UploadRequest request) => _guard(() async {
-    final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/assets'))
-      ..headers.addAll(headers)
-      ..headers['x-immich-checksum'] = request.checksum
+  Future<UploadOutcome> upload(
+    UploadRequest request, {
+    Future<void> Function(String? uploadUrl)? onUploadUrl,
+    void Function(int sent, int total)? onProgress,
+  }) => _guardNetwork(() async {
+    final file = File(request.path);
+    final size = await file.length();
+    if (size > resumableAbove) {
+      final done = await _uploadInPieces(
+        request,
+        file,
+        size,
+        onUploadUrl,
+        onProgress,
+      );
+      if (done != null) return done;
+    }
+    return _uploadWhole(request, file, size, onProgress);
+  });
+
+  Future<UploadOutcome> _uploadWhole(
+    UploadRequest request,
+    File file,
+    int size,
+    void Function(int sent, int total)? onProgress,
+  ) async {
+    final form = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/assets'))
       ..fields['filename'] = request.name
-      ..fields['fileCreatedAt'] = DateTime.fromMillisecondsSinceEpoch(
-        request.takenMs,
-        isUtc: true,
-      ).toIso8601String()
-      ..fields['fileModifiedAt'] = DateTime.fromMillisecondsSinceEpoch(
-        request.modifiedMs,
-        isUtc: true,
-      ).toIso8601String();
-    req.files.add(
-      await http.MultipartFile.fromPath(
+      ..fields['fileCreatedAt'] = _iso(request.takenMs)
+      ..fields['fileModifiedAt'] = _iso(request.modifiedMs);
+    form.files.add(
+      http.MultipartFile(
         'assetData',
-        request.path,
+        file.openRead(),
+        size,
         filename: request.name,
       ),
     );
-    final streamed = await _client.send(req);
-    final r = await http.Response.fromStream(streamed);
+    final length = form.contentLength;
+    final body = form.finalize();
+    final r = await _sendBody(
+      method: 'POST',
+      url: form.url,
+      requestHeaders: <String, String>{
+        ...headers,
+        ...form.headers,
+        'x-immich-checksum': request.checksum,
+      },
+      body: body,
+      length: length,
+      onBytes: onProgress == null
+          ? null
+          : (b) => onProgress(min(b, size), size),
+    );
     _expect(r, <int>{200, 201});
-    final json = jsonDecode(r.body) as Map<String, Object?>;
+    return _outcome(r);
+  }
+
+  /// Null when the server has no resumable upload (Immich v3 and older).
+  Future<UploadOutcome?> _uploadInPieces(
+    UploadRequest request,
+    File file,
+    int size,
+    Future<void> Function(String? uploadUrl)? onUploadUrl,
+    void Function(int sent, int total)? onProgress,
+  ) async {
+    var url = request.uploadUrl;
+    var offset = 0;
+    if (url != null) {
+      final status = await _client
+          .get(Uri.parse('$baseUrl$url'), headers: headers)
+          .timeout(timeout);
+      if (status.statusCode == 404) {
+        url = null;
+      } else {
+        _expect(status, <int>{200, 204});
+        offset = int.tryParse(status.headers['upload-offset'] ?? '') ?? 0;
+      }
+    }
+    if (url == null) {
+      final created = await _bodylessPost(
+        Uri.parse('$baseUrl/api/uploads'),
+        <String, String>{
+          ...headers,
+          'x-immich-asset-data': assetData(
+            request.name,
+            request.takenMs,
+            request.modifiedMs,
+          ),
+          'repr-digest': reprDigest(request.checksum),
+          'upload-length': '$size',
+          'upload-complete': '?0',
+        },
+      ).timeout(timeout);
+      if (created.statusCode == 404) return null;
+      if (created.statusCode == 200) return _outcome(created);
+      _expect(created, <int>{201});
+      url = created.headers['location'];
+      if (url == null) return null;
+      await onUploadUrl?.call(url);
+      offset = 0;
+    }
+    var conflicts = 0;
+    while (true) {
+      final n = max(0, min(chunkBytes, size - offset));
+      final last = offset + n >= size;
+      final from = offset;
+      final r = await _sendBody(
+        method: 'PATCH',
+        url: Uri.parse('$baseUrl$url'),
+        requestHeaders: <String, String>{
+          ...headers,
+          'Content-Type': 'application/partial-upload',
+          'upload-offset': '$offset',
+          'upload-complete': last ? '?1' : '?0',
+        },
+        body: n == 0
+            ? const Stream<List<int>>.empty()
+            : file.openRead(offset, offset + n),
+        length: n,
+        onBytes: onProgress == null ? null : (b) => onProgress(from + b, size),
+      );
+      if (r.statusCode == 200) {
+        await onUploadUrl?.call(null);
+        return _outcome(r);
+      }
+      if (r.statusCode == 409 && ++conflicts < 3) {
+        offset = int.tryParse(r.headers['upload-offset'] ?? '') ?? 0;
+        continue;
+      }
+      if (r.statusCode == 404) {
+        await onUploadUrl?.call(null);
+        throw const ApiException(ApiFailure.server, 'the upload expired', 404);
+      }
+      if (r.statusCode != 204) {
+        // The server drops an upload it calls inconsistent or wrong, so the next try starts over.
+        if (r.statusCode == 400) await onUploadUrl?.call(null);
+        _expect(r, const <int>{});
+      }
+      offset = int.tryParse(r.headers['upload-offset'] ?? '') ?? offset + n;
+    }
+  }
+
+  UploadOutcome _outcome(http.Response r) {
+    final json = _json(r);
     return UploadOutcome(
       remoteId: json['id']! as String,
-      duplicate: r.statusCode == 200 || json['status'] == 'duplicate',
+      duplicate: json['status'] == 'duplicate',
     );
-  });
+  }
+
+  /// A POST with no body that reads past "1xx" answers. Immich sends `104 Upload Resumption Supported`
+  /// before its real answer to POST /uploads, and `dart:io`'s HTTP client takes the 104 for the answer,
+  /// so this one request is written on a plain socket.
+  static Future<http.Response> postSkippingInterim(
+    Uri url,
+    Map<String, String> headers, [
+    String? certificateSha256,
+  ]) async {
+    final Socket socket = url.scheme == 'https'
+        ? await SecureSocket.connect(
+            url.host,
+            url.port,
+            onBadCertificate: certificateSha256 == null
+                ? null
+                : (cert) => fingerprint(cert.der) == certificateSha256,
+          )
+        : await Socket.connect(url.host, url.port);
+    try {
+      final head = StringBuffer(
+        'POST ${url.path}${url.hasQuery ? '?${url.query}' : ''} HTTP/1.1\r\n'
+        'Host: ${url.authority}\r\nContent-Length: 0\r\nConnection: close\r\n',
+      );
+      headers.forEach((name, value) {
+        if (value.contains('\r') || value.contains('\n')) {
+          throw ApiException(ApiFailure.rejected, 'bad header $name');
+        }
+        head.write('$name: $value\r\n');
+      });
+      head.write('\r\n');
+      socket.add(latin1.encode(head.toString()));
+      await socket.flush();
+      final bytes = <int>[];
+      await for (final piece in socket) {
+        bytes.addAll(piece);
+        final done = parseResponse(bytes);
+        if (done != null) return done;
+      }
+      final last = parseResponse(bytes, closed: true);
+      if (last != null) return last;
+      throw const ApiException(ApiFailure.network, 'connection closed early');
+    } finally {
+      socket.destroy();
+    }
+  }
+
+  /// The first final (not 1xx) response in [bytes], or null while it is incomplete.
+  static http.Response? parseResponse(List<int> bytes, {bool closed = false}) {
+    var rest = latin1.decode(bytes);
+    while (true) {
+      final end = rest.indexOf('\r\n\r\n');
+      if (end < 0) return null;
+      final lines = rest.substring(0, end).split('\r\n');
+      final status = int.tryParse(
+        lines.first.split(' ').elementAtOrNull(1) ?? '',
+      );
+      if (status == null) {
+        throw const ApiException(ApiFailure.notImmich, 'not an HTTP answer');
+      }
+      final body = rest.substring(end + 4);
+      if (status < 200) {
+        rest = body;
+        continue;
+      }
+      final headers = <String, String>{
+        for (final line in lines.skip(1))
+          if (line.contains(':'))
+            line.substring(0, line.indexOf(':')).toLowerCase(): line
+                .substring(line.indexOf(':') + 1)
+                .trim(),
+      };
+      final length = int.tryParse(headers['content-length'] ?? '');
+      if (length == null ? !closed : body.length < length) return null;
+      return http.Response.bytes(
+        latin1.encode(length == null ? body : body.substring(0, length)),
+        status,
+        headers: headers,
+      );
+    }
+  }
+
+  static String _iso(int ms) =>
+      DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).toIso8601String();
+
+  /// RFC 9651 dictionary for `x-immich-asset-data`. A name outside printable ASCII is sent as a
+  /// display string, percent encoded UTF-8.
+  static String assetData(String name, int takenMs, int modifiedMs) =>
+      'original-file-name=${structuredString(name)}, '
+      'file-created-at="${_iso(takenMs)}", file-modified-at="${_iso(modifiedMs)}"';
+
+  static String structuredString(String value) {
+    final bytes = utf8.encode(value);
+    if (bytes.every((b) => b >= 0x20 && b < 0x7f)) {
+      return '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
+    }
+    final out = StringBuffer('%"');
+    for (final b in bytes) {
+      if (b >= 0x20 && b < 0x7f && b != 0x22 && b != 0x25) {
+        out.writeCharCode(b);
+      } else {
+        out.write('%${b.toRadixString(16).padLeft(2, '0')}');
+      }
+    }
+    out.write('"');
+    return out.toString();
+  }
+
+  static String reprDigest(String hexSha1) {
+    final bytes = <int>[
+      for (var i = 0; i + 1 < hexSha1.length; i += 2)
+        int.parse(hexSha1.substring(i, i + 2), radix: 16),
+    ];
+    return 'sha=:${base64.encode(bytes)}:';
+  }
 
   /// Converts the base64 checksum Immich returns for an asset to lower case hex.
   static String hexFromBase64(String b64) =>
       base64.decode(b64).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
-  /// Every image on the server, paged through POST /search/metadata.
-  Future<List<RemoteAsset>> listRemote({int pageSize = 1000}) =>
-      _guard(() async {
-        final out = <RemoteAsset>[];
-        var page = 1;
-        while (true) {
-          final r = await _client.post(
-            Uri.parse('$baseUrl/api/search/metadata'),
-            headers: <String, String>{
-              ...headers,
-              'Content-Type': 'application/json',
-            },
-            body: jsonEncode(<String, Object?>{
-              'page': page,
-              'size': pageSize,
-              'withExif': false,
-            }),
-          );
-          _expect(r, <int>{200, 201});
-          final assets =
-              ((jsonDecode(r.body) as Map<String, Object?>)['assets']!
-                  as Map<String, Object?>);
-          for (final raw in assets['items']! as List<Object?>) {
-            final m = raw! as Map<String, Object?>;
-            out.add(
-              RemoteAsset(
-                remoteId: m['id']! as String,
-                checksum: hexFromBase64(m['checksum']! as String),
-                name: (m['originalFileName'] ?? '') as String,
-                takenMs: DateTime.parse(
-                  (m['fileCreatedAt'] ?? m['createdAt'])! as String,
-                ).millisecondsSinceEpoch,
-              ),
-            );
-          }
-          if (assets['nextPage'] == null) break;
-          page = int.parse('${assets['nextPage']}');
-        }
-        return out;
+  /// Every photo and video on the server, paged through POST /search/metadata. Immich v4 pages with a
+  /// cursor, older versions with a page number.
+  Future<List<RemoteAsset>> listRemote({int pageSize = 1000}) async {
+    final out = <RemoteAsset>[];
+    Map<String, Object?> next = <String, Object?>{'page': 1};
+    while (true) {
+      final assets = await _guard(() async {
+        final r = await _client.post(
+          Uri.parse('$baseUrl/api/search/metadata'),
+          headers: <String, String>{
+            ...headers,
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode(<String, Object?>{
+            ...next,
+            'size': pageSize,
+            'withExif': false,
+          }),
+        );
+        _expect(r, <int>{200, 201});
+        return _json(r)['assets']! as Map<String, Object?>;
       });
+      for (final raw in assets['items']! as List<Object?>) {
+        final m = raw! as Map<String, Object?>;
+        out.add(
+          RemoteAsset(
+            remoteId: m['id']! as String,
+            checksum: hexFromBase64(m['checksum']! as String),
+            name: (m['originalFileName'] ?? '') as String,
+            video: m['type'] == 'VIDEO',
+            takenMs: DateTime.parse(
+              (m['fileCreatedAt'] ?? m['createdAt'])! as String,
+            ).millisecondsSinceEpoch,
+          ),
+        );
+      }
+      if (assets['nextCursor'] != null) {
+        next = <String, Object?>{'cursor': assets['nextCursor']};
+      } else if (assets['nextPage'] != null) {
+        next = <String, Object?>{'page': int.parse('${assets['nextPage']}')};
+      } else {
+        return out;
+      }
+    }
+  }
+
+  /// One small search, so a key without `asset.read` is refused at once.
+  Future<void> probeSearch() => _guard(() async {
+    final r = await _client.post(
+      Uri.parse('$baseUrl/api/search/metadata'),
+      headers: <String, String>{...headers, 'Content-Type': 'application/json'},
+      body: jsonEncode(<String, Object?>{'size': 1}),
+    );
+    _expect(r, <int>{200, 201});
+  });
 
   /// Server version string, used on the sign in screen to prove the key and address work.
   Future<String> serverVersion() => _guard(() async {
@@ -173,13 +540,22 @@ class ImmichHttpApi implements ImmichApi {
       Uri.parse('$baseUrl/api/server/about'),
       headers: headers,
     );
+    if (r.statusCode == 404) {
+      throw const ApiException(ApiFailure.notImmich, 'no Immich here', 404);
+    }
     _expect(r, <int>{200});
-    return (jsonDecode(r.body) as Map<String, Object?>)['version']! as String;
+    final version = _json(r)['version'];
+    if (version is! String) {
+      throw const ApiException(ApiFailure.notImmich, 'no version');
+    }
+    return version;
   });
 
   /// URL and headers for a remote thumbnail.
   Uri thumbnailUrl(String remoteId) =>
       Uri.parse('$baseUrl/api/assets/$remoteId/thumbnail?size=thumbnail');
+
+  Future<http.Response> get(Uri url) => _client.get(url, headers: headers);
 
   void close() => _client.close();
 }

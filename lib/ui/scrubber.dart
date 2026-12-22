@@ -116,10 +116,10 @@ class _TimelineScrubberState extends State<TimelineScrubber> {
                           left: Radius.circular(12),
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.unfold_more,
                         size: 18,
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onPrimary,
                       ),
                     ),
                   ),
