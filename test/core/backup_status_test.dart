@@ -69,6 +69,16 @@ void main() {
     expect(statusFor(nothing).headline, isNot('Waiting for Wi-Fi'));
   });
 
+  test('one file is not called all 1 file', () {
+    const one = BackupFacts(
+      files: 1,
+      onServer: 1,
+      connected: true,
+      verified: true,
+    );
+    expect(statusFor(one).headline, '1 file on your server');
+  });
+
   test('each state offers the one thing to do', () {
     StatusAction action(BackupFacts f) => statusFor(f).action;
     expect(action(const BackupFacts(files: 1)), StatusAction.connect);

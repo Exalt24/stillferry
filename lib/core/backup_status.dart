@@ -184,7 +184,9 @@ BackupStatus statusFor(BackupFacts f) {
     );
   }
   return BackupStatus(
-    'All ${_files(f.files)}$from on your server',
+    f.files == 1
+        ? '1 file$from on your server'
+        : 'All ${_files(f.files)}$from on your server',
     'Checked with your server.$note',
     // The "all safe" mark is for the whole phone: not while something is left out.
     safe: f.leftOut == 0,

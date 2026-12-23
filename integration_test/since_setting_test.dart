@@ -38,6 +38,8 @@ void main() {
       (call) async => call.method == 'backlogState' ? 'idle' : null,
     );
     controller.backupOn = true;
+    // The upload gate reads the stored switch, as a background run does.
+    await db.putSetting(SettingKeys.backupOn, '1');
     await controller.refreshTimeline();
     expect(controller.counts.device, 2);
     expect(controller.counts.leftOut, 0);
