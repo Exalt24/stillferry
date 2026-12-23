@@ -25,5 +25,7 @@ FEATURE input_safety | USED | lib/data/server_url.dart, lib/core/keep_engine.dar
 
 GAP_ROUND 1 | agents=3 | angles=failures and data safety,screens copy and demo,accessibility and settings | found=19 | fixed=19 | report=docs/gap/review-round-1.md
 GAP_ROUND 2 | agents=3 | angles=failures and data safety,screens and copy,accessibility and settings | found=31 | fixed=31 | report=docs/gap/review-round-2.md
+GAP_ROUND 3 | agents=3 | angles=failures and data safety,screens and copy,accessibility and settings | found=27 | fixed=27 | report=docs/gap/review-round-3.md
+GAP_ROUND 4 | agents=3 | angles=failures and data safety,screens and copy,accessibility and settings | found=3 | fixed=3 | report=docs/gap/review-round-4.md
 
 *Before this round, four single-reviewer passes ran (docs/gap/gap-round-1.md to gap-round-4.md). They are kept as history and are not counted, since a round needs three reviewers.*
