@@ -133,10 +133,10 @@ def run_suite(flutter, timeout):
         # A mutant can make a test loop for ever. The whole tree is ended: killing only flutter.bat leaves
         # flutter_tester holding the pipe, and the pass then never returns.
         if sys.platform == "win32":
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True, timeout=30)
         else:
             proc.kill()
-        proc.communicate()
+        proc.communicate(timeout=30)
         return 124, "timed out after %d s" % timeout, time.time() - started
     return proc.returncode, output, time.time() - started
 
