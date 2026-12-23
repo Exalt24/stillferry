@@ -38,3 +38,4 @@ Three JPEGs with a GPS position among 13 files.
 - A second API key deleted while connected: "The server refused your key", and entering the good key recovered.
 - Airplane mode: "Server not reachable", and "Check again" recovered.
 - A photo added with the app closed (emulator on power, not dozing) was on the server 14 to 15 minutes after connecting, sent by the periodic job.
+- After the merge, on the build from main: the help page and its details showed the current wording, and "Privacy policy" in Settings opened the published page in Chrome.
