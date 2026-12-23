@@ -144,6 +144,15 @@ class AppController extends ChangeNotifier {
 
   Future<void> openSettings() => media.openAppSettings();
 
+  /// The Fix button on the notice. Asking again shows Android's own chooser for picked items, and
+  /// grants the location right without a dialog where photos are already allowed. The settings page
+  /// has no switch for location, so it is only the fallback when asking changed nothing.
+  Future<void> fixAccess() async {
+    final wasLimited = limited;
+    await requestPermission();
+    if (!wasLimited && locationHidden) await openSettings();
+  }
+
   Future<void> _applyPermission(MediaPermission p) async {
     switch (p) {
       case MediaPermission.granted:
@@ -251,8 +260,11 @@ class AppController extends ChangeNotifier {
 
   /// Device files the server does not have, newest first.
   Future<List<PendingFile>> notBackedUp() async {
+    // A row speaks only for the bytes it was made for: a file read again (edited, or the location
+    // right given) has a new checksum and has not been sent yet.
     final rows = {
-      for (final i in await SqliteUploadStore(db).items()) i.localId: i,
+      for (final i in await SqliteUploadStore(db).items())
+        (i.localId, i.checksum): i,
     };
     final trashed = await db.trashed();
     return <PendingFile>[
@@ -264,8 +276,8 @@ class AppController extends ChangeNotifier {
               reasonFor(
                 hashed: item.checksum != null,
                 trashed: trashed.contains(item.checksum),
-                queueStatus: rows[item.localId]?.status.name,
-                lastError: rows[item.localId]?.lastError,
+                queueStatus: rows[(item.localId, item.checksum)]?.status.name,
+                lastError: rows[(item.localId, item.checksum)]?.lastError,
               ),
             ),
     ];

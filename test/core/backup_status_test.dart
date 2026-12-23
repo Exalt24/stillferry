@@ -104,7 +104,7 @@ void main() {
     expect(why(trashed: true), 'In the trash on your server');
     expect(why(), 'Waiting to be sent');
     expect(why(status: 'inFlight'), 'Sending now');
-    expect(why(status: 'done'), 'Sent before, no longer on the server');
+    expect(why(status: 'done'), 'Deleted on the server, not sent again');
     expect(
       why(status: 'retryWait', error: 'ApiException(network : reset)'),
       'Will try again: no connection',

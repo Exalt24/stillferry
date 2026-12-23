@@ -91,7 +91,7 @@ MUTANTS = [
     ("M30", HTTP, "a request timeout and a 429 are retryable",
      "status == 408 || status == 409 || status == 429 || status >= 500", "status >= 500"),
     ("M31", HTTP, "single digit bytes are padded in the hex checksum",
-     "padLeft(2, '0')", "padLeft(1, '0')"),
+     "padLeft(2, '0')).join();", "padLeft(1, '0')).join();"),
     ("M32", HTTP, "a 200 on upload means the server already had the photo",
      "duplicate: json['status'] == 'duplicate',", "duplicate: false,"),
     ("M33", HTTP, "the checksum header goes with every upload",
@@ -124,11 +124,19 @@ MUTANTS = [
 
 def run_suite(flutter, timeout):
     started = time.time()
+    proc = subprocess.Popen([flutter, "test", "--no-pub", "test"], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     try:
-        r = subprocess.run([flutter, "test", "--no-pub", "test"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        output, _ = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
+        # A mutant can make a test loop for ever. The whole tree is ended: killing only flutter.bat leaves
+        # flutter_tester holding the pipe, and the pass then never returns.
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
+        else:
+            proc.kill()
+        proc.communicate()
         return 124, "timed out after %d s" % timeout, time.time() - started
-    return r.returncode, (r.stdout + r.stderr), time.time() - started
+    return proc.returncode, output, time.time() - started
 
 
 def failing_tests(output):
@@ -141,7 +149,7 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--out", default="docs/test-runs/mutation.json")
     ap.add_argument("--flutter", default="C:/Tools/flutter/bin/flutter.bat")
-    ap.add_argument("--timeout", type=int, default=480)
+    ap.add_argument("--timeout", type=int, default=120)
     ap.add_argument("--append", action="store_true", help="keep the results already in --out and replace or add the mutants run now (a long pass in chunks)")
     a = ap.parse_args()
     wanted = set(filter(None, a.only.split(",")))

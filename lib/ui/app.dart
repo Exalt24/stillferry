@@ -376,12 +376,12 @@ class TimelinePage extends StatelessWidget {
                       if (c.limited)
                         NoticeBar(
                           text: 'Only the items you picked are backed up.',
-                          onFix: c.openSettings,
+                          onFix: c.fixAccess,
                         )
                       else if (c.locationHidden)
                         NoticeBar(
                           text: 'Copies will lose their location.',
-                          onFix: c.openSettings,
+                          onFix: c.fixAccess,
                         ),
                     ],
                   ),

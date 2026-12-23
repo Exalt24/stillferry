@@ -166,7 +166,7 @@ String reasonFor({
     case 'failed':
       return 'Gave up: ${plainError(lastError)}';
     case 'done':
-      return 'Sent before, no longer on the server';
+      return 'Deleted on the server, not sent again';
     default:
       return 'Waiting to be sent';
   }

@@ -56,7 +56,7 @@ void main() {
     final w = World();
     final r = await w.run.run();
     expect(r.title, 'Backup finished');
-    expect(r.text, '5 files sent to your server.');
+    expect(r.text, '5 files are now on your server.');
     expect(w.server.creates, 5);
     expect(w.lines.last, '5 of 5');
   });

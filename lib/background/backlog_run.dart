@@ -78,7 +78,7 @@ class BacklogRun {
         if (e.kind == ApiFailure.auth) return _refused;
         if (e.kind == ApiFailure.certificate ||
             e.kind == ApiFailure.notImmich ||
-            ++unreachable < 0) {
+            ++unreachable > maxUnreachable) {
           return const BacklogResult(
             'Backup stopped',
             'The server could not be reached. Open Stillferry and check the address.',
@@ -114,8 +114,9 @@ class BacklogRun {
     return BacklogResult(
       'Backup finished',
       _total == 0
-          ? 'Everything was already on your server.'
-          : '$_done ${_done == 1 ? 'file' : 'files'} sent to your server.',
+          // Not "all is there": a file deleted on the server is left out of the queue on purpose.
+          ? 'Nothing new to send.'
+          : '$_done ${_done == 1 ? 'file is' : 'files are'} now on your server.',
     );
   }
 
