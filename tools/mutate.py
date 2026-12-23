@@ -24,6 +24,7 @@ SHA = "lib/core/sha1.dart"
 URL = "lib/data/server_url.dart"
 STATUS = "lib/core/backup_status.dart"
 BACKLOG = "lib/background/backlog_run.dart"
+SINCE = "lib/core/since.dart"
 
 # (id, file, what the guard does, old text, new text)
 MUTANTS = [
@@ -121,6 +122,20 @@ MUTANTS = [
      "export 'background/backlog.dart' show backlogMain;\n", ""),
     ("M45", HTTP, "a chunked answer is complete at its last chunk",
      "headers['transfer-encoding']?.toLowerCase() == 'chunked';", "false;"),
+    ("M46", ENGINE, "a file older than the start date is not queued",
+     "if (c == null || l.takenMs < from) continue;", "if (c == null) continue;"),
+    ("M47", ENGINE, "a row queued before the date was set is not sent",
+     "i.takenMs >= from && _due(i, now)", "_due(i, now)"),
+    ("M48", ENGINE, "a date set during a run holds back the rest of the batch",
+     "      if (i.takenMs < await cutoff()) continue;\n", ""),
+    ("M49", ENGINE, "an old waiting copy does not stand in for a newer one",
+     "if (i.takenMs >= from || i.status == UploadStatus.done) i.checksum,", "i.checksum,"),
+    ("M50", ENGINE, "left out rows are not counted as work still to do",
+     "if (i.takenMs >= from) i,", "i,"),
+    ("M51", STATUS, "no all safe mark while files are left out",
+     "safe: f.leftOut == 0,", "safe: true,"),
+    ("M52", SINCE, "an older file the server has is not called left out",
+     "(a.checksum == null || !remoteChecksums.contains(a.checksum)),", "true,"),
 ]
 
 

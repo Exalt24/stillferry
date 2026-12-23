@@ -472,10 +472,44 @@
       "first_failures": [
         "00:00 +68 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/mut/test/data/resumable_upload_test.dart: a chunked answer is complete at its last chunk, without the close [E]"
       ]
+    },
+    {
+      "id": "M46",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a file older than the start date is not queued",
+      "status": "caught",
+      "seconds": 7,
+      "first_failures": [
+        "00:00 +22 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: only files from the date on are queued and sent, the day included [E]"
+      ]
+    },
+    {
+      "id": "M47",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a row queued before the date was set is not sent",
+      "status": "caught",
+      "seconds": 120,
+      "first_failures": []
+    },
+    {
+      "id": "M48",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a date set during a run holds back the rest of the batch",
+      "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +22 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: a date set while a run is sending stops the older files [E]"
+      ]
+    },
+    {
+      "id": "M49",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "an old waiting copy does not stand in for a newer one",
+      "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +24 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: an old waiting copy does not hold back a newer one with the same content [E]"
+      ]
     }
-  ],
-  "total": 45,
-  "caught": 45,
-  "survived": [],
-  "invalid": []
+  ]
 }
