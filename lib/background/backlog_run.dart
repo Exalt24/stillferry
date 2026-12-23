@@ -233,6 +233,11 @@ class BacklogRun {
       if (result.block == RunBlock.auth) return _refused;
       if (result.block == RunBlock.gate) {
         return switch (await held?.call() ?? Hold.paused) {
+          Hold.off => const BacklogResult(
+            'Backup off',
+            'Back up this phone was switched off.',
+            ok: true,
+          ),
           Hold.wifi => _wifi('Uploads'),
           Hold.stopped => const BacklogResult(
             'Backup stopped',

@@ -205,7 +205,9 @@ Future<void> _world(int seed) async {
   // The faults stop.
   await engine().check();
   await engine().sync();
-  await engine().fetchAgain();
+  for (final id in store.albumRows.keys.toList()) {
+    await engine().fetchAgain(id);
+  }
   clock.now += 1 << 30;
   await engine().download();
 

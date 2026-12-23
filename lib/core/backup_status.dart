@@ -40,6 +40,7 @@ class BackupFacts {
     this.paused = false,
     this.stopped = false,
     this.wifiOnly = true,
+    this.offWifi = false,
     this.checking,
     this.unreachable = false,
     this.verified = false,
@@ -69,6 +70,9 @@ class BackupFacts {
   /// Stop was pressed and not resumed.
   final bool stopped;
   final bool wifiOnly;
+
+  /// "Wi-Fi only" is on and the network in use is metered.
+  final bool offWifi;
 
   /// Progress text while files are being read and compared.
   final String? checking;
@@ -125,7 +129,8 @@ BackupStatus statusFor(BackupFacts f) {
       showList: showList,
     );
   }
-  if (f.waiting) {
+  // Said also with nothing queued: on Android 10 to 13 the long run ends at once on mobile data.
+  if (f.waiting || (f.offWifi && left > f.failed && f.checking == null)) {
     return BackupStatus(
       f.wifiOnly ? 'Waiting for Wi-Fi' : 'Waiting for a network',
       '${f.onServer} of ${f.files}$from on your server.$note',

@@ -194,7 +194,7 @@ abstract class UploadStore {
 }
 
 /// What holds transfers back right now: the person's own pause or Stop, the network, the charger.
-enum Hold { none, paused, stopped, wifi, charger }
+enum Hold { none, paused, stopped, wifi, charger, off }
 
 /// Decides whether the run may use the network right now (unmetered only, charging, battery).
 abstract class RunGate {
@@ -409,6 +409,18 @@ class UploadEngine {
       i.status == UploadStatus.pending ||
       (i.status == UploadStatus.retryWait && i.nextAttemptMs <= now);
 
+  /// Taken once and never finished, with no place on the server to carry on from: the process was
+  /// ended while the whole file went in one request.
+  bool _cutOff(UploadItem i) =>
+      i.status == UploadStatus.pending && i.leasedMs > 0 && i.uploadUrl == null;
+
+  /// Newest first, with the files that were cut off behind the others, so one video too large for a
+  /// background run does not hold back every photo older than it.
+  int _order(UploadItem a, UploadItem b) {
+    final last = (_cutOff(a) ? 1 : 0) - (_cutOff(b) ? 1 : 0);
+    return last != 0 ? last : b.takenMs.compareTo(a.takenMs);
+  }
+
   Future<RunReport> run({int? deadlineMs}) async {
     final report = RunReport();
     while (true) {
@@ -421,7 +433,7 @@ class UploadEngine {
       final from = await cutoff();
       final all = await store.items();
       final due = all.where((i) => i.takenMs >= from && _due(i, now)).toList()
-        ..sort((a, b) => b.takenMs.compareTo(a.takenMs));
+        ..sort(_order);
       if (due.isEmpty) break;
       final stop = await _runBatch(due.take(batchSize).toList(), report);
       if (stop) break;
@@ -535,7 +547,9 @@ class UploadEngine {
         }
       } on ApiException catch (e) {
         if (e.kind == ApiFailure.auth) {
-          await store.put(leased.copyWith(status: UploadStatus.pending));
+          await store.put(
+            leased.copyWith(status: UploadStatus.pending, leasedMs: 0),
+          );
           report.block = RunBlock.auth;
           return true;
         }

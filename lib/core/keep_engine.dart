@@ -151,6 +151,10 @@ abstract class KeepStore {
   Future<void> setMembers(String albumId, List<AlbumAsset> assets);
   Future<List<KeptFile>> files();
   Future<void> putFile(KeptFile file);
+
+  /// Writes [file] only while its row is still there, in one step, and says whether it was. An album
+  /// removed during a download must not come back with its file.
+  Future<bool> updateFile(KeptFile file);
   Future<void> deleteFile(String checksum);
 }
 
@@ -677,7 +681,7 @@ class KeepEngine {
       final file = await device.stat(id);
       if (file == null || file.trashed) {
         if (row.state == KeptState.done) {
-          await store.putFile(row.copyWith(state: KeptState.lost));
+          await store.updateFile(row.copyWith(state: KeptState.lost));
         }
         continue;
       }
@@ -687,7 +691,7 @@ class KeepEngine {
         continue;
       }
       final same = await device.sha1(file.path) == row.checksum;
-      await store.putFile(
+      await store.updateFile(
         row.copyWith(
           state: same ? KeptState.done : KeptState.changed,
           modifiedMs: file.modifiedMs,
@@ -696,12 +700,14 @@ class KeepEngine {
     }
   }
 
-  /// "Download again": for files that were removed from the phone, and ones given up on.
-  Future<int> fetchAgain() async {
+  /// "Download again" on one kept album: its files that were removed from the phone, and the ones
+  /// given up on.
+  Future<int> fetchAgain(String albumId) async {
+    final theirs = {for (final a in await store.members(albumId)) a.checksum};
     var n = 0;
     for (final row in await store.files()) {
       final over = row.state == KeptState.lost || row.state == KeptState.failed;
-      if (!over) continue;
+      if (!over || !theirs.contains(row.checksum)) continue;
       await store.putFile(
         row.copyWith(
           state: KeptState.waiting,
@@ -760,11 +766,15 @@ class KeepEngine {
       for (final a in had)
         if (!now.containsKey(a.id)) a,
     ];
+    // Only an answer ends a question. More photos arriving, or some coming back, must not turn a
+    // held removal into a small one that goes without asking.
+    final unanswered = album.held.difference(now.keys.toSet());
     var held = <String>{};
     final keepToo = <AlbumAsset>[];
     if (!whole) {
       keepToo.addAll(gone);
-    } else if (removalAsks(gone.length, had.length)) {
+      held = unanswered;
+    } else if (unanswered.isNotEmpty || removalAsks(gone.length, had.length)) {
       keepToo.addAll(gone);
       held = {for (final a in gone) a.id};
     }
@@ -867,6 +877,10 @@ class KeepEngine {
         } finally {
           watching.cancel();
         }
+        if (!await _asked(file)) {
+          await remote.discard(file.checksum);
+          continue;
+        }
         if (halted) {
           report.block = KeepBlock.gate;
           break;
@@ -892,7 +906,11 @@ class KeepEngine {
           );
           continue;
         }
-        await _settled(file, written);
+        if (!await _settled(file, written)) {
+          await device.delete(written.id);
+          await remote.discard(file.checksum);
+          continue;
+        }
         await remote.discard(file.checksum);
         done++;
         silent = 0;
@@ -903,7 +921,7 @@ class KeepEngine {
           break;
         }
         if (serverAway(e)) {
-          await _postpone(file, e);
+          if (!await _postpone(file, e)) await remote.discard(file.checksum);
           if (++silent >= 2) break;
           continue;
         }
@@ -934,7 +952,10 @@ class KeepEngine {
     return report;
   }
 
-  Future<void> _settled(KeptFile file, DeviceFile written) => store.putFile(
+  Future<bool> _asked(KeptFile file) async =>
+      (await store.files()).any((f) => f.checksum == file.checksum);
+
+  Future<bool> _settled(KeptFile file, DeviceFile written) => store.updateFile(
     file.copyWith(
       state: KeptState.done,
       mediaId: written.id,
@@ -968,7 +989,7 @@ class KeepEngine {
 
   /// Tried again later without spending one of the file's tries: a home server can be out of reach
   /// for days.
-  Future<void> _postpone(KeptFile file, ApiException e) => store.putFile(
+  Future<bool> _postpone(KeptFile file, ApiException e) => store.updateFile(
     file.copyWith(
       state: KeptState.retry,
       nextAttemptMs: nowMs() + policy.backoffMs(1),
@@ -980,7 +1001,7 @@ class KeepEngine {
     final attempts = file.attempts + 1;
     final give =
         e.kind == ApiFailure.rejected || attempts >= policy.maxAttempts;
-    await store.putFile(
+    final there = await store.updateFile(
       file.copyWith(
         state: give ? KeptState.failed : KeptState.retry,
         attempts: attempts,
@@ -988,6 +1009,8 @@ class KeepEngine {
         error: e.toString(),
       ),
     );
+    // Dropped meanwhile: nothing failed, and the unfinished copy goes with it.
+    if (!there) return remote.discard(file.checksum);
     if (give) report.failed++;
   }
 }

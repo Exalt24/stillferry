@@ -157,7 +157,8 @@ class _Db implements AppDb {
   @override
   Future<void> forgetKept() async => forgot.add('kept');
   @override
-  Future<void> forgetServer() async => forgot.add('server');
+  Future<void> forgetServer({bool keepSent = false}) async =>
+      forgot.add('server');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

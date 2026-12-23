@@ -60,7 +60,7 @@ class _ConnectPageState extends State<ConnectPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Back up this phone is off for this server. Turn it on to send photos here.',
+              'Back up this phone is now off, since this may be a different account. Turn it on to send photos here.',
             ),
           ),
         );

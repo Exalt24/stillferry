@@ -37,6 +37,22 @@ String videoReason(KeepController keep, String albumId, KeptItem item) {
   }
 }
 
+/// The server answered for a preview, but not with one.
+class PreviewRefused implements Exception {
+  const PreviewRefused(this.status);
+
+  final int status;
+}
+
+/// Why a photo that is not on the phone cannot be shown: only silence is the server being away.
+String previewProblem(Object error) => switch (error) {
+  PreviewRefused(status: 401 || 403) =>
+    'The server refused your key, so this one cannot be shown.',
+  PreviewRefused(:final status) =>
+    'Your server sent no preview of this one (error $status), and it is not on the phone.',
+  _ => 'Your server is not reachable, and this one is not on the phone.',
+};
+
 /// One photo or video at full size, swiped through in the album's order. What is on the phone needs
 /// no server.
 class ViewerPage extends StatefulWidget {
@@ -62,6 +78,9 @@ class _ViewerPageState extends State<ViewerPage> {
   late int _at = widget.start;
   late List<KeptItem> _items = widget.items;
 
+  /// The photo on screen is zoomed in: a drag then moves it and does not turn the page.
+  bool _zoomed = false;
+
   @override
   void initState() {
     super.initState();
@@ -78,9 +97,12 @@ class _ViewerPageState extends State<ViewerPage> {
       for (final i in await widget.keep.items(widget.albumId)) i.asset.id: i,
     };
     if (!mounted) return;
-    setState(
-      () => _items = [for (final i in widget.items) now[i.asset.id] ?? i],
-    );
+    setState(() {
+      final shown = _items[_at].mediaId;
+      _items = [for (final i in widget.items) now[i.asset.id] ?? i];
+      // A file that just arrived is drawn afresh, not zoomed.
+      if (_items[_at].mediaId != shown) _zoomed = false;
+    });
   }
 
   Future<void> _hand(Future<bool> Function() send) async {
@@ -140,7 +162,11 @@ class _ViewerPageState extends State<ViewerPage> {
         child: PageView.builder(
           controller: _pages,
           itemCount: _items.length,
-          onPageChanged: (i) => setState(() => _at = i),
+          physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+          onPageChanged: (i) => setState(() {
+            _at = i;
+            _zoomed = false;
+          }),
           itemBuilder: (context, i) {
             final item = _items[i];
             final id = item.mediaId;
@@ -153,6 +179,9 @@ class _ViewerPageState extends State<ViewerPage> {
               key: ValueKey<String>('${item.asset.id}-$id'),
               keep: widget.keep,
               item: item,
+              onZoom: (zoomed) {
+                if (zoomed != _zoomed) setState(() => _zoomed = zoomed);
+              },
             );
           },
         ),
@@ -180,10 +209,16 @@ class _Note extends StatelessWidget {
 }
 
 class _Photo extends StatefulWidget {
-  const _Photo({super.key, required this.keep, required this.item});
+  const _Photo({
+    super.key,
+    required this.keep,
+    required this.item,
+    required this.onZoom,
+  });
 
   final KeepController keep;
   final KeptItem item;
+  final void Function(bool zoomed) onZoom;
 
   @override
   State<_Photo> createState() => _PhotoState();
@@ -191,6 +226,21 @@ class _Photo extends StatefulWidget {
 
 class _PhotoState extends State<_Photo> {
   late final Future<Uint8List> _bytes = _load();
+  final TransformationController _view = TransformationController();
+
+  @override
+  void initState() {
+    super.initState();
+    _view.addListener(
+      () => widget.onZoom(_view.value.getMaxScaleOnAxis() > 1.01),
+    );
+  }
+
+  @override
+  void dispose() {
+    _view.dispose();
+    super.dispose();
+  }
 
   Future<Uint8List> _load() async {
     final id = widget.item.mediaId;
@@ -199,7 +249,7 @@ class _PhotoState extends State<_Photo> {
     final r = await api
         .get(api.previewUrl(widget.item.asset.id))
         .timeout(const Duration(seconds: 30));
-    if (r.statusCode != 200) throw StateError('preview ${r.statusCode}');
+    if (r.statusCode != 200) throw PreviewRefused(r.statusCode);
     return r.bodyBytes;
   }
 
@@ -211,6 +261,7 @@ class _PhotoState extends State<_Photo> {
         final bytes = snapshot.data;
         if (bytes != null) {
           return InteractiveViewer(
+            transformationController: _view,
             maxScale: 6,
             child: Image.memory(
               bytes,
@@ -222,7 +273,7 @@ class _PhotoState extends State<_Photo> {
         if (snapshot.hasError) {
           return _Note(
             widget.item.mediaId == null
-                ? 'Your server is not reachable, and this one is not on the phone.'
+                ? previewProblem(snapshot.error!)
                 : 'This file cannot be opened. It may have been removed.',
           );
         }

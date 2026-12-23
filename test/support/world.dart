@@ -86,11 +86,15 @@ class FakePhoneChannel {
   final List<Map<String, Object?>> media = <Map<String, Object?>>[];
   final List<MethodCall> calls = <MethodCall>[];
 
+  /// A method the plugin answers with an error.
+  String? failOn;
+
   List<String> get names => [for (final c in calls) c.method];
   int get runsStarted => names.where((n) => n == 'startBacklog').length;
 
   Future<Object?> handle(MethodCall call) async {
     calls.add(call);
+    if (call.method == failOn) throw PlatformException(code: 'media_error');
     final args = call.arguments;
     final uploads = args is Map && args['uploads'] == true;
     switch (call.method) {
@@ -146,6 +150,9 @@ class FakeImmich {
   /// Set to make every call fail with this status.
   int? status;
   String userId = 'u1';
+
+  /// The key has no `user.read`.
+  bool hidesUser = false;
   List<String> permissions = <String>['all'];
 
   /// Album id to its asset checksums (hex).
@@ -178,7 +185,7 @@ class FakeImmich {
       } else if (path == '/api/api-keys/me') {
         answer = {'permissions': permissions};
       } else if (path == '/api/users/me') {
-        answer = {'id': userId};
+        answer = {'id': hidesUser ? null : userId};
       } else if (path == '/api/albums') {
         answer = [
           for (final e in albums.entries)

@@ -445,7 +445,7 @@ void main() {
     final flip = find.byKey(const ValueKey<String>('backup-switch'));
     await tester.tap(flip);
     await tester.pumpAndSettle();
-    expect(find.text('New photos only'), findsOneWidget);
+    expect(find.text('New photos and videos only'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(app.calls, isEmpty);

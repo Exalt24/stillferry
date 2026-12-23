@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/day_grouping.dart';
 import '../core/models.dart';
+import '../core/sizes.dart';
 import 'scrubber.dart';
 import 'thumbnail_cache.dart';
 import 'timeline_layout.dart';
@@ -131,9 +132,12 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.96),
-      child: Text(
-        '${monthDayLabel(day)}   $count',
-        style: Theme.of(context).textTheme.titleSmall,
+      child: Semantics(
+        header: true,
+        child: Text(
+          '${monthDayLabel(day)}   ${itemCount(count)}',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
       ),
     );
   }

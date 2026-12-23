@@ -115,14 +115,20 @@ class AppDb {
     await batch.commit(noResult: true);
   });
 
-  /// Forgets what is known about one server, for when the person signs in to another.
-  Future<void> forgetServer() => retryWhileBusy(() async {
-    final batch = db.batch()
-      ..delete('remote_assets')
-      ..delete('server_trash')
-      ..delete('uploads');
-    await batch.commit(noResult: true);
-  });
+  /// Forgets what is known about one server, for when the person signs in to another. With
+  /// [keepSent] the finished uploads stay: the account is the same one.
+  Future<void> forgetServer({bool keepSent = false}) =>
+      retryWhileBusy(() async {
+        final batch = db.batch()
+          ..delete('remote_assets')
+          ..delete('server_trash')
+          ..delete(
+            'uploads',
+            where: keepSent ? 'status != ?' : null,
+            whereArgs: keepSent ? <Object>[UploadStatus.done.index] : null,
+          );
+        await batch.commit(noResult: true);
+      });
 
   /// Every file is hashed again on the next scan.
   Future<void> forgetChecksums() => retryWhileBusy(

@@ -127,7 +127,14 @@ class _AlbumPageState extends State<AlbumPage> {
 
   Future<void> _readLocal() async {
     if (widget.keep.viewOf(widget.album.id) == null) {
-      if (_local != null && mounted) setState(() => _local = null);
+      if (_local != null && mounted) {
+        // No longer kept: what keeping it would add is worked out afresh.
+        setState(() {
+          _local = null;
+          _detail = null;
+        });
+        await _load();
+      }
       return;
     }
     final items = await widget.keep.items(widget.album.id);

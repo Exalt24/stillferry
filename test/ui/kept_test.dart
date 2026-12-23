@@ -40,7 +40,10 @@ class FakeKeep extends ChangeNotifier implements KeepController {
   final List<String> calls = <String>[];
 
   @override
-  Future<void> checkNow() async => calls.add('check');
+  Future<String> checkNow() async {
+    calls.add('check');
+    return 'Checked with your server.';
+  }
 
   @override
   Future<void> resumeDownloads() async => calls.add('resume');
@@ -50,7 +53,8 @@ class FakeKeep extends ChangeNotifier implements KeepController {
   @override
   Future<void> keepRemoved(String albumId) async => calls.add('keep $albumId');
   @override
-  Future<void> downloadAgain() async => calls.add('again');
+  Future<void> downloadAgain(String albumId) async =>
+      calls.add('again $albumId');
   @override
   Future<Released> remove(String albumId) async {
     calls.add('remove $albumId');
@@ -179,7 +183,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Download again'));
     await tester.tap(find.byTooltip('Check now'));
-    expect(keep.calls, ['keep A', 'approve A', 'again', 'check']);
+    expect(keep.calls, ['keep A', 'approve A', 'again A', 'check']);
   });
 
   testWidgets('stop keeping asks first and states the space', (tester) async {

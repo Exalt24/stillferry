@@ -38,11 +38,11 @@ const String helpHtml = '''
 <h2>Storage limit</h2>
 <p>In Settings you can cap the space kept files take. The newest that fit are kept.</p>
 <h2>What gets removed</h2>
-<p id="removals">Items removed from an album leave this phone too. A large removal asks you first.</p>
+<p id="removals">Items removed from an album leave this phone too, and so do items that stop matching a rule: no longer a favourite, or older than the months you chose. A large removal asks you first.</p>
 <p>If your server does not answer, or refuses the key, nothing is removed.</p>
 <h2>Beside the Immich app</h2>
 <p>You can keep both. Before using its Free Up Space, add your kept folders under "Keep on device".</p>
-<button id="more-button" aria-expanded="false" aria-controls="more" onclick="document.getElementById('more').classList.remove('hidden'); this.textContent = 'Hide details'; this.setAttribute('data-open', 'yes'); this.setAttribute('aria-expanded', 'true');">Show details</button>
+<button id="more-button" aria-expanded="false" aria-controls="more" onclick="var closed = document.getElementById('more').classList.toggle('hidden'); this.textContent = closed ? 'Show details' : 'Hide details'; this.setAttribute('data-open', closed ? 'no' : 'yes'); this.setAttribute('aria-expanded', String(!closed));">Show details</button>
 <div id="more" class="hidden">
 <p>Only files Stillferry saved, and that you have not edited, are ever deleted.</p>
 <p>A photo in two kept albums is saved once.</p>

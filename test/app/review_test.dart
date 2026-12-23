@@ -213,7 +213,7 @@ void main() {
       await w.keptAlbum('A', ['aa'], state: KeptState.failed);
       await w.settings.setFlag(SettingKeys.keepPaused, true);
       final keep = await w.keep(await started());
-      await keep.downloadAgain();
+      await keep.downloadAgain('A');
       expect(await w.settings.flag(SettingKeys.keepPaused), isTrue);
       expect(w.phone.runsStarted, 0);
     });

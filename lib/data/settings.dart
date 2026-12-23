@@ -20,21 +20,27 @@ class AppSettings {
   }
 
   /// Saves the server. Another address or key means what was known about the server is read again.
-  /// The kept albums stay unless [keepKept] says they belong to another library.
+  /// The kept albums stay unless [keepKept] says they belong to another library. What was sent stays
+  /// written down for the same account, so a photo deleted on the server is not sent again; without
+  /// [sameAccount] only the same key or the same account id shows that.
   Future<void> saveServer(
     ServerConfig c, {
     bool keepKept = true,
     String? userId,
+    bool? sameAccount,
   }) async {
     final url = await _db.setting(SettingKeys.serverUrl);
     final key = await _db.setting(SettingKeys.apiKey);
+    final same =
+        sameAccount ??
+        (key == c.apiKey || (userId != null && userId == await this.userId()));
     if (url != null && (url != c.url || key != c.apiKey)) {
-      await _db.forgetServer();
+      await _db.forgetServer(keepSent: same);
     }
     if (!keepKept) await _db.forgetKept();
     if (userId != null) {
       await _db.putSetting(SettingKeys.userId, userId);
-    } else if (url != c.url || key != c.apiKey) {
+    } else if (!same) {
       await _db.deleteSetting(SettingKeys.userId);
     }
     final cert = c.certificateSha256;

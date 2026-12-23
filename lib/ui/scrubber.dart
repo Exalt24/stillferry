@@ -54,6 +54,30 @@ class _TimelineScrubberState extends State<TimelineScrubber> {
     widget.controller.jumpTo(offsetForFraction(fraction, _max));
   }
 
+  /// A screen reader steps through the days, newest first.
+  Widget _named(double offset, Widget handle) {
+    final layout = widget.layout;
+    if (layout.groups.isEmpty) return handle;
+    final at = layout.sectionAt(offset);
+    String day(int i) =>
+        monthDayLabel(layout.groups[i.clamp(0, layout.groups.length - 1)].day);
+    void show(int i) => widget.controller.jumpTo(
+      layout.starts[i.clamp(0, layout.groups.length - 1)].clamp(0.0, _max),
+    );
+    return Semantics(
+      container: true,
+      slider: true,
+      label: 'Timeline position',
+      value: day(at),
+      increasedValue: day(at + 1),
+      decreasedValue: day(at - 1),
+      onIncrease: () => show(at + 1),
+      onDecrease: () => show(at - 1),
+      excludeSemantics: true,
+      child: handle,
+    );
+  }
+
   /// Where the finger is on the track, which the handle's own position moves along.
   double _onTrack(Offset global) =>
       (context.findRenderObject()! as RenderBox).globalToLocal(global).dy;
@@ -103,35 +127,39 @@ class _TimelineScrubberState extends State<TimelineScrubber> {
                   key: const ValueKey<String>('scrubber-handle'),
                   right: 0,
                   top: top,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onVerticalDragStart: (d) {
-                      setState(() => _dragging = true);
-                      _dragTo(_onTrack(d.globalPosition), track);
-                    },
-                    onVerticalDragUpdate: (d) =>
-                        _dragTo(_onTrack(d.globalPosition), track),
-                    onVerticalDragEnd: (_) => setState(() => _dragging = false),
-                    child: SizedBox(
-                      width: TimelineScrubber.touchWidth,
-                      height: thumbHeight,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Container(
-                          key: const ValueKey<String>('scrubber-thumb'),
-                          width: 24,
-                          height: thumbHeight,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.primary
-                                .withValues(alpha: _dragging ? 1 : 0.7),
-                            borderRadius: const BorderRadius.horizontal(
-                              left: Radius.circular(12),
+                  child: _named(
+                    offset,
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onVerticalDragStart: (d) {
+                        setState(() => _dragging = true);
+                        _dragTo(_onTrack(d.globalPosition), track);
+                      },
+                      onVerticalDragUpdate: (d) =>
+                          _dragTo(_onTrack(d.globalPosition), track),
+                      onVerticalDragEnd: (_) =>
+                          setState(() => _dragging = false),
+                      child: SizedBox(
+                        width: TimelineScrubber.touchWidth,
+                        height: thumbHeight,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Container(
+                            key: const ValueKey<String>('scrubber-thumb'),
+                            width: 24,
+                            height: thumbHeight,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: _dragging ? 1 : 0.7),
+                              borderRadius: const BorderRadius.horizontal(
+                                left: Radius.circular(12),
+                              ),
                             ),
-                          ),
-                          child: Icon(
-                            Icons.unfold_more,
-                            size: 18,
-                            color: Theme.of(context).colorScheme.onPrimary,
+                            child: Icon(
+                              Icons.unfold_more,
+                              size: 18,
+                              color: Theme.of(context).colorScheme.onPrimary,
+                            ),
                           ),
                         ),
                       ),

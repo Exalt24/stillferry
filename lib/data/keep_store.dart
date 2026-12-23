@@ -113,22 +113,42 @@ class SqliteKeepStore implements KeepStore {
 
   @override
   Future<void> putFile(KeptFile f) => retryWhileBusy(
-    () => _db.db.insert('kept_files', <String, Object?>{
-      'checksum': f.checksum,
-      'asset_id': f.assetId,
-      'name': f.name,
-      'mime': f.mime,
-      'taken_ms': f.takenMs,
-      'size': f.size,
-      'folder': f.folder,
-      'state': f.state.index,
-      'media_id': f.mediaId,
-      'modified_ms': f.modifiedMs,
-      'attempts': f.attempts,
-      'next_attempt_ms': f.nextAttemptMs,
-      'error': f.error,
-    }, conflictAlgorithm: ConflictAlgorithm.replace),
+    () => _db.db.insert(
+      'kept_files',
+      _row(f),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    ),
   );
+
+  @override
+  Future<bool> updateFile(KeptFile f) async {
+    var changed = 0;
+    await retryWhileBusy(
+      () async => changed = await _db.db.update(
+        'kept_files',
+        _row(f),
+        where: 'checksum = ?',
+        whereArgs: [f.checksum],
+      ),
+    );
+    return changed > 0;
+  }
+
+  Map<String, Object?> _row(KeptFile f) => <String, Object?>{
+    'checksum': f.checksum,
+    'asset_id': f.assetId,
+    'name': f.name,
+    'mime': f.mime,
+    'taken_ms': f.takenMs,
+    'size': f.size,
+    'folder': f.folder,
+    'state': f.state.index,
+    'media_id': f.mediaId,
+    'modified_ms': f.modifiedMs,
+    'attempts': f.attempts,
+    'next_attempt_ms': f.nextAttemptMs,
+    'error': f.error,
+  };
 
   @override
   Future<void> deleteFile(String checksum) => retryWhileBusy(

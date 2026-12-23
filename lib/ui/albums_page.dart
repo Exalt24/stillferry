@@ -290,6 +290,7 @@ class _RulesListState extends State<RulesList>
     with AutomaticKeepAliveClientMixin {
   List<Person>? _people;
   String? _error;
+  int _loads = 0;
 
   @override
   bool get wantKeepAlive => true;
@@ -297,6 +298,16 @@ class _RulesListState extends State<RulesList>
   @override
   void initState() {
     super.initState();
+    _loads = widget.keep.loads;
+    _load();
+  }
+
+  /// Refresh and pull to refresh ask for the albums, and the people are read again with them.
+  @override
+  void didUpdateWidget(RulesList old) {
+    super.didUpdateWidget(old);
+    if (widget.keep.loads == _loads) return;
+    _loads = widget.keep.loads;
     _load();
   }
 

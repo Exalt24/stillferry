@@ -60,6 +60,9 @@ String personRule(String personId) => '$_personRule$personId';
 
 bool isRule(String id) => id.startsWith('rule:');
 
+/// A rule by age: what leaves it has usually only grown older.
+bool isDateRule(String id) => id.startsWith(_monthsRule);
+
 /// The person a rule is about, else null.
 String? rulePerson(String id) =>
     id.startsWith(_personRule) ? id.substring(_personRule.length) : null;
