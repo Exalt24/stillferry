@@ -4,24 +4,25 @@
 <h1>Stillferry privacy policy</h1>
 <p>Last updated: 2026-12-23</p>
 <p>Developer: Daniel Alexis Cruz</p>
-<p>Stillferry is an Android app that backs up the photos and videos on your phone to an Immich server that you run yourself. This page says what the app does with your information. The short version: your files go from your phone to the server address you type in, and nowhere else. The developer receives nothing.</p>
+<p>Stillferry is an Android app that keeps albums from your own Immich server on your phone, and can also back up your phone to it. This page says what the app does with your information. The short version: files move only between your phone and the server address you type in. The developer receives nothing.</p>
+<p>Versions 1.0 and 1.1 only back up: for them, backing up is always on and the parts about albums do not apply.</p>
 <h2>What the app collects</h2>
 <p>The developer collects nothing. The app has no sign-in to any service of the developer, no advertising, no analytics, no crash reporting and no tracking of any kind. It does not contact any server run by the developer or by a third party. There is no data for the developer to see, sell or share.</p>
 <h2>What the app sends, and to where</h2>
-<p>After you press Connect, the app sends your photos and videos, their file names, their dates and a checksum of each file to the Immich server whose address you entered, together with the API key you entered so that the server accepts them. The files are sent as they are, including what the camera wrote inside them, such as where a photo was taken. The server is yours: you or someone you chose runs it, and what it stores and for how long is decided there, not by this app.</p>
+<p>After you press Connect, the app sends the API key you entered to your Immich server and asks it for your albums. When you keep an album, its files are downloaded from that server. Only if you turn on Back up this phone, the app also sends your photos and videos, their file names, dates and checksums to that server, including what the camera wrote inside them, such as where a photo was taken. The server is yours: what it stores and for how long is decided there, not by this app.</p>
 <p>The app uses HTTPS by default. A server on your home network or VPN can be reached over plain HTTP only if you tick the box that allows it; then others on that network could read what is sent. A certificate your phone does not trust is used only after you have seen its fingerprint and accepted it. The app never sends your files anywhere else.</p>
 <h2>What stays on your phone</h2>
-<ul><li>The server address, the API key, your settings and the list of files with their backup state are stored in the app's private storage, which is left out of Android's cloud backup. Android removes it when you uninstall the app. Signing out in the app deletes the API key, the upload queue and what the app knew about the files on your server.</li><li>Thumbnails are drawn from the phone's own media library and kept in memory while you scroll.</li></ul>
+<ul><li>Files of kept albums are saved in Pictures/Stillferry as ordinary photos and videos. Other apps you allow to see your photos can see them. They stay when you sign out or uninstall the app.</li><li>The server address, the API key, your settings and the lists of files are stored in the app's private storage, which is left out of Android's cloud backup. Android removes it when you uninstall the app. Signing out deletes the API key and what the app knew about your server.</li><li>Thumbnails are drawn from the phone's own media library and kept in memory while you scroll.</li></ul>
 <h2>Permissions the app asks for, and why</h2>
 <ul>
-<li><strong>Photos and videos (or storage on Android 12 and older):</strong> to list them, show them in the timeline and back them up. This is the main purpose of the app. If you refuse, the app reads nothing.</li>
+<li><strong>Photos and videos (or storage on Android 12 and older), optional:</strong> asked when you turn on backup, or to skip downloading photos the phone already has. Keeping albums works without it.</li>
 <li><strong>Media location:</strong> Android removes the place a photo was taken from the copy an app reads unless this is allowed. It is asked so that the copy on your server is the same as the file on your phone. The app does not read your phone's current location.</li>
-<li><strong>Notifications:</strong> to show the progress of a backup that runs while the app is closed, with a button to stop it.</li>
-<li><strong>Network and background work (network state, foreground service, data transfer job, wake lock):</strong> to reach your server, to wait for Wi-Fi if you choose that, and to keep a backup going with the screen off.</li>
+<li><strong>Notifications:</strong> to show the progress of downloads or a backup that run while the app is closed, with a button to stop them.</li>
+<li><strong>Network and background work (network state, foreground service, data transfer job, wake lock):</strong> to reach your server, to wait for Wi-Fi if you choose that, and to keep transfers going with the screen off.</li>
 </ul>
-<p>A backup continues in the background, and the app looks for new files about every 15 minutes through Android's own job system, which can make it wait longer. It stops when everything is on the server, when you press Stop or Pause, or when you sign out.</p>
+<p>Transfers continue in the background, and the app looks for changes about every 15 minutes through Android's own job system, which can make it wait longer. You can stop or pause them, and signing out ends them.</p>
 <h2 id="deleting-your-data">Deleting your data</h2>
-<p>Photos on your server are deleted in the Immich web or mobile app, or by whoever runs that server. Everything the app keeps on your phone is removed by uninstalling it or by clearing its storage in Android's settings. The app never deletes the photos on your phone.</p>
+<p>Photos on your server are deleted in the Immich web or mobile app, or by whoever runs that server. Everything the app keeps on your phone is removed by uninstalling it or by clearing its storage in Android's settings. The app deletes only files it downloaded itself: when you stop keeping an album, or when they leave the album on your server. Large removals ask first.</p>
 <h2>Children</h2>
 <p>The app is not directed at children and the developer collects no information from anyone, children included.</p>
 <h2>Changes</h2>

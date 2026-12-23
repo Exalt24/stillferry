@@ -25,6 +25,7 @@ URL = "lib/data/server_url.dart"
 STATUS = "lib/core/backup_status.dart"
 BACKLOG = "lib/background/backlog_run.dart"
 SINCE = "lib/core/since.dart"
+KEEP = "lib/core/keep_engine.dart"
 
 # (id, file, what the guard does, old text, new text)
 MUTANTS = [
@@ -136,6 +137,44 @@ MUTANTS = [
      "safe: f.leftOut == 0,", "safe: true,"),
     ("M52", SINCE, "an older file the server has is not called left out",
      "(a.checksum == null || !remoteChecksums.contains(a.checksum)),", "true,"),
+    ('K01', KEEP, 'a refused key stops the sync instead of marking the album',
+     '      if (e.kind == ApiFailure.auth) rethrow;\n      refused = e;', '      refused = e;'),
+    ('K02', KEEP, 'a list shorter than the album count removes nothing',
+     'final whole = listing.assets.length >= listing.count;', 'final whole = true;'),
+    ('K03', KEEP, 'a large removal is held',
+     '} else if (removalAsks(gone.length, had.length)) {', '} else if (false) {'),
+    ('K04', KEEP, 'held items stay members until the answer',
+     '      keepToo.addAll(gone);\n      held = {for (final a in gone) a.id};', '      held = {for (final a in gone) a.id};'),
+    ('K05', KEEP, 'more than half the album asks',
+     'removed * 2 > had', 'removed > had'),
+    ('K06', KEEP, 'more than twenty asks',
+     '(removed > maxSilent || ', '('),
+    ('K07', KEEP, 'a yes covers only what was asked about',
+     'final agreed = ids.intersection(album.held);', 'final agreed = ids;'),
+    ('K08', KEEP, 'an edited file is not deleted',
+     'if (await device.sha1(file.path) == row.checksum &&\n            await device.delete(id)) {', 'if (await device.delete(id)) {'),
+    ('K09', KEEP, 'a file another album wants is not released',
+     'if (!wanted.containsKey(row.checksum)) await _release(row, released);', 'await _release(row, released);'),
+    ('K10', KEEP, 'an edited file is not moved',
+     '              await device.sha1(file.path) == next.checksum) {', '              file.size >= 0) {'),
+    ('K11', KEEP, 'an album removed during the answer stays removed',
+     '    if (album == null) return;\n    final listing = answer;', '    final listing = answer;'),
+    ('K12', KEEP, 'a removed file is marked, not fetched again',
+     '          await store.putFile(row.copyWith(state: KeptState.lost));', '          await store.putFile(row.copyWith(state: KeptState.waiting));'),
+    ('K13', KEEP, "a changed file is left as the person's",
+     'state: same ? KeptState.done : KeptState.changed,', 'state: KeptState.done,'),
+    ('K14', KEEP, 'a damaged download is not published',
+     'if (await device.sha1(part) != file.checksum) {', 'if (false) {'),
+    ('K15', KEEP, 'a file already written is taken back',
+     '        if (await _adopt(file)) {', '        if (false) {'),
+    ('K17', KEEP, 'no room stops the run',
+     'if (await device.freeBytes() < file.size * 2 + spareBytes) {', 'if (false) {'),
+    ('K18', KEEP, 'a photo the phone has is not downloaded',
+     '            state: others.contains(a.checksum)\n                ? KeptState.elsewhere\n                : KeptState.waiting,', '            state: KeptState.waiting,'),
+    ('K19', KEEP, 'removed files that are kept are never deleted later',
+     '      if (!wanted.contains(a.checksum)) await store.deleteFile(a.checksum);\n', ''),
+    ('K20', KEEP, 'a closed gate downloads nothing',
+     '      if (!await gate.allowed()) {\n        report.block = KeepBlock.gate;\n        break;\n      }\n', ''),
 ]
 
 

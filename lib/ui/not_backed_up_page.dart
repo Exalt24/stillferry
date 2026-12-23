@@ -1,10 +1,8 @@
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../app_controller.dart';
-import '../core/models.dart';
 import 'scrubber.dart';
+import 'thumb.dart';
 import 'thumbnail_cache.dart';
 
 /// Every device file the server does not have, with the reason for each.
@@ -64,7 +62,7 @@ class PendingList extends StatelessWidget {
             key: ValueKey<String>('pending-${f.item.key}'),
             leading: SizedBox.square(
               dimension: 48,
-              child: _Thumb(item: f.item, cache: cache),
+              child: AssetThumb(item: f.item, cache: cache),
             ),
             title: Text(
               f.item.name,
@@ -79,44 +77,5 @@ class PendingList extends StatelessWidget {
         },
       ),
     );
-  }
-}
-
-class _Thumb extends StatefulWidget {
-  const _Thumb({required this.item, required this.cache});
-
-  final TimelineItem item;
-  final ThumbnailCache cache;
-
-  @override
-  State<_Thumb> createState() => _ThumbState();
-}
-
-class _ThumbState extends State<_Thumb> {
-  late final ThumbnailTicket _ticket = widget.cache.request(widget.item, 128);
-  Uint8List? _bytes;
-
-  @override
-  void initState() {
-    super.initState();
-    _ticket.future.then((b) {
-      if (mounted && b != null) setState(() => _bytes = b);
-    });
-  }
-
-  @override
-  void dispose() {
-    _ticket.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bytes = _bytes;
-    return bytes == null
-        ? ColoredBox(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          )
-        : Image.memory(bytes, fit: BoxFit.cover, excludeFromSemantics: true);
   }
 }

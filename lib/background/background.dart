@@ -36,6 +36,19 @@ Future<void> enqueueSyncNow({required bool wifiOnly}) =>
       backoffPolicyDelay: const Duration(seconds: 10),
     );
 
+/// The long run does not outlive a reboot, and this does: a job Android keeps, which finds the kept
+/// work done, or finishes it, and retries while something is still waiting.
+Future<void> enqueueResume({required bool wifiOnly}) =>
+    Workmanager().registerOneOffTask(
+      'stillferry-resume',
+      syncTaskName,
+      initialDelay: const Duration(minutes: 1),
+      constraints: _constraints(wifiOnly: wifiOnly),
+      existingWorkPolicy: ExistingWorkPolicy.replace,
+      backoffPolicy: BackoffPolicy.linear,
+      backoffPolicyDelay: const Duration(minutes: 1),
+    );
+
 /// Picks up new photos every 15 minutes (the WorkManager minimum), on an unmetered network by default.
 /// The first run waits one period: a periodic job otherwise starts at once, next to the one queued by
 /// [enqueueSyncNow], and the two runners upload the same photos (the server's checksum check keeps

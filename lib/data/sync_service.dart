@@ -85,7 +85,7 @@ class SyncService {
     final remote = await api.listRemote();
     final listed = <String>{for (final r in remote) r.checksum};
     final unmatched = [
-      for (final a in await db.localAssets())
+      for (final a in await db.backupAssets())
         if (a.checksum != null && !listed.contains(a.checksum)) a,
     ];
     final trashed = <String>{};

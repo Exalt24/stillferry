@@ -42,6 +42,11 @@ object Backlog {
     const val DONE_NOTIFICATION_ID = 4214
     private const val CHANNEL_ID = "backup"
 
+    /** Whether the run is fetching or sending, and what its notification says. Set by the Dart side. */
+    private var downloading = true
+    /** Set by the notification's Stop, read by the run before it takes more work. */
+    const val STOP_KEY = "stop_pressed"
+
     private var engine: FlutterEngine? = null
     private var onFinished: (() -> Unit)? = null
     private var startedAt = System.currentTimeMillis()
@@ -86,10 +91,10 @@ object Backlog {
 
     fun notification(context: Context, text: String, done: Int, total: Int): Notification {
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Backup", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Transfers", NotificationManager.IMPORTANCE_LOW))
         val builder = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle("Backing up to your server")
+            .setSmallIcon(if (downloading) android.R.drawable.stat_sys_download else android.R.drawable.stat_sys_upload)
+            .setContentTitle(if (downloading) "Keeping your albums" else "Backing up to your server")
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -115,7 +120,7 @@ object Backlog {
 
     private fun finalNotice(context: Context, title: String, text: String) {
         val notice = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+            .setSmallIcon(if (downloading) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_sys_upload_done)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
@@ -129,6 +134,7 @@ object Backlog {
     fun runEngine(context: Context, finished: () -> Unit) {
         destroyEngine()
         startedAt = System.currentTimeMillis()
+        downloading = true
         val app = context.applicationContext
         val loader = FlutterInjector.instance().flutterLoader()
         loader.startInitialization(app)
@@ -144,6 +150,7 @@ object Backlog {
                     val text = call.argument<String>("text") ?: ""
                     val done = call.argument<Int>("done") ?: 0
                     val total = call.argument<Int>("total") ?: 0
+                    downloading = call.argument<Boolean>("downloading") ?: false
                     manager.notify(NOTIFICATION_ID, notification(app, text, done, total))
                     result.success(null)
                 }
@@ -167,34 +174,38 @@ object Backlog {
         val old = engine ?: return
         engine = null
         onFinished = null
-        // The run lock belongs to the engine that is going away.
+        // The run locks belong to the engine that is going away.
         RunLock.releaseAll("backlog")
+        RunLock.releaseAll("keep:backlog")
         old.destroy()
     }
 }
 
-/** One upload runner at a time in this process: the screen, the WorkManager job and the backlog share the queue. */
+/**
+ * One runner per queue in this process: the screen, the WorkManager job and the long run share them.
+ * An owner written `queue:who` takes that queue's lock; a bare `who` takes the upload queue's.
+ */
 object RunLock {
     /** A holder that has not renewed for this long is gone (its engine was torn down mid run). */
     private const val STALE_MS = 120_000L
-    private var holder: String? = null
-    private var renewed = 0L
+    private val holders = HashMap<String, Pair<String, Long>>()
+
+    private fun queue(owner: String) = owner.substringBefore(':', "upload")
 
     @Synchronized
     fun acquire(owner: String): Boolean {
         val now = SystemClock.elapsedRealtime()
-        if (holder != null && holder != owner && now - renewed < STALE_MS) return false
-        holder = owner
-        renewed = now
+        val held = holders[queue(owner)]
+        if (held != null && held.first != owner && now - held.second < STALE_MS) return false
+        holders[queue(owner)] = owner to now
         return true
     }
 
     @Synchronized
     fun releaseAll(owner: String) {
-        if (holder == owner) holder = null
+        if (holders[queue(owner)]?.first == owner) holders.remove(queue(owner))
     }
 }
-
 @RequiresApi(34)
 class BacklogJobService : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
@@ -249,5 +260,8 @@ class BacklogService : Service() {
 }
 
 class BacklogStopReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = Backlog.stop(context)
+    override fun onReceive(context: Context, intent: Intent) {
+        context.getSharedPreferences("stillferry_media", Context.MODE_PRIVATE).edit().putBoolean(Backlog.STOP_KEY, true).apply()
+        Backlog.stop(context)
+    }
 }

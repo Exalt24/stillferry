@@ -37,6 +37,34 @@ class MediaItem {
   final String path;
 }
 
+/// One file the app wrote under `Pictures/Stillferry/<folder>/`.
+class KeptMedia {
+  const KeptMedia({
+    required this.id,
+    required this.name,
+    required this.folder,
+    required this.size,
+    required this.modifiedMs,
+    required this.path,
+  });
+
+  factory KeptMedia.fromMap(Map<Object?, Object?> m) => KeptMedia(
+    id: (m['id']! as num).toInt(),
+    name: (m['name'] ?? '') as String,
+    folder: (m['folder'] ?? '') as String,
+    size: (m['size']! as num).toInt(),
+    modifiedMs: (m['modifiedMs']! as num).toInt(),
+    path: (m['path'] ?? '') as String,
+  );
+
+  final int id;
+  final String name;
+  final String folder;
+  final int size;
+  final int modifiedMs;
+  final String path;
+}
+
 /// [limited] is Android 14's "Select photos and videos": only the picked items are visible.
 enum MediaPermission { granted, limited, denied, permanentlyDenied }
 
@@ -117,6 +145,75 @@ class MediaStoreClient {
     }
     return bytes;
   }
+
+  /// The files the app wrote under `Pictures/Stillferry/`, all of them or one folder's.
+  Future<List<KeptMedia>> keptList([String? folder]) async {
+    final raw = await _channel.invokeListMethod<Map<Object?, Object?>>(
+      'keptList',
+      <String, Object?>{'folder': folder},
+    );
+    return <KeptMedia>[
+      for (final m in raw ?? const <Map<Object?, Object?>>[])
+        KeptMedia.fromMap(m),
+    ];
+  }
+
+  /// Null when the file is gone.
+  Future<KeptMedia?> keptStat(int id) async {
+    final raw = await _channel.invokeMapMethod<Object?, Object?>(
+      'keptStat',
+      <String, Object?>{'id': id},
+    );
+    return raw == null ? null : KeptMedia.fromMap(raw);
+  }
+
+  /// Copies a downloaded file into the phone's media library.
+  Future<KeptMedia> keptPublish({
+    required String source,
+    required String folder,
+    required String name,
+    required String mime,
+    required int takenMs,
+  }) async {
+    final raw = await _channel
+        .invokeMapMethod<Object?, Object?>('keptPublish', <String, Object?>{
+          'source': source,
+          'folder': folder,
+          'name': name,
+          'mime': mime,
+          'takenMs': takenMs,
+        });
+    return KeptMedia.fromMap(raw!);
+  }
+
+  /// False when the file is still there because Android would not let the app delete it.
+  Future<bool> keptDelete(int id) async =>
+      (await _channel.invokeMethod<bool>('keptDelete', <String, Object?>{
+        'id': id,
+      })) ??
+      false;
+
+  /// Moves a kept file to another folder. Null when Android would not.
+  Future<KeptMedia?> keptMove(int id, String folder) async {
+    final raw = await _channel.invokeMapMethod<Object?, Object?>(
+      'keptMove',
+      <String, Object?>{'id': id, 'folder': folder},
+    );
+    return raw == null ? null : KeptMedia.fromMap(raw);
+  }
+
+  /// The person pressed Stop on the notification and has not resumed since.
+  Future<bool> stopPressed() async =>
+      (await _channel.invokeMethod<bool>('stopPressed')) ?? false;
+
+  Future<void> clearStopPressed() =>
+      _channel.invokeMethod<void>('clearStopPressed');
+
+  Future<bool> isCharging() async =>
+      (await _channel.invokeMethod<bool>('isCharging')) ?? false;
+
+  Future<int> freeBytes() async =>
+      (await _channel.invokeMethod<int>('freeBytes')) ?? 0;
 
   /// One upload runner at a time. False while another one holds the lock.
   Future<bool> acquireRunLock(String owner) async =>

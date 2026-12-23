@@ -6,10 +6,12 @@ import 'package:flutter/widgets.dart';
 import 'package:stillferry_media/stillferry_media.dart';
 
 import '../config.dart';
+import '../core/keep_engine.dart';
 import '../data/app_db.dart';
 import '../data/settings.dart';
 import '../data/sync_service.dart';
 import 'backlog_run.dart';
+import 'keep_run.dart';
 import 'upload_job.dart';
 
 const MethodChannel _backlogChannel = MethodChannel(
@@ -29,7 +31,7 @@ Future<void> backlogMain() async {
   try {
     final db = await AppDb.open();
     try {
-      result = await _run(db, MediaStoreClient());
+      result = await _both(db, MediaStoreClient());
     } finally {
       await db.close();
     }
@@ -42,26 +44,91 @@ Future<void> backlogMain() async {
   });
 }
 
-Future<BacklogResult> _run(AppDb db, MediaStoreClient media) async {
+var _shown = DateTime(0);
+
+void _progress(String text, int done, int total, {bool downloading = false}) {
+  // Android drops notification updates that come faster than a few a second.
+  final now = DateTime.now();
+  if (now.difference(_shown).inMilliseconds < 800 && done != total) return;
+  _shown = now;
+  unawaited(
+    _backlogChannel.invokeMethod<void>('progress', <String, Object?>{
+      'text': text,
+      'done': done,
+      'total': total,
+      'downloading': downloading,
+    }),
+  );
+}
+
+/// Kept albums first, then backup when it is on, then whatever was kept while that ran.
+Future<BacklogResult> _both(AppDb db, MediaStoreClient media) async {
   final settings = AppSettings(db);
   final server = await settings.server();
   if (server == null) {
-    return const BacklogResult('Backup stopped', 'No server is set.');
+    return const BacklogResult('Stopped', 'No server is set.');
   }
-  var shown = DateTime(0);
-  void report(String text, int done, int total) {
-    // Android drops notification updates that come faster than a few a second.
-    final now = DateTime.now();
-    if (now.difference(shown).inMilliseconds < 800 && done != total) return;
-    shown = now;
-    unawaited(
-      _backlogChannel.invokeMethod<void>('progress', <String, Object?>{
-        'text': text,
-        'done': done,
-        'total': total,
-      }),
-    );
+  Future<KeepReport?> keep() async {
+    final api = apiFor(server);
+    try {
+      return await runKeep(
+        db,
+        media,
+        settings,
+        api,
+        owner: 'backlog',
+        onProgress: (file, done, total, received) => _progress(
+          '$done of $total, ${file.name}',
+          done,
+          total,
+          downloading: true,
+        ),
+      );
+    } finally {
+      api.close();
+    }
   }
+
+  var kept = await keep();
+  if (await settings.flag(SettingKeys.backupOn) &&
+      kept?.block != KeepBlock.auth) {
+    final backup = await _run(db, media, settings, server);
+    kept = await keep() ?? kept;
+    return backup;
+  }
+  return switch (kept?.block) {
+    KeepBlock.auth => const BacklogResult(
+      'Downloads stopped',
+      'The server refused your key. Open Stillferry and enter it again.',
+    ),
+    KeepBlock.space => const BacklogResult(
+      'Downloads stopped',
+      'Not enough space on this phone.',
+    ),
+    KeepBlock.gate => const BacklogResult(
+      'Downloads paused',
+      'Open Stillferry to carry on.',
+    ),
+    _ =>
+      (kept?.moreWork ?? false) || (kept?.failed ?? 0) > 0
+          ? const BacklogResult(
+              'Some downloads are waiting',
+              'Open Stillferry to see why.',
+            )
+          : const BacklogResult(
+              'Albums up to date',
+              'Your kept albums are on this phone.',
+            ),
+  };
+}
+
+Future<BacklogResult> _run(
+  AppDb db,
+  MediaStoreClient media,
+  AppSettings settings,
+  ServerConfig server,
+) async {
+  const report = _progress;
 
   final api = apiFor(server);
   int clock() => DateTime.now().millisecondsSinceEpoch;

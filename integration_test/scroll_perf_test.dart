@@ -1,12 +1,14 @@
 import 'dart:io';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:stillferry/app_controller.dart';
 import 'package:stillferry/config.dart';
 import 'package:stillferry/data/app_db.dart';
 import 'package:stillferry/ui/app.dart';
+import 'package:stillferry/ui/backup_page.dart';
+import 'package:stillferry/ui/thumbnail_cache.dart';
 import 'package:stillferry/ui/timeline_view.dart';
 import 'package:stillferry_media/stillferry_media.dart';
 
@@ -25,9 +27,21 @@ void main() {
     final db = await AppDb.open(path: dbFile);
     final media = MediaStoreClient();
     final controller = AppController(db: db, media: media);
+    // The timeline lives on the backup screen, which shows it only while backup is on.
+    await db.putSetting(SettingKeys.backupOn, '1');
     await tester.pumpWidget(
-      StillferryApp(controller: controller, media: media),
+      MaterialApp(
+        theme: appTheme(Brightness.light),
+        home: BackupPage(
+          controller: controller,
+          cache: ThumbnailCache(
+            source: DeviceAndServerThumbnails(media: media),
+            options: CacheOptions.fromBuild(),
+          ),
+        ),
+      ),
     );
+    await controller.start();
     // scan and hash first, so the measured part is scrolling alone
     final deadline = DateTime.now().add(const Duration(minutes: 6));
     while (DateTime.now().isBefore(deadline)) {

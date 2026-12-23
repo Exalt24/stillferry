@@ -4,8 +4,9 @@ import 'package:stillferry/app_controller.dart';
 import 'package:stillferry/core/backup_status.dart';
 import 'package:stillferry/core/models.dart';
 import 'package:stillferry/ui/app.dart';
+import 'package:stillferry/ui/backup_page.dart';
+import 'package:stillferry/ui/connect_page.dart';
 import 'package:stillferry/ui/not_backed_up_page.dart';
-import 'package:stillferry/ui/settings_page.dart';
 import 'package:stillferry/ui/thumbnail_cache.dart';
 
 import '../support/fakes.dart';

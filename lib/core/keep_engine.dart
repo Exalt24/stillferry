@@ -1,0 +1,691 @@
+/// Keeping chosen albums on the phone as ordinary files.
+///
+/// One file per content (SHA-1), however many kept albums hold it. A download is checked against the
+/// server's checksum before and after it enters the media library. A file is deleted only when this app
+/// wrote it, no kept album needs it any more and its bytes still are what was written.
+library;
+
+import 'albums.dart';
+import 'upload_engine.dart';
+
+/// Lifecycle of one file the kept albums ask for.
+///
+///     waiting -> done            (downloaded, verified, in the media library)
+///        |  \-> retry -> done
+///        |  \-> failed           (gave up)
+///     elsewhere                  (the phone already has these bytes outside Stillferry)
+///     done -> lost               (somebody removed it from the phone: not fetched again unasked)
+///     done -> changed            (somebody edited it: left alone)
+enum KeptState { waiting, retry, done, failed, elsewhere, lost, changed }
+
+enum AlbumProblem { none, gone, unreachable, incomplete }
+
+class KeptAlbum {
+  const KeptAlbum({
+    required this.id,
+    required this.name,
+    required this.folder,
+    this.owned = true,
+    this.shared = false,
+    this.addedMs = 0,
+    this.checkedMs = 0,
+    this.problem = AlbumProblem.none,
+    this.held = const <String>{},
+  });
+
+  final String id;
+  final String name;
+
+  /// Directory under `Pictures/Stillferry/`. Fixed when the album is first kept.
+  final String folder;
+  final bool owned;
+  final bool shared;
+  final int addedMs;
+
+  /// When the server last answered for this album.
+  final int checkedMs;
+  final AlbumProblem problem;
+
+  /// Asset ids the server no longer lists, waiting for a yes before their files go.
+  final Set<String> held;
+
+  KeptAlbum copyWith({
+    String? name,
+    bool? shared,
+    int? checkedMs,
+    AlbumProblem? problem,
+    Set<String>? held,
+  }) => KeptAlbum(
+    id: id,
+    name: name ?? this.name,
+    folder: folder,
+    owned: owned,
+    shared: shared ?? this.shared,
+    addedMs: addedMs,
+    checkedMs: checkedMs ?? this.checkedMs,
+    problem: problem ?? this.problem,
+    held: held ?? this.held,
+  );
+}
+
+class KeptFile {
+  const KeptFile({
+    required this.checksum,
+    required this.assetId,
+    required this.name,
+    required this.mime,
+    required this.takenMs,
+    required this.size,
+    required this.folder,
+    this.state = KeptState.waiting,
+    this.mediaId,
+    this.modifiedMs = 0,
+    this.attempts = 0,
+    this.nextAttemptMs = 0,
+    this.error,
+  });
+
+  final String checksum;
+  final String assetId;
+  final String name;
+  final String mime;
+  final int takenMs;
+  final int size;
+  final String folder;
+  final KeptState state;
+
+  /// The media library's id of the file this app wrote.
+  final int? mediaId;
+  final int modifiedMs;
+  final int attempts;
+  final int nextAttemptMs;
+  final String? error;
+
+  KeptFile copyWith({
+    String? assetId,
+    String? folder,
+    KeptState? state,
+    int? mediaId,
+    bool clearMedia = false,
+    int? modifiedMs,
+    int? attempts,
+    int? nextAttemptMs,
+    String? error,
+    bool clearError = false,
+  }) => KeptFile(
+    checksum: checksum,
+    assetId: assetId ?? this.assetId,
+    name: name,
+    mime: mime,
+    takenMs: takenMs,
+    size: size,
+    folder: folder ?? this.folder,
+    state: state ?? this.state,
+    mediaId: clearMedia ? null : (mediaId ?? this.mediaId),
+    modifiedMs: modifiedMs ?? this.modifiedMs,
+    attempts: attempts ?? this.attempts,
+    nextAttemptMs: nextAttemptMs ?? this.nextAttemptMs,
+    error: clearError ? null : (error ?? this.error),
+  );
+}
+
+abstract class KeepStore {
+  Future<List<KeptAlbum>> albums();
+  Future<void> putAlbum(KeptAlbum album);
+
+  /// Removes the album and what it asked for. Files are settled by the engine afterwards.
+  Future<void> deleteAlbum(String id);
+  Future<List<AlbumAsset>> members(String albumId);
+  Future<void> setMembers(String albumId, List<AlbumAsset> assets);
+  Future<List<KeptFile>> files();
+  Future<void> putFile(KeptFile file);
+  Future<void> deleteFile(String checksum);
+}
+
+/// What the server says about one album.
+class AlbumListing {
+  const AlbumListing({
+    required this.name,
+    required this.shared,
+    required this.count,
+    required this.assets,
+  });
+
+  final String name;
+  final bool shared;
+
+  /// The server's own count of the album. A list shorter than this is not the whole album.
+  final int count;
+  final List<AlbumAsset> assets;
+}
+
+abstract class KeepRemote {
+  /// Throws [ApiException]; [ApiFailure.rejected] when the album is gone or no longer shared.
+  Future<AlbumListing> listing(String albumId);
+
+  /// Downloads (or finishes downloading) the original into a private file and returns its path.
+  Future<String> fetch(
+    KeptFile file, {
+    void Function(int received)? onBytes,
+    bool Function()? stopped,
+  });
+
+  /// Drops the private file of [checksum], whole or partial.
+  Future<void> discard(String checksum);
+}
+
+class DeviceFile {
+  const DeviceFile({
+    required this.id,
+    required this.folder,
+    required this.size,
+    required this.modifiedMs,
+    required this.path,
+    this.trashed = false,
+  });
+
+  final int id;
+  final String folder;
+  final int size;
+  final int modifiedMs;
+  final String path;
+  final bool trashed;
+}
+
+/// The phone's side: only ever files under `Pictures/Stillferry/`.
+abstract class KeepDevice {
+  Future<DeviceFile?> stat(int mediaId);
+
+  /// The files this app wrote, in one folder or all of them.
+  Future<List<DeviceFile>> list([String? folder]);
+  Future<String> sha1(String path);
+  Future<DeviceFile> publish(String source, KeptFile file);
+  Future<bool> delete(int mediaId);
+
+  /// Null when the file could not be moved.
+  Future<DeviceFile?> move(int mediaId, String folder);
+  Future<int> freeBytes();
+
+  /// Checksums of photos the phone already has that this app did not write. Empty without the right
+  /// to see them.
+  Future<Set<String>> otherChecksums();
+}
+
+enum KeepBlock { none, gate, auth, space }
+
+class KeepReport {
+  int downloaded = 0;
+  int failed = 0;
+  KeepBlock block = KeepBlock.none;
+  bool moreWork = false;
+  int? nextDueMs;
+}
+
+/// What releasing files did.
+class Released {
+  int deleted = 0;
+  int bytes = 0;
+
+  /// Files left in place because they changed, or Android would not let them go.
+  int left = 0;
+}
+
+/// The name of an album's directory: what a gallery shows, so as close to the album's name as the
+/// file system allows, and unlike any other kept album's.
+String folderFor(String name, Iterable<String> taken) {
+  var base = name
+      .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim()
+      .replaceAll(RegExp(r'^\.+|\.+$'), '')
+      .trim();
+  if (base.length > 60) base = base.substring(0, 60).trim();
+  if (base.isEmpty) base = 'Album';
+  final used = <String>{for (final t in taken) t.toLowerCase()};
+  var candidate = base;
+  for (var n = 2; used.contains(candidate.toLowerCase()); n++) {
+    candidate = '$base $n';
+  }
+  return candidate;
+}
+
+/// A removal this large asks first: more than [maxSilent] files, or more than half the album.
+bool removalAsks(int removed, int had, {int maxSilent = 20}) =>
+    removed > 0 && (removed > maxSilent || removed * 2 > had);
+
+class KeepEngine {
+  KeepEngine({
+    required this.store,
+    required this.remote,
+    required this.device,
+    required this.nowMs,
+    this.gate = const AlwaysAllowed(),
+    this.policy = const RetryPolicy(),
+    this.spareBytes = 200 * 1024 * 1024,
+    this.onProgress,
+  });
+
+  final KeepStore store;
+  final KeepRemote remote;
+  final KeepDevice device;
+  final int Function() nowMs;
+  final RunGate gate;
+  final RetryPolicy policy;
+
+  /// Room that stays free on the phone.
+  final int spareBytes;
+
+  /// The file being fetched, how many are left after the finished ones, and the bytes of this one.
+  final void Function(KeptFile file, int done, int total, int received)?
+  onProgress;
+
+  /// Bytes that keeping [assets] would add to the phone, and the room needed while doing it (a file
+  /// is downloaded first and then copied into the library, so the largest is there twice).
+  Future<({int add, int need, int free})> cost(List<AlbumAsset> assets) async {
+    final have = <String>{
+      for (final f in await store.files())
+        if (f.state == KeptState.done || f.state == KeptState.elsewhere)
+          f.checksum,
+      ...await device.otherChecksums(),
+    };
+    var add = 0;
+    var largest = 0;
+    final seen = <String>{};
+    for (final a in assets) {
+      if (have.contains(a.checksum) || !seen.add(a.checksum)) continue;
+      add += a.size;
+      if (a.size > largest) largest = a.size;
+    }
+    return (
+      add: add,
+      need: add == 0 ? 0 : add + largest + spareBytes,
+      free: await device.freeBytes(),
+    );
+  }
+
+  Future<KeptAlbum> keep(Album album, List<AlbumAsset> assets) async {
+    final kept = await store.albums();
+    final old = kept.where((a) => a.id == album.id).firstOrNull;
+    final row = KeptAlbum(
+      id: album.id,
+      name: album.name,
+      folder:
+          old?.folder ??
+          folderFor(album.name, [for (final a in kept) a.folder]),
+      owned: album.owned,
+      shared: album.shared,
+      addedMs: old?.addedMs ?? nowMs(),
+      checkedMs: nowMs(),
+    );
+    await store.setMembers(album.id, assets);
+    await store.putAlbum(row);
+    await settle();
+    return row;
+  }
+
+  /// Stops keeping an album and frees what only it needed.
+  Future<Released> remove(String albumId) async {
+    await store.deleteAlbum(albumId);
+    return settle();
+  }
+
+  /// Brings the file rows in line with what the kept albums ask for: adds what is new, moves what
+  /// lives in a folder of an album that no longer wants it, releases what nobody wants.
+  Future<Released> settle() async {
+    final albums = await store.albums()
+      ..sort((a, b) => a.addedMs.compareTo(b.addedMs));
+    final wanted = <String, AlbumAsset>{};
+    final folders = <String, List<String>>{};
+    for (final album in albums) {
+      for (final a in await store.members(album.id)) {
+        wanted.putIfAbsent(a.checksum, () => a);
+        (folders[a.checksum] ??= <String>[]).add(album.folder);
+      }
+    }
+    final rows = <String, KeptFile>{
+      for (final f in await store.files()) f.checksum: f,
+    };
+    final released = Released();
+    for (final row in rows.values) {
+      if (!wanted.containsKey(row.checksum)) await _release(row, released);
+    }
+    final others = await device.otherChecksums();
+    for (final entry in wanted.entries) {
+      final homes = folders[entry.key]!;
+      final a = entry.value;
+      final row = rows[entry.key];
+      if (row == null) {
+        await store.putFile(
+          KeptFile(
+            checksum: a.checksum,
+            assetId: a.id,
+            name: a.name,
+            mime: a.mime,
+            takenMs: a.takenMs,
+            size: a.size,
+            folder: homes.first,
+            state: others.contains(a.checksum)
+                ? KeptState.elsewhere
+                : KeptState.waiting,
+          ),
+        );
+        continue;
+      }
+      var next = row;
+      // The same bytes may now be known under another asset: the download asks for that one.
+      if (next.assetId != a.id) next = next.copyWith(assetId: a.id);
+      final onPhone = others.contains(entry.key);
+      if (next.state == KeptState.elsewhere && !onPhone) {
+        next = next.copyWith(state: KeptState.waiting);
+      } else if (next.state == KeptState.waiting && onPhone) {
+        next = next.copyWith(state: KeptState.elsewhere);
+      }
+      if (!homes.contains(next.folder)) {
+        final id = next.mediaId;
+        if (next.state == KeptState.done && id != null) {
+          final file = await device.stat(id);
+          // A file somebody edited is theirs: it is not moved either.
+          if (file != null &&
+              !file.trashed &&
+              await device.sha1(file.path) == next.checksum) {
+            final moved = await device.move(id, homes.first);
+            if (moved != null) next = next.copyWith(folder: moved.folder);
+          }
+        } else {
+          next = next.copyWith(folder: homes.first);
+        }
+      }
+      if (!identical(next, row)) await store.putFile(next);
+    }
+    return released;
+  }
+
+  Future<void> _release(KeptFile row, Released out) async {
+    final id = row.mediaId;
+    if (row.state == KeptState.done && id != null) {
+      final file = await device.stat(id);
+      if (file != null && !file.trashed) {
+        // Only the bytes this app wrote are its to delete.
+        if (await device.sha1(file.path) == row.checksum &&
+            await device.delete(id)) {
+          out.deleted++;
+          out.bytes += file.size;
+        } else {
+          out.left++;
+        }
+      }
+    }
+    await remote.discard(row.checksum);
+    await store.deleteFile(row.checksum);
+  }
+
+  /// Notices files somebody else removed or edited, and ones restored from the phone's trash.
+  Future<void> check() async {
+    for (final row in await store.files()) {
+      final id = row.mediaId;
+      if (id == null) continue;
+      if (row.state != KeptState.done && row.state != KeptState.lost) continue;
+      final file = await device.stat(id);
+      if (file == null || file.trashed) {
+        if (row.state == KeptState.done) {
+          await store.putFile(row.copyWith(state: KeptState.lost));
+        }
+        continue;
+      }
+      if (row.state == KeptState.done &&
+          file.size == row.size &&
+          file.modifiedMs == row.modifiedMs) {
+        continue;
+      }
+      final same = await device.sha1(file.path) == row.checksum;
+      await store.putFile(
+        row.copyWith(
+          state: same ? KeptState.done : KeptState.changed,
+          modifiedMs: file.modifiedMs,
+        ),
+      );
+    }
+  }
+
+  /// "Download again": for files that were removed from the phone, and ones given up on.
+  Future<int> fetchAgain() async {
+    var n = 0;
+    for (final row in await store.files()) {
+      final over = row.state == KeptState.lost || row.state == KeptState.failed;
+      if (!over) continue;
+      await store.putFile(
+        row.copyWith(
+          state: KeptState.waiting,
+          attempts: 0,
+          clearMedia: true,
+          clearError: true,
+        ),
+      );
+      n++;
+    }
+    return n;
+  }
+
+  /// Asks the server what each kept album holds now. Anything short of a whole answer removes
+  /// nothing. Throws only for a refused key.
+  Future<void> sync() async {
+    for (final album in await store.albums()) {
+      await syncAlbum(album);
+    }
+    await settle();
+  }
+
+  Future<KeptAlbum?> _album(String id) async =>
+      (await store.albums()).where((a) => a.id == id).firstOrNull;
+
+  Future<void> syncAlbum(KeptAlbum asked) async {
+    AlbumListing? answer;
+    ApiException? refused;
+    try {
+      answer = await remote.listing(asked.id);
+    } on ApiException catch (e) {
+      if (e.kind == ApiFailure.auth) rethrow;
+      refused = e;
+    }
+    // Asking takes a while: an album removed meanwhile must not come back.
+    final album = await _album(asked.id);
+    if (album == null) return;
+    final listing = answer;
+    if (listing == null) {
+      final e = refused!;
+      await store.putAlbum(
+        album.copyWith(
+          problem: e.kind == ApiFailure.rejected
+              ? AlbumProblem.gone
+              : AlbumProblem.unreachable,
+        ),
+      );
+      return;
+    }
+    final had = await store.members(album.id);
+    final now = <String, AlbumAsset>{for (final a in listing.assets) a.id: a};
+    final whole = listing.assets.length >= listing.count;
+    final gone = <AlbumAsset>[
+      for (final a in had)
+        if (!now.containsKey(a.id)) a,
+    ];
+    var held = <String>{};
+    final keepToo = <AlbumAsset>[];
+    if (!whole) {
+      keepToo.addAll(gone);
+    } else if (removalAsks(gone.length, had.length)) {
+      keepToo.addAll(gone);
+      held = {for (final a in gone) a.id};
+    }
+    await store.setMembers(album.id, [...now.values, ...keepToo]);
+    await store.putAlbum(
+      album.copyWith(
+        name: listing.name,
+        shared: listing.shared,
+        checkedMs: nowMs(),
+        problem: whole ? AlbumProblem.none : AlbumProblem.incomplete,
+        held: held,
+      ),
+    );
+  }
+
+  /// The person said yes to removing exactly [ids].
+  Future<Released> approveRemoval(String albumId, Set<String> ids) async {
+    await _dropMembers(albumId, ids);
+    return settle();
+  }
+
+  /// The person wants to keep the files: they stay where they are and are theirs from now on.
+  Future<void> keepRemoved(String albumId, Set<String> ids) async {
+    final dropped = await _dropMembers(albumId, ids);
+    final wanted = <String>{
+      for (final album in await store.albums())
+        for (final a in await store.members(album.id)) a.checksum,
+    };
+    for (final a in dropped) {
+      if (!wanted.contains(a.checksum)) await store.deleteFile(a.checksum);
+    }
+  }
+
+  Future<List<AlbumAsset>> _dropMembers(String albumId, Set<String> ids) async {
+    final album = await _album(albumId);
+    if (album == null) return const <AlbumAsset>[];
+    // Only what was asked about: an answer to an older question cannot take anything newer.
+    final agreed = ids.intersection(album.held);
+    final members = await store.members(albumId);
+    await store.setMembers(albumId, [
+      for (final a in members)
+        if (!agreed.contains(a.id)) a,
+    ]);
+    await store.putAlbum(album.copyWith(held: album.held.difference(agreed)));
+    return [
+      for (final a in members)
+        if (agreed.contains(a.id)) a,
+    ];
+  }
+
+  bool _due(KeptFile f, int now) =>
+      f.state == KeptState.waiting ||
+      (f.state == KeptState.retry && f.nextAttemptMs <= now);
+
+  /// Downloads what is waiting, newest first. Read again from the store before every file, so an
+  /// album removed or added during a run counts at once.
+  Future<KeepReport> download({int? deadlineMs}) async {
+    final report = KeepReport();
+    var done = 0;
+    bool overdue() => deadlineMs != null && nowMs() >= deadlineMs;
+    while (!overdue()) {
+      if (!await gate.allowed()) {
+        report.block = KeepBlock.gate;
+        break;
+      }
+      final now = nowMs();
+      final due = [
+        for (final f in await store.files())
+          if (_due(f, now)) f,
+      ]..sort((a, b) => b.takenMs.compareTo(a.takenMs));
+      if (due.isEmpty) break;
+      final file = due.first;
+      try {
+        if (await _adopt(file)) {
+          done++;
+          continue;
+        }
+        if (await device.freeBytes() < file.size * 2 + spareBytes) {
+          report.block = KeepBlock.space;
+          break;
+        }
+        final total = done + due.length;
+        onProgress?.call(file, done, total, 0);
+        final part = await remote.fetch(
+          file,
+          onBytes: (n) => onProgress?.call(file, done, total, n),
+          stopped: overdue,
+        );
+        if (overdue()) break;
+        if (await device.sha1(part) != file.checksum) {
+          await remote.discard(file.checksum);
+          await _fail(
+            file,
+            const ApiException(ApiFailure.server, 'the copy was damaged'),
+            report,
+          );
+          continue;
+        }
+        final written = await device.publish(part, file);
+        if (await device.sha1(written.path) != file.checksum) {
+          await device.delete(written.id);
+          await _fail(
+            file,
+            const ApiException(ApiFailure.server, 'the copy was damaged'),
+            report,
+          );
+          continue;
+        }
+        await _settled(file, written);
+        await remote.discard(file.checksum);
+        done++;
+        report.downloaded++;
+      } on ApiException catch (e) {
+        if (e.kind == ApiFailure.auth) {
+          report.block = KeepBlock.auth;
+          break;
+        }
+        await _fail(file, e, report);
+      } on Exception catch (e) {
+        // The phone's side: a full disk, a name the library will not take.
+        await _fail(file, ApiException(ApiFailure.server, '$e'), report);
+      }
+    }
+    for (final f in await store.files()) {
+      if (f.state == KeptState.waiting) report.moreWork = true;
+      if (f.state == KeptState.retry) {
+        report.moreWork = true;
+        final next = report.nextDueMs;
+        if (next == null || f.nextAttemptMs < next) {
+          report.nextDueMs = f.nextAttemptMs;
+        }
+      }
+    }
+    return report;
+  }
+
+  Future<void> _settled(KeptFile file, DeviceFile written) => store.putFile(
+    file.copyWith(
+      state: KeptState.done,
+      mediaId: written.id,
+      folder: written.folder,
+      modifiedMs: written.modifiedMs,
+      attempts: 0,
+      clearError: true,
+    ),
+  );
+
+  /// A file this app already wrote with these bytes (a kill between writing and noting it, an album
+  /// kept a second time) is taken back instead of fetched again.
+  Future<bool> _adopt(KeptFile file) async {
+    for (final there in await device.list(file.folder)) {
+      if (there.trashed || there.size != file.size) continue;
+      if (await device.sha1(there.path) != file.checksum) continue;
+      await _settled(file, there);
+      await remote.discard(file.checksum);
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> _fail(KeptFile file, ApiException e, KeepReport report) async {
+    final attempts = file.attempts + 1;
+    final give =
+        e.kind == ApiFailure.rejected || attempts >= policy.maxAttempts;
+    await store.putFile(
+      file.copyWith(
+        state: give ? KeptState.failed : KeptState.retry,
+        attempts: attempts,
+        nextAttemptMs: nowMs() + policy.backoffMs(attempts),
+        error: e.toString(),
+      ),
+    );
+    if (give) report.failed++;
+  }
+}

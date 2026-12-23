@@ -5,6 +5,7 @@ import 'package:stillferry_media/stillferry_media.dart';
 import '../core/models.dart';
 import '../core/upload_engine.dart';
 import 'busy_retry.dart';
+import 'keep_io.dart' show keptPathMarker;
 
 /// The local SQLite file: device photos with their checksums, server photos, the upload queue and
 /// a few settings. The UI and the WorkManager job each open their own connection to the same file,
@@ -14,7 +15,7 @@ class AppDb {
 
   final Database db;
 
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
 
   static Future<AppDb> open({String? path}) async {
     final file = path ?? p.join(await getDatabasesPath(), 'stillferry.db');
@@ -59,6 +60,7 @@ class AppDb {
         await d.execute(
           'CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)',
         );
+        await _createKept(d);
       },
       onUpgrade: (d, from, to) async {
         if (from < 2) {
@@ -70,6 +72,14 @@ class AppDb {
           // Version 1 hashed files with the GPS tags blanked, so every checksum is taken again.
           await d.execute('UPDATE local_assets SET checksum = NULL');
         }
+        if (from < 3) {
+          await _createKept(d);
+          // Somebody who connected an earlier version was backing up: that stays on.
+          await d.execute(
+            "INSERT OR IGNORE INTO settings(key, value) SELECT 'backup_on', '1' "
+            "FROM settings WHERE key = 'api_key'",
+          );
+        }
       },
     );
     return AppDb._(db);
@@ -79,6 +89,31 @@ class AppDb {
 
   static const String _createTrash =
       'CREATE TABLE server_trash(checksum TEXT PRIMARY KEY)';
+
+  static Future<void> _createKept(Database d) async {
+    await d.execute('''CREATE TABLE kept_albums(
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, folder TEXT NOT NULL, owned INTEGER NOT NULL,
+      shared INTEGER NOT NULL, added_ms INTEGER NOT NULL, checked_ms INTEGER NOT NULL,
+      problem INTEGER NOT NULL, held TEXT NOT NULL)''');
+    await d.execute('''CREATE TABLE kept_members(
+      album_id TEXT NOT NULL, asset_id TEXT NOT NULL, checksum TEXT NOT NULL, name TEXT NOT NULL,
+      mime TEXT NOT NULL, taken_ms INTEGER NOT NULL, size INTEGER NOT NULL,
+      PRIMARY KEY(album_id, asset_id))''');
+    await d.execute('''CREATE TABLE kept_files(
+      checksum TEXT PRIMARY KEY, asset_id TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL,
+      taken_ms INTEGER NOT NULL, size INTEGER NOT NULL, folder TEXT NOT NULL, state INTEGER NOT NULL,
+      media_id INTEGER, modified_ms INTEGER NOT NULL, attempts INTEGER NOT NULL,
+      next_attempt_ms INTEGER NOT NULL, error TEXT)''');
+  }
+
+  /// Forgets which albums are kept, for another server or a sign out. The files stay on the phone.
+  Future<void> forgetKept() => retryWhileBusy(() async {
+    final batch = db.batch()
+      ..delete('kept_albums')
+      ..delete('kept_members')
+      ..delete('kept_files');
+    await batch.commit(noResult: true);
+  });
 
   /// Forgets what is known about one server, for when the person signs in to another.
   Future<void> forgetServer() => retryWhileBusy(() async {
@@ -176,6 +211,12 @@ class AppDb {
     );
     return <LocalAsset>[for (final r in rows) _local(r)];
   }
+
+  /// What backup may send: everything but the albums kept from the server.
+  Future<List<LocalAsset>> backupAssets() async => [
+    for (final a in await localAssets())
+      if (!a.path.contains(keptPathMarker)) a,
+  ];
 
   /// Photos with no checksum, or whose file changed since the checksum was taken.
   Future<List<LocalAsset>> needingChecksum() async {

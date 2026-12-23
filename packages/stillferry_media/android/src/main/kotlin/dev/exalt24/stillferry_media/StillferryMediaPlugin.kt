@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.BatteryManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -55,6 +56,7 @@ class StillferryMediaPlugin :
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingPermission: MethodChannel.Result? = null
     private var pendingNotification: MethodChannel.Result? = null
+    private val kept by lazy { KeptStore(context) }
     private val io = Executors.newFixedThreadPool(4)
     private val main = Handler(Looper.getMainLooper())
 
@@ -109,6 +111,35 @@ class StillferryMediaPlugin :
                 RunLock.releaseAll(call.argument<String>("owner") ?: "")
                 result.success(null)
             }
+            "keptList" -> runAsync(result, false) { kept.list(call.argument<String>("folder")) }
+            "keptStat" -> {
+                val id = (call.argument<Number>("id") ?: 0).toLong()
+                runAsync(result, false) { kept.stat(id) }
+            }
+            "keptPublish" -> {
+                val source = call.argument<String>("source") ?: ""
+                val folder = call.argument<String>("folder") ?: ""
+                val name = call.argument<String>("name") ?: ""
+                val mime = call.argument<String>("mime") ?: ""
+                val takenMs = (call.argument<Number>("takenMs") ?: 0).toLong()
+                runAsync(result, false) { kept.publish(source, folder, name, mime, takenMs) }
+            }
+            "keptDelete" -> {
+                val id = (call.argument<Number>("id") ?: 0).toLong()
+                runAsync(result, false) { kept.delete(id) }
+            }
+            "freeBytes" -> runAsync(result, false) { kept.freeBytes() }
+            "keptMove" -> {
+                val id = (call.argument<Number>("id") ?: 0).toLong()
+                val folder = call.argument<String>("folder") ?: ""
+                runAsync(result, false) { kept.move(id, folder) }
+            }
+            "stopPressed" -> result.success(prefs().getBoolean(Backlog.STOP_KEY, false))
+            "clearStopPressed" -> {
+                prefs().edit().remove(Backlog.STOP_KEY).apply()
+                result.success(null)
+            }
+            "isCharging" -> result.success(context.getSystemService(BatteryManager::class.java).isCharging)
             "requestNotifications" -> requestNotifications(result)
             "startBacklog" -> try {
                 result.success(Backlog.start(context, call.argument<Boolean>("wifiOnly") ?: true))

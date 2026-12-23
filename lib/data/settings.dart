@@ -26,6 +26,8 @@ class AppSettings {
     if (url != null && (url != c.url || key != c.apiKey)) {
       await _db.forgetServer();
     }
+    // A new key for the same server still sees the same albums.
+    if (url != null && url != c.url) await _db.forgetKept();
     final cert = c.certificateSha256;
     if (cert == null) {
       await _db.deleteSetting(SettingKeys.certificate);
@@ -41,6 +43,7 @@ class AppSettings {
 
   Future<void> signOut() async {
     await _db.forgetServer();
+    await _db.forgetKept();
     await _db.deleteSetting(SettingKeys.apiKey);
     await _db.deleteSetting(SettingKeys.authFailed);
   }

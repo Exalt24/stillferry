@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 
+import '../core/albums.dart';
 import '../core/models.dart';
 import '../core/upload_engine.dart';
 
@@ -594,6 +595,238 @@ class ImmichHttpApi implements ImmichApi {
     }
     return version;
   });
+
+  Future<Object?> _getJson(String path) => _guard(() async {
+    final r = await _client.get(
+      Uri.parse('$baseUrl/api$path'),
+      headers: headers,
+    );
+    _expect(r, <int>{200});
+    try {
+      return jsonDecode(r.body) as Object?;
+    } on FormatException {
+      throw ApiException(
+        ApiFailure.notImmich,
+        'the answer was not Immich',
+        r.statusCode,
+      );
+    }
+  });
+
+  /// What the key may do, in Immich's own names. `all` stands for every one.
+  Future<Set<String>> permissions() async {
+    final json = await _getJson('/api-keys/me');
+    final list = json is Map<String, Object?> ? json['permissions'] : null;
+    if (list is! List<Object?>) {
+      throw const ApiException(ApiFailure.notImmich, 'no permission list');
+    }
+    return <String>{for (final p in list) '$p'};
+  }
+
+  /// The person's own albums and the ones shared with them, by name.
+  Future<List<Album>> albums() async {
+    Future<List<Map<String, Object?>>> read(String query) async {
+      final json = await _getJson('/albums$query');
+      if (json is! List<Object?>) {
+        throw const ApiException(ApiFailure.notImmich, 'no album list');
+      }
+      return json.cast<Map<String, Object?>>();
+    }
+
+    final own = <Object?>{for (final a in await read('?isOwned=true')) a['id']};
+    final out = <Album>[
+      for (final a in await read(''))
+        Album(
+          id: a['id']! as String,
+          name: (a['albumName'] ?? '') as String,
+          count: (a['assetCount'] ?? 0) as int,
+          owned: own.contains(a['id']),
+          shared: a['shared'] == true,
+          coverId: a['albumThumbnailAssetId'] as String?,
+        ),
+    ];
+    return out..sort((a, b) {
+      final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      return byName != 0 ? byName : a.id.compareTo(b.id);
+    });
+  }
+
+  /// The album's name, whether it is shared, and the server's own count of what is in it.
+  Future<({String name, bool shared, int count})> album(String id) async {
+    final json = await _getJson('/albums/$id');
+    if (json is! Map<String, Object?> || json['assetCount'] is! int) {
+      throw const ApiException(ApiFailure.notImmich, 'no album');
+    }
+    return (
+      name: (json['albumName'] ?? '') as String,
+      shared: json['shared'] == true,
+      count: json['assetCount']! as int,
+    );
+  }
+
+  /// Every photo and video of one album, trashed ones left out. Any failed page throws, so a short
+  /// list is never mistaken for an album that lost files.
+  Future<List<AlbumAsset>> albumAssets(
+    String albumId, {
+    int pageSize = 1000,
+  }) async {
+    final out = <String, AlbumAsset>{};
+    Map<String, Object?> next = <String, Object?>{'page': 1};
+    while (true) {
+      final assets = await _guard(() async {
+        final r = await _client.post(
+          Uri.parse('$baseUrl/api/search/metadata'),
+          headers: <String, String>{
+            ...headers,
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode(<String, Object?>{
+            ...next,
+            'albumIds': <String>[albumId],
+            'size': pageSize,
+            'withExif': true,
+          }),
+        );
+        _expect(r, <int>{200, 201});
+        final found = _json(r)['assets'];
+        if (found is! Map<String, Object?> ||
+            found['items'] is! List<Object?>) {
+          throw const ApiException(ApiFailure.notImmich, 'no asset list');
+        }
+        return found;
+      });
+      for (final raw in assets['items']! as List<Object?>) {
+        final m = raw! as Map<String, Object?>;
+        // The album's count leaves hidden items out (the video half of a motion photo), so they are
+        // left out here too.
+        if (m['isTrashed'] == true ||
+            m['visibility'] == 'hidden' ||
+            m['visibility'] == 'locked') {
+          continue;
+        }
+        final exif = m['exifInfo'] as Map<String, Object?>?;
+        final name = (m['originalFileName'] ?? '') as String;
+        final id = m['id']! as String;
+        out[id] = AlbumAsset(
+          id: id,
+          checksum: hexFromBase64(m['checksum']! as String),
+          name: name,
+          mime: mimeFor(
+            name,
+            m['originalMimeType'] as String?,
+            video: m['type'] == 'VIDEO',
+          ),
+          takenMs: DateTime.parse(
+            (m['fileCreatedAt'] ?? m['createdAt'])! as String,
+          ).millisecondsSinceEpoch,
+          size: ((exif?['fileSizeInByte'] ?? 0) as num).toInt(),
+        );
+      }
+      if (assets['nextCursor'] != null) {
+        next = <String, Object?>{'cursor': assets['nextCursor']};
+      } else if (assets['nextPage'] != null) {
+        next = <String, Object?>{'page': int.parse('${assets['nextPage']}')};
+      } else {
+        return out.values.toList();
+      }
+    }
+  }
+
+  /// Downloads the original into [target]. A part already there is continued with a Range request.
+  /// The caller checks the checksum: only that says the file is whole and right.
+  ///
+  /// A failure to write (a full phone) is thrown as [FileSystemException], not as a server fault.
+  Future<void> downloadOriginal(
+    String assetId,
+    File target, {
+    int size = 0,
+    void Function(int received)? onBytes,
+    bool Function()? stopped,
+  }) async {
+    FileSystemException? local;
+    final abort = Completer<void>();
+    Timer? stall;
+    void arm() {
+      stall?.cancel();
+      stall = Timer(timeout, () {
+        if (!abort.isCompleted) abort.complete();
+      });
+    }
+
+    try {
+      await _guardNetwork(() async {
+        var have = 0;
+        try {
+          if (await target.exists()) have = await target.length();
+        } on FileSystemException catch (e) {
+          local = e;
+          return;
+        }
+        // All of it is there already. Immich answers a Range past the end with 404, which would read
+        // as "the file is gone".
+        if (size > 0 && have == size) return;
+        if (size > 0 && have > size) have = 0;
+        final request = http.AbortableRequest(
+          'GET',
+          Uri.parse('$baseUrl/api/assets/$assetId/original'),
+          abortTrigger: abort.future,
+        );
+        request.headers.addAll(<String, String>{
+          ...headers,
+          'Accept': '*/*',
+          if (have > 0) 'Range': 'bytes=$have-',
+        });
+        arm();
+        final r = await _client.send(request);
+        if (have > 0 && (r.statusCode == 404 || r.statusCode == 416)) {
+          // The part no longer fits the file: start over next time.
+          try {
+            await target.delete();
+          } on FileSystemException catch (e) {
+            local = e;
+          }
+          throw ApiException(ApiFailure.server, 'bad part', r.statusCode);
+        }
+        if (r.statusCode != 200 && r.statusCode != 206) {
+          throw ApiException(failureFor(r.statusCode), '', r.statusCode);
+        }
+        var received = r.statusCode == 206 ? have : 0;
+        RandomAccessFile? out;
+        try {
+          try {
+            out = await target.open(
+              mode: received > 0 ? FileMode.append : FileMode.write,
+            );
+          } on FileSystemException catch (e) {
+            local = e;
+            return;
+          }
+          await for (final piece in r.stream) {
+            arm();
+            if (stopped?.call() ?? false) return;
+            try {
+              await out.writeFrom(piece);
+            } on FileSystemException catch (e) {
+              local = e;
+              return;
+            }
+            received += piece.length;
+            onBytes?.call(received);
+          }
+        } finally {
+          try {
+            await out?.close();
+          } on FileSystemException catch (e) {
+            local ??= e;
+          }
+        }
+      });
+    } finally {
+      stall?.cancel();
+    }
+    final failed = local;
+    if (failed != null) throw failed;
+  }
 
   /// URL and headers for a remote thumbnail.
   Uri thumbnailUrl(String remoteId) =>

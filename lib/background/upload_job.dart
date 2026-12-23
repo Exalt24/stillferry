@@ -3,13 +3,16 @@ import 'dart:async';
 import 'package:stillferry_media/stillferry_media.dart';
 
 import '../config.dart';
+import '../core/keep_engine.dart';
 import '../core/models.dart';
 import '../core/since.dart';
 import '../core/upload_engine.dart';
 import '../data/app_db.dart';
 import '../data/immich_http.dart';
+import '../data/keep_store.dart';
 import '../data/settings.dart';
 import '../data/sync_service.dart';
+import 'keep_run.dart';
 
 /// Lets the user pause uploads: the engine checks it before every batch and every photo.
 class PauseGate implements RunGate {
@@ -72,7 +75,7 @@ Future<void> prepareQueue(
   await sync.hashPending(onProgress: onHash);
   await sync.refreshRemote(api);
   await engine.recoverStale();
-  await engine.enqueue(await sync.db.localAssets(), {
+  await engine.enqueue(await sync.db.backupAssets(), {
     for (final r in await sync.db.remoteAssets()) r.checksum,
     ...await sync.db.trashed(),
   });
@@ -80,7 +83,7 @@ Future<void> prepareQueue(
 
 /// How many device files the chosen start date leaves out.
 Future<int> leftOutOf(AppDb db, AppSettings settings) async => countLeftOut(
-  await db.localAssets(),
+  await db.backupAssets(),
   {for (final r in await db.remoteAssets()) r.checksum},
   await settings.cutoffMs(),
 );
@@ -104,8 +107,8 @@ Future<T?> withRunLock<T>(
   }
 }
 
-/// One periodic background run, for photos taken since the last one. Returns true when the job is
-/// finished and false when WorkManager should retry it with its own backoff (files still waiting).
+/// One periodic background run: the kept albums first, then new photos when backup is on. Returns
+/// true when the job is finished and false when WorkManager should retry it with its own backoff.
 Future<bool> runUploadJob({
   AppDb? database,
   MediaStoreClient? media,
@@ -119,13 +122,26 @@ Future<bool> runUploadJob({
   try {
     final server = await settings.server();
     if (server == null) return true;
+    final api = apiFor(server);
+    final deadline = now() + budget.inMilliseconds;
+    final kept = await runKeep(
+      db,
+      store,
+      settings,
+      api,
+      owner: 'worker',
+      deadlineMs: deadline,
+    );
+    if (kept?.block == KeepBlock.auth) return true;
+    // No report with albums kept means another run holds them: look again later.
+    final keptDone = kept == null
+        ? (await SqliteKeepStore(db).albums()).isEmpty
+        : !kept.moreWork || kept.block != KeepBlock.none;
+    if (!await settings.flag(SettingKeys.backupOn)) return keptDone;
     final finished = await withRunLock(store, 'worker', () async {
-      final api = apiFor(server);
       final engine = engineFor(db, api, settings, now);
       await prepareQueue(SyncService(db: db, media: store), api, engine);
-      final report = await engine.run(
-        deadlineMs: now() + budget.inMilliseconds,
-      );
+      final report = await engine.run(deadlineMs: deadline);
       await db.putSetting(SettingKeys.lastRun, report.toString());
       if (report.block == RunBlock.auth) {
         await db.putSetting(SettingKeys.authFailed, '1');
@@ -134,7 +150,7 @@ Future<bool> runUploadJob({
       return !report.moreWork || report.block == RunBlock.gate;
     });
     // Another run is already sending: nothing left for this one to do.
-    return finished ?? true;
+    return keptDone && (finished ?? true);
   } on ApiException catch (e) {
     await db.putSetting(SettingKeys.lastRun, e.toString());
     return e.kind == ApiFailure.auth || e.kind == ApiFailure.rejected;

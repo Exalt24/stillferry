@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:stillferry_media/stillferry_media.dart';
 
 import '../app_controller.dart';
-import '../core/backup_status.dart';
-import 'help_page.dart';
-import 'not_backed_up_page.dart';
+import '../keep_controller.dart';
+import 'albums_page.dart';
+import 'connect_page.dart';
+import 'kept_page.dart';
 import 'settings_page.dart';
 import 'thumbnail_cache.dart';
-import 'timeline_view.dart';
 
 const Color _seed = Color(0xFF1F4E79);
 
@@ -37,6 +37,7 @@ class StillferryApp extends StatelessWidget {
   }
 }
 
+/// Connect on a new install; after that Albums, Kept and Settings.
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.controller, required this.media});
 
@@ -48,43 +49,66 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
-  late ThumbnailCache _cache;
+  late final ThumbnailCache _cache;
+  late final KeepController _keep = KeepController(widget.controller);
+  bool _wasConnected = false;
+  int _tab = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _cache = _newCache();
+    widget.controller.addListener(_connectionChanged);
     widget.controller.start();
   }
+
+  /// The albums are loaded once there is a server to ask.
+  void _connectionChanged() {
+    final connected = widget.controller.server != null;
+    if (connected && !_wasConnected) {
+      _tab = 0;
+      _keep.start();
+    } else if (connected && widget.controller.server?.url != _url) {
+      _keep.loadAlbums();
+    }
+    _url = widget.controller.server?.url;
+    _wasConnected = connected;
+  }
+
+  String? _url;
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.controller.removeListener(_connectionChanged);
+    _keep.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) widget.controller.resume();
+    if (state != AppLifecycleState.resumed) return;
+    widget.controller.resume();
+    _keep.resume();
   }
 
   ThumbnailCache _newCache() {
     final options = CacheOptions.fromBuild();
-    if (!options.decodeAtTileSize) {
-      return ThumbnailCache(source: _source(), options: options);
+    if (options.decodeAtTileSize) {
+      // The decoded image cache is capped with the byte cache so both stay small.
+      PaintingBinding.instance.imageCache
+        ..maximumSizeBytes = 32 * 1024 * 1024
+        ..maximumSize = 300;
     }
-    // The decoded image cache is capped with the byte cache so both stay small.
-    PaintingBinding.instance.imageCache
-      ..maximumSizeBytes = 32 * 1024 * 1024
-      ..maximumSize = 300;
-    return ThumbnailCache(source: _source(), options: options);
+    return ThumbnailCache(
+      source: DeviceAndServerThumbnails(
+        media: widget.media,
+        apiOf: () => widget.controller.api,
+      ),
+      options: options,
+    );
   }
-
-  ThumbnailSource _source() => DeviceAndServerThumbnails(
-    media: widget.media,
-    apiOf: () => widget.controller.api,
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -92,318 +116,44 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       listenable: widget.controller,
       builder: (context, _) {
         final c = widget.controller;
-        switch (c.gate) {
-          case Gate.loading:
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            );
-          case Gate.askPermission:
-            return PermissionPage(
-              title: 'Back up your photos',
-              body:
-                  'Stillferry reads your photos and videos to copy them to your own Immich server. '
-                  'Allow their location too, so the copies keep it.',
-              button: 'Allow access',
-              onPressed: c.requestPermission,
-            );
-          case Gate.denied:
-            return PermissionPage(
-              title: 'Access is off',
-              body: 'Turn on Photos and videos for Stillferry in the phone settings.',
-              button: 'Open settings',
-              onPressed: c.openSettings,
-            );
-          case Gate.ready:
-            return TimelinePage(controller: c, cache: _cache);
+        if (!c.loaded) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
-      },
-    );
-  }
-}
-
-class PermissionPage extends StatelessWidget {
-  const PermissionPage({
-    super.key,
-    required this.title,
-    required this.body,
-    required this.button,
-    required this.onPressed,
-  });
-
-  final String title;
-  final String body;
-  final String button;
-  final Future<void> Function() onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            padding: const EdgeInsets.all(32),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: (box.maxHeight - 64).clamp(0, double.infinity),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  const Icon(Icons.photo_library_outlined, size: 56),
-                  const SizedBox(height: 24),
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(body, style: Theme.of(context).textTheme.bodyLarge),
-                  const SizedBox(height: 32),
-                  FilledButton(
-                    key: const ValueKey<String>('permission-button'),
-                    onPressed: onPressed,
-                    child: Text(button),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The card above the grid: where the backup stands and the one thing to do about it.
-class StatusCard extends StatelessWidget {
-  const StatusCard({
-    super.key,
-    required this.status,
-    required this.onAction,
-    required this.onShowList,
-  });
-
-  final BackupStatus status;
-  final void Function(StatusAction action) onAction;
-  final VoidCallback onShowList;
-
-  static const Map<StatusAction, String> labels = <StatusAction, String>{
-    StatusAction.connect: 'Connect',
-    StatusAction.settings: 'Enter key',
-    StatusAction.backUp: 'Back up now',
-    StatusAction.stop: 'Stop',
-    StatusAction.resume: 'Resume',
-    StatusAction.retry: 'Check again',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final label = labels[status.action];
-    return Material(
-      color: theme.colorScheme.surfaceContainerHigh,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Semantics(
-              liveRegion: true,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  if (status.safe)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8, top: 2),
-                      child: Icon(
-                        Icons.verified_outlined,
-                        color: theme.colorScheme.primary,
-                        semanticLabel: 'All safe',
-                      ),
-                    ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          status.headline,
-                          key: const ValueKey<String>('status-headline'),
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        Text(
-                          status.detail,
-                          key: const ValueKey<String>('status-line'),
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (status.busy)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: LinearProgressIndicator(),
-              ),
-            if (label != null || status.showList)
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 8,
-                children: <Widget>[
-                  if (status.showList)
-                    TextButton(
-                      key: const ValueKey<String>('list-button'),
-                      onPressed: onShowList,
-                      child: const Text('See which'),
-                    ),
-                  if (label != null)
-                    FilledButton.tonal(
-                      key: const ValueKey<String>('action-button'),
-                      onPressed: () => onAction(status.action),
-                      child: Text(label),
-                    ),
-                ],
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class NoticeBar extends StatelessWidget {
-  const NoticeBar({super.key, required this.text, required this.onFix});
-
-  final String text;
-  final VoidCallback onFix;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: colors.tertiaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(color: colors.onTertiaryContainer),
-              ),
-            ),
-            TextButton(onPressed: onFix, child: const Text('Fix')),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class TimelinePage extends StatelessWidget {
-  const TimelinePage({
-    super.key,
-    required this.controller,
-    required this.cache,
-  });
-
-  final AppController controller;
-  final ThumbnailCache cache;
-
-  void _open(BuildContext context, Widget page) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
-
-  @override
-  Widget build(BuildContext context) {
-    final c = controller;
-    void settings() => _open(context, SettingsPage(controller: c));
-    void act(StatusAction action) {
-      switch (action) {
-        case StatusAction.connect:
-        case StatusAction.settings:
-          settings();
-        case StatusAction.backUp:
-          c.backUpNow();
-        case StatusAction.stop:
-          c.stopBackup();
-        case StatusAction.resume:
-          c.setPaused(false);
-        case StatusAction.retry:
-          c.refreshAll();
-        case StatusAction.none:
-          break;
-      }
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Stillferry'),
-        actions: <Widget>[
-          IconButton(
-            key: const ValueKey<String>('help-button'),
-            tooltip: 'Help',
-            icon: const Icon(Icons.help_outline),
-            onPressed: () => _open(context, const HelpPage()),
-          ),
-          IconButton(
-            key: const ValueKey<String>('settings-button'),
-            tooltip: 'Settings',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: settings,
-          ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: LayoutBuilder(
-          builder: (context, box) => Column(
+        if (c.server == null) return ConnectPage(controller: c, first: true);
+        return Scaffold(
+          body: IndexedStack(
+            index: _tab,
             children: <Widget>[
-              // At a large font on a short screen the card scrolls instead of pushing the grid away.
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: box.maxHeight * 0.6),
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: <Widget>[
-                      StatusCard(
-                        status: c.status,
-                        onAction: act,
-                        onShowList: () => _open(
-                          context,
-                          NotBackedUpPage(controller: c, cache: cache),
-                        ),
-                      ),
-                      if (c.limited)
-                        NoticeBar(
-                          text: 'Only the items you picked are backed up.',
-                          onFix: c.fixAccess,
-                        )
-                      else if (c.locationHidden)
-                        NoticeBar(
-                          text: 'Copies will lose their location.',
-                          onFix: c.fixAccess,
-                        ),
-                    ],
-                  ),
-                ),
+              AlbumsPage(keep: _keep, cache: _cache),
+              KeptPage(keep: _keep),
+              SettingsPage(controller: c, keep: _keep, cache: _cache),
+            ],
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            destinations: const <Widget>[
+              NavigationDestination(
+                icon: Icon(Icons.photo_album_outlined),
+                selectedIcon: Icon(Icons.photo_album),
+                label: 'Albums',
               ),
-              Expanded(
-                child: c.groups.isEmpty
-                    ? const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(32),
-                          child: Text(
-                            'No photos or videos yet. Take one and it shows up here.',
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      )
-                    : TimelineView(groups: c.groups, cache: cache),
+              NavigationDestination(
+                icon: Icon(Icons.offline_pin_outlined),
+                selectedIcon: Icon(Icons.offline_pin),
+                label: 'Kept',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings),
+                label: 'Settings',
               ),
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

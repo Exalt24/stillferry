@@ -25,16 +25,22 @@ const String helpHtml = '''
 <h1 id="heading">How Stillferry works</h1>
 <ol id="intro">
 <li>Connect your Immich server with its address and a key.</li>
-<li>The first backup starts at once and keeps going with the app closed.</li>
-<li>To skip old files, choose "Only from a date" in Settings. The card then says how many older files are left out.</li>
-<li>It looks for new photos and videos about every 15 minutes. Android can make it wait longer to save battery.</li>
+<li>Open an album and switch on "Keep on this phone".</li>
+<li>The files arrive in Pictures/Stillferry, where every app can use them.</li>
+<li>It looks for changes about every 15 minutes. Android can make it wait longer.</li>
 </ol>
-<h2>Is everything safe?</h2>
-<p id="uploads">The card at the top says so only after your server confirms every file. "See which" lists what is missing and why.</p>
+<h2>What gets removed</h2>
+<p id="removals">Items removed from an album leave this phone too. A large removal asks you first.</p>
+<p>If your server does not answer, or refuses the key, nothing is removed.</p>
 <h2>Beside the Immich app</h2>
-<p>You can keep both. A file your server already has is never sent twice.</p>
+<p>You can keep both. Before using its Free Up Space, add your kept folders under "Keep on device".</p>
 <button id="more-button" aria-expanded="false" aria-controls="more" onclick="document.getElementById('more').classList.remove('hidden'); this.textContent = 'Hide details'; this.setAttribute('data-open', 'yes'); this.setAttribute('aria-expanded', 'true');">Show details</button>
-<p id="more" class="hidden">Each file is matched by its checksum. Stillferry never deletes or changes anything on this phone. A file you delete on the server is not sent again unless you sign out, or connect with another address or key.</p>
+<div id="more" class="hidden">
+<p>Only files Stillferry saved, and that you have not edited, are ever deleted.</p>
+<p>A photo in two kept albums is saved once.</p>
+<p>A file you delete from this phone is not downloaded again until you ask.</p>
+<p>Back up this phone is in Settings and starts off. It never uploads your kept folders.</p>
+</div>
 </body>
 </html>
 ''';

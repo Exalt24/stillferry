@@ -9,11 +9,11 @@ updated: 2026-12-23
 
 | Layer | Files | What it owns |
 |---|---|---|
-| Platform channel | `packages/stillferry_media/` (Kotlin plugin plus a small Dart client) | Permissions, MediaStore paging, thumbnails, the backlog job and its notification. |
-| Core (pure Dart) | `lib/core/` | Day grouping, the upload queue state machine, the home screen status, SHA-1 hashing. No Flutter, no I/O. |
+| Platform channel | `packages/stillferry_media/` (Kotlin plugin plus a small Dart client) | Permissions, MediaStore paging, thumbnails, the files of kept albums, the long job and its notification. |
+| Core (pure Dart) | `lib/core/` | The keep engine, the upload queue state machine, day grouping, the backup status, SHA-1 hashing. No Flutter. |
 | Data | `lib/data/` | SQLite tables, the Immich HTTP client, the server address rules, the scan and hash service, settings. |
 | Background | `lib/background/` | The backlog run and the periodic WorkManager job. |
-| UI | `lib/ui/` | The sliver grid, the scrubber, the status card, the "not on server" list, settings and help. |
+| UI | `lib/ui/` | Connect, albums, one album, kept, settings, backup (grid, scrubber, status card, "not on server" list) and help. |
 
 The core never imports the data layer. The queue talks to two interfaces, `UploadStore` and `ImmichApi`, plus a `RunGate` that says whether a run may continue (the pause switch). The tests supply in-memory stand-ins, which is what makes the seeded property test in `test/core/upload_property_test.dart` possible.
 
@@ -26,9 +26,23 @@ The core never imports the data layer. The queue talks to two interfaces, `Uploa
 - `thumbnail(id, size)`: `ContentResolver.loadThumbnail`, re-encoded as JPEG.
 - A run lock, so only one Dart runner works the queue at a time.
 
+## Keeping albums
+
+`lib/core/keep_engine.dart` works through three interfaces (`KeepStore`, `KeepRemote`, `KeepDevice`), so the whole of it runs in tests with stand-ins.
+
+- **One file per content.** `kept_members` holds what each kept album asks for; `kept_files` holds one row per SHA-1, however many albums ask for it. A file moves to another kept folder when the album that owned its folder goes.
+- **Download queue.** A row is `waiting`, `retry`, `done`, `failed`, `elsewhere` (the phone already had those bytes), `lost` (removed from the phone by somebody else) or `changed` (edited). A download goes to a private part file, continued with `Range`, checked against the server's SHA-1, copied into `Pictures/Stillferry/<folder>/` as a pending media entry, checked again and only then published.
+- **Adoption.** Before fetching, a file the app already wrote with the same bytes is taken back: after a kill between publishing and noting it, or when an album is kept again.
+- **Sync guards.** Any failed call changes nothing. A list shorter than the album's own count removes nothing. A removal of more than 20 items or more than half the album is held until the person answers, and the answer covers exactly the ids that were asked about.
+- **Deleting.** Only a `done` row, only through the app's own media entry, only when the bytes still match.
+
+`Backlog.kt` starts the same long job for downloads and uploads; `backlogMain` keeps albums first, then backs up if that is on. After a reboot a one-off WorkManager task, and after that the 15 minute one, finish what is left. Each queue has its own run lock.
+
+Tables added in schema 3: `kept_albums`, `kept_members`, `kept_files`. An upgrade from an earlier version that had a key turns "Back up this phone" on.
+
 ## The two background runs
 
-`Backlog.kt` starts the long run that sends everything, with the app closed and the screen off. It runs `backlogMain` (`lib/background/backlog.dart`) in its own Flutter engine.
+`Backlog.kt` starts the long run that also sends everything, with the app closed and the screen off. It runs `backlogMain` (`lib/background/backlog.dart`) in its own Flutter engine.
 
 - Android 14 and later: a user initiated data transfer job. It has no 10 minute limit and shows a notification with a Stop button. Android only lets it be scheduled while the app is on screen.
 - Android 10 to 13: a `dataSync` foreground service holding a wake lock and a Wi-Fi lock.
@@ -62,7 +76,7 @@ The app lists the server's assets, then asks `bulk-upload-check` about every dev
 
 ## State on the phone
 
-`lib/data/app_db.dart` keeps four tables in a SQLite file in WAL mode: `local_assets`, `remote_assets`, `server_trash` and `uploads` (the queue). Each engine opens its own connection, and a busy timeout covers the moments both write. Another server address or key clears what was known about the old one.
+`lib/data/app_db.dart` keeps a SQLite file in WAL mode. Backup uses `local_assets`, `remote_assets`, `server_trash` and `uploads` (the queue). Each engine opens its own connection, and a busy timeout covers the moments both write. Another server address or key clears what was known about the old one.
 
 ## Server address and certificates
 

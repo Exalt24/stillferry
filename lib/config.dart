@@ -38,6 +38,11 @@ class SettingKeys {
   static const String apiKey = 'api_key';
   static const String wifiOnly = 'wifi_only';
   static const String paused = 'paused';
+
+  /// "Back up this phone". Absent means off.
+  static const String backupOn = 'backup_on';
+  static const String keepPaused = 'keep_paused';
+  static const String chargingOnly = 'charging_only';
   static const String lastRun = 'last_run';
   static const String authFailed = 'auth_failed';
   static const String certificate = 'cert_sha256';

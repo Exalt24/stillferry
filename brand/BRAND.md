@@ -22,9 +22,9 @@ A photo, with its sun and hills cut out, riding on a boat hull. Drawn from plain
 
 The photo glyph alone is generic; the hull is what tells it apart, so never use one without the other. The minimum size is 16 px. The favicons are white on transparent and need a dark surface.
 
-The app's launcher resources under `android/` still hold the older outline mark. Copy from `brand/icons/android/res/` when the app code is next edited.
+The app's launcher resources under `android/` are copies of `brand/icons/android/res/` (copied 2026-12-23).
 
-`brand/play/feature-1024x500.png` shows the older mark and needs redrawing before the listing changes.
+`brand/play/feature-1024x500.png` shows the current mark and the 2.0 tagline, redrawn 2026-12-23. Upload it only with the 2.0 listing.
 
 ## Colours
 

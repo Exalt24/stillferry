@@ -8,7 +8,8 @@ import 'package:stillferry/app_controller.dart';
 import 'package:stillferry/background/upload_job.dart';
 import 'package:stillferry/data/app_db.dart';
 import 'package:stillferry/data/settings.dart';
-import 'package:stillferry/ui/settings_page.dart';
+import 'package:stillferry/ui/backup_page.dart';
+import 'package:stillferry/ui/connect_page.dart';
 import 'package:stillferry_media/stillferry_media.dart';
 
 import '../test/support/fakes.dart';
@@ -36,12 +37,13 @@ void main() {
       const MethodChannel('since.test'),
       (call) async => call.method == 'backlogState' ? 'idle' : null,
     );
+    controller.backupOn = true;
     await controller.refreshTimeline();
     expect(controller.counts.device, 2);
     expect(controller.counts.leftOut, 0);
 
     await tester.pumpWidget(
-      MaterialApp(home: SettingsPage(controller: controller)),
+      MaterialApp(home: BackupOptionsPage(controller: controller)),
     );
     await tester.tap(find.byKey(const ValueKey<String>('range-tile')));
     await tester.pumpAndSettle();
@@ -86,6 +88,9 @@ void main() {
     expect(controller.counts.leftOut, 0);
 
     // The http consent error sits under the box it points at, and goes once the box is ticked.
+    await tester.pumpWidget(
+      MaterialApp(home: ConnectPage(controller: controller)),
+    );
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey<String>('server-url')),

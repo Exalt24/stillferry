@@ -2,109 +2,76 @@
 
 [![CI](https://github.com/Exalt24/stillferry/actions/workflows/ci.yml/badge.svg)](https://github.com/Exalt24/stillferry/actions/workflows/ci.yml)
 
-Android app that finishes backing up your photos and videos to your own [Immich](https://immich.app) server, with the app closed and the screen off, and shows you which files are not there yet and why. It is a companion to the official Immich app, not a replacement.
+Android app that keeps chosen albums from your own [Immich](https://immich.app) server on your phone, as ordinary files every app can use, with or without the server. It is an unofficial companion to the Immich app, not a replacement.
 
-![Stillferry on an Android emulator: 90 photos not yet backed up, connecting an Immich server, the backup carrying on after the app is left, the finished notification, then All 90 files on your server.](docs/demo.gif)
+![Stillferry 2.0 on an Android emulator: the connect screen, the album list, an album switched to keep on this phone, the space used by kept albums, and the settings.](docs/keep.gif)
 
-*Version 1.1: the release build on an Android 14 emulator against a real Immich v4.0.1 server, with 90 generated photos and the upload slowed to 400 KB/s. Parts are sped up (the closed-app upload 40x). [Full quality clip](docs/demo.mp4), [captions as text](docs/demo-transcript.md).*
+*Version 2.0: screens from the release build on an Android 14 emulator against a real Immich v4.0.1 server with generated files. Version 2.0 is not on any store yet.*
 
 ## What it does
 
-- Sends everything in one run that keeps going after you leave the app: a user initiated data transfer job on Android 14 and later, a foreground service below. A notification shows the progress and has a Stop button.
-- Photos and videos, with the location the camera stored in them.
-- Large files go in pieces through Immich's resumable upload (v4), so a dropped connection costs one 8 MB piece and not the whole video.
-- Says "all files on your server" only after the server has confirmed every checksum. Otherwise it lists each missing file with its reason.
-- Never sends a file the server already has, so it can run beside the official app. It never changes or deletes anything on the phone.
-- Back up everything, or only what was taken on or after a date you choose. The card and the list say how many older files are left out, and the "all safe" mark is not shown while any of them is missing from the server.
+- Lists your albums and the ones shared with you. Switch one on and its photos and videos are saved in `Pictures/Stillferry/<album>/`, as ordinary entries in the media library, so other apps and Android's Photo Picker can use them offline.
+- Shows what it will take before it starts, and refuses when the phone does not have the room.
+- Checks every file against the server's SHA-1, before and after it enters the media library. A large download continues where it stopped after a dropped network, a killed app or a reboot.
+- Stays current, checking about every 15 minutes and on "Check now": new items arrive, and items removed from the album leave the phone. A removal of more than 20 files or more than half the album asks first.
+- Deletes only files it saved itself, that no other kept album needs and that you have not edited. If the server does not answer, sends part of a list or refuses the key, nothing is removed.
+- Saves a photo that is in two kept albums once. With photo access it also skips photos the phone already has. Keeping albums needs no photo permission.
+- Wi-Fi only, only while charging, pause, and Stop on the progress notification.
+- **Back up this phone** (in Settings, off on a new install) still sends new photos and videos to your server, everything or from a chosen date. It never uploads the kept folders.
 - HTTPS by default. Plain HTTP only for home network and VPN addresses, after you allow it. A self signed certificate is accepted only after you have seen its fingerprint.
 
-It does not do albums, search, sharing, editing or two way sync. The Immich app does those.
+It does not browse your whole library, search, share, edit or sync changes made on the phone back to the server. The Immich app does those.
+
+## Beside the official Immich app
+
+Measured with its 4.0.1 release ([keep-spike.md](docs/test-runs/keep-spike.md)):
+
+- It recognises kept files as already on your server and uploads nothing for your own albums.
+- If you choose the folder of an album **shared with you** for its backup, it uploads copies into your library.
+- Its **Free Up Space** moves kept files to the phone's trash when their folders are chosen for backup. Add the folders under its "Keep on device" first. Stillferry notices missing files and waits for you to ask before downloading them again.
 
 ## Measured results
 
 Every figure comes from a file in `docs/test-runs/`. All runs are on an Android emulator with generated files.
 
-**Version 1.1, app left and screen off** ([device-runs.md](docs/test-runs/device-runs.md), Immich v4.0.1, battery unplugged, deep doze forced, upload capped at 200 KB/s)
+**Version 2.0, keeping albums** ([keep-runs.md](docs/test-runs/keep-runs.md))
 
-| Run | On the server when the app was left | All 600 photos there after about | Checksums |
-|---|---|---|---|
-| Android 14, 118.7 MB | 13 | 12 minutes | all 600 match |
-| Android 14, 184.5 MB | 52 | 18 minutes | all 600 match |
-| Android 13, 184.5 MB | 0 | 19 minutes | all 600 match |
+| Run | Result |
+|---|---|
+| 500 photos and 3 videos, process killed at 100 files | Restarted by Android, all 503 checksums match ([keep-verify.json](docs/test-runs/keep-verify.json)) |
+| 90 MB video, network cut at 34 MB and a reboot at 55 MB | Continued both times, checksum matches ([keep-resume-video.json](docs/test-runs/keep-resume-video.json)) |
+| Server stopped, key deleted, album deleted | No file removed in any of the three |
+| 30 items removed from an album | Nothing deleted until confirmed |
 
-The same file records a 68 MB video that survived dropped connections, an app crash and a force stop, location kept byte for byte, no duplicates beside the official Immich app 4.0.1 in either order, and a backup over https with a self signed certificate.
-
-**Version 1.0.** The kill, scroll, memory, hashing and main thread numbers below were measured with version 1.0 against Immich v3.4.2: scroll and hashing on an Android 14 x86_64 emulator with software rendering, 2200 photos and a profile build; the upload run with 240 photos and a debug build.
-
-**Upload that survives a kill** (`tools/e2e.py`, Immich v3.4.2 on `10.0.2.2`)
-
-| Step | Result | File |
-|---|---|---|
-| Photos on the phone, and photos that exist only on the server | 240 and 8 | [e2e-verify.json](docs/test-runs/e2e-verify.json) |
-| App force-stopped when the server held | 80 assets | [kill.json](docs/test-runs/kill.json) |
-| Queue copied right after the kill | 72 done, 1 in flight, 167 pending | [queue-after-kill.json](docs/test-runs/queue-after-kill.json) |
-| WorkManager started the process again | 229 ms after the force stop | [kill-restart-log.txt](docs/test-runs/kill-restart-log.txt) |
-| Server assets at the end | 248, with 248 distinct checksums, 0 missing, 0 extra, 0 renamed | [e2e-verify.json](docs/test-runs/e2e-verify.json) |
-| Queue at the end | 240 done, none answered "duplicate" by the server | [queue-final.json](docs/test-runs/queue-final.json) |
-
-**Thumbnail cache, naive against bounded** (median of 3 runs each, `tools/summarize_runs.py`)
-
-| | Naive | Bounded | Source |
-|---|---|---|---|
-| Peak total PSS | 279,887 KB | 204,358 KB (27.0% less) | [scroll-summary.json](docs/test-runs/scroll-summary.json) |
-| Peak native heap | 134,944 KB | 61,040 KB (54.8% less) | [scroll-summary.json](docs/test-runs/scroll-summary.json) |
-| Janky frames | 12.15% | 9.75% | [scroll-summary.json](docs/test-runs/scroll-summary.json) |
-| Raster time, 95th percentile | 20.44 ms | 18.61 ms | [scroll-summary.json](docs/test-runs/scroll-summary.json) |
-| Tiles holding a picture mid fling | 53.2% | 34.8% | [scroll-summary.json](docs/test-runs/scroll-summary.json) |
-
-**Hashing 400 photos** (SHA-1, [isolate-hash.json](docs/test-runs/isolate-hash.json))
-
-| | On the UI isolate | In a background isolate |
-|---|---|---|
-| Longest gap between two frames | 3756 ms | 44.4 ms |
-| Frames drawn while hashing | 3 | 183 |
-| Total time | 3894 ms | 6100 ms |
+Versions 1.0 and 1.1 measured uploading, scrolling, memory and hashing, and have their own list of what broke: [docs/history.md](docs/history.md).
 
 ## What broke
 
-Found by running 1.1 on an emulator against a real server; the unit tests had passed with all of them.
+Found while building 2.0:
 
-- **Connect failed on every real Immich v4 server.** The key probe sent an empty checksum list, which the server answers with a 500.
-- **The long run never started in a release build.** Nothing imported the background entry point, so the compiler left it out. `lib/main.dart` now exports it, and a test fails without that line.
-- **Large uploads over https only ever timed out** behind a test https proxy. The server's answer is chunked with no length, and the app waited for the connection to close.
-- **A photo read again was listed as sent before**, after the location permission changed its bytes. The list now matches the queue by checksum too.
-- **The "Fix" button for hidden location opened a settings page with no location switch.** It now asks Android for the permission again.
-- Smaller ones: the connect error sat under the key field whatever it was about, the http box came pre-ticked for an https server, and the certificate fingerprint wrapped in the middle of a byte.
-
-Found earlier, with version 1.0:
-
-- **The upload job closed the screen's database.** sqflite hands every caller in the process the same native connection. When the WorkManager job closed its handle at the end of a run, the screen threw `database_closed` on its next poll. Each side now opens its own connection (`singleInstance: false` in `lib/data/app_db.dart`). `integration_test/db_connections_test.dart` fails with `database_closed` on the old default and passes now ([db-connections.txt](docs/test-runs/db-connections.txt)).
-- **Two connections stalled each other.** sqflite's Android side runs every statement of every connection on one shared worker thread. A `BEGIN IMMEDIATE` waiting for the other side's write lock then blocked the very statement that would release it, until the busy timeout ended. The same test runs 30 concurrent replaces of 200 rows. With one thread the future had not completed after 40 s. With four threads it completes in 9360 ms ([db-connections.txt](docs/test-runs/db-connections.txt)). Writes also retry while the lock is busy (`lib/data/busy_retry.dart`, `test/data/busy_retry_test.dart`).
-- **Two scans deleted each other's photos.** The screen and the WorkManager job each scan MediaStore and then remove the rows their own scan did not see. Each one removed the rows the other had just written, so after Connect the app showed 0 photos on the phone although all 240 files were still there. A row now keeps the highest scan generation that saw it, and only older rows are removed (`MAX(...)` and `<` in `lib/data/app_db.dart`). A test runs the two scans interleaved on two connections. It reads 0 rows with the old statements and 200 with the fix ([db-connections.txt](docs/test-runs/db-connections.txt)). Found while recording the demo clip.
-- **The photo listing blocked the main thread for 11,484 ms.** The first MediaStore plugin answered "list the library" inside the method channel handler, which runs on the Android main thread, and it read EXIF for every photo. A Perfetto trace and StrictMode found it. The work moved to a thread pool and reads pages of 400. The before and after numbers are in [docs/anr-drill.md](docs/anr-drill.md). No ANR dialog appeared in the drill, and the doc says why.
-- **The bounded cache fills fewer tiles mid fling.** It cuts memory and does not make frame times worse. The price is that 34.8% of tiles held a picture during a fling against 53.2%. It is a trade, not a free win.
-- **Hashing in an isolate is slower in total.** It keeps the UI drawing (44.4 ms longest gap against 3756 ms) and takes 6100 ms against 3894 ms for the same files.
-- **Two runners uploaded the same photos.** The periodic WorkManager job starts at once when it is registered, next to the one queued by the Connect button. The server's checksum check kept the result correct, and the traffic doubled. The periodic job now waits one period (`lib/background/background.dart`); the queue copy in `queue-after-kill.json` shows no photo answered as a duplicate before the kill.
+- **Moving a file between two kept folders hid the person's edit.** The move recorded the edited file's time as the original. The random-world test found it.
+- **Finishing a finished download answered "gone".** Immich replies 404 to a `Range` past the end, so a complete part is now used as it is.
 
 ## How it is built
 
 ```mermaid
 flowchart LR
-  MS[MediaStore] --> K[Kotlin plugin<br/>permission, pages, thumbnails]
-  K -->|method channel| D[Dart core<br/>day grouping, queue, SHA-1]
-  D --> DB[(SQLite<br/>local, remote, uploads)]
-  D --> UI[Sliver grid, sticky days,<br/>scrubber, bounded cache]
-  BG[Backlog job or service] --> Q[Upload queue]
-  WM[WorkManager, every 15 min] --> Q
-  DB --- Q
-  Q -->|bulk-upload-check, /assets, /uploads| I[Immich server]
+  UI[Albums, Kept, Settings] --> E[Keep engine<br/>one file per SHA-1, removal guards]
+  BG[Long job or service] --> E
+  WM[WorkManager, every 15 min] --> E
+  E --> DB[(SQLite<br/>kept albums and files)]
+  E -->|albums, search, originals| I[Immich server]
+  E --> K[Kotlin plugin<br/>Pictures/Stillferry]
+  BG --> Q[Upload queue<br/>only when backup is on]
+  WM --> Q
+  Q -->|bulk-upload-check, /assets, /uploads| I
 ```
 
-The layers, the queue states and the cache options are written up in [docs/architecture.md](docs/architecture.md). The pure Dart core has no Flutter or I/O imports, so the queue is tested with in-memory stand-ins. The Immich calls the app makes, with the response shapes it relies on, are in [docs/vendor-contract/](docs/vendor-contract/).
+The layers, the queue states and the cache options are written up in [docs/architecture.md](docs/architecture.md). The pure Dart core has no Flutter or I/O imports, so the keep engine and the queue are tested with in-memory stand-ins. The Immich calls the app makes, with the response shapes it relies on, are in [docs/vendor-contract/](docs/vendor-contract/).
 
 ## Run it
 
-You need Flutter 3.50.2, Docker, the Android SDK (platform tools and an emulator image) and Python 3.
+You need Flutter 3.50.2, Docker, the Android SDK (platform tools and an emulator image), Python 3 and, for the video fixtures, ffmpeg.
 
 ```bash
 git clone https://github.com/Exalt24/stillferry && cd stillferry
@@ -122,7 +89,9 @@ python tools/push_photos.py build/photos          # pushes the folder, waits unt
 flutter run -d emulator-5554                       # debug build
 ```
 
-In the app, press Connect, enter `http://10.0.2.2:2283` and the key from `server/.api-key`, tick the box that allows http, and press Connect. The backup starts at once and the card at the top shows where it stands. To try it with your own server, make the key in Immich with the permissions `asset.read`, `asset.view`, `asset.upload` and `server.about`.
+In the app, enter `http://10.0.2.2:2283` and the key from `server/.api-key`, tick the box that allows http, and press Connect. Then open an album and switch on "Keep on this phone". To try it with your own server, make the key in Immich with the permissions `album.read`, `asset.read`, `asset.view`, `asset.download` and `server.about`, plus `asset.upload` if you turn on backup.
+
+`python tools/keep_e2e.py seed --name Trip` puts 500 photos and 3 videos into an album, and `python tools/keep_e2e.py verify Trip` compares every file on the phone with the server's checksum.
 
 Two build switches reproduce the measured "before" builds: `--dart-define=CACHE_MODE=naive` (the first thumbnail cache) and `--dart-define=MEDIA_THREAD=main` (the listing on the main thread).
 
@@ -136,32 +105,38 @@ flutter analyze
 flutter test
 ```
 
-The last run printed `All tests passed!` with 115 tests, no analyzer issues and a clean format check ([docs/test-runs/unit-tests.txt](docs/test-runs/unit-tests.txt)).
+The last run printed `All tests passed!` with 171 tests, no analyzer issues and a clean format check ([docs/test-runs/unit-tests.txt](docs/test-runs/unit-tests.txt)).
 
 Beyond the unit and widget tests:
 
 - `test/core/upload_property_test.dart` runs seeded random worlds (duplicate content, photos the server already holds, refused files, network faults, a flaky Wi-Fi gate, process kills) and requires the queue to converge with no photo uploaded twice.
 - `test/core/day_grouping_test.dart` and `test/ui/timeline_layout_test.dart` hold seeded property tests for the day grouping and for the scrubber layout against the real laid out scroll extent.
-- `python tools/mutate.py` applies 52 one line mutants to the sources, one at a time, and requires the suite to fail on every one. The last pass caught all of them ([docs/test-runs/mutation.json](docs/test-runs/mutation.json)).
-- `integration_test/` holds the on-device runs: `flutter drive --profile` for the scroll timings, the isolate hashing test, and the database tests that need a real sqflite.
-- `integration_test/help_webview_test.dart` tests the help screen, a real Android WebView inside a Flutter route (`lib/ui/help_page.dart`). Run with `flutter test integration_test/help_webview_test.dart -d emulator-5554`, it reads the page title and heading back through the page's own JavaScript and clicks a button inside the page. Both tests passed on the emulator, and the same run against a page with the heading changed and the button handler removed failed both ([docs/test-runs/integration-webview-run.txt](docs/test-runs/integration-webview-run.txt)). The three database tests in `integration_test/db_connections_test.dart` passed in the same session. `integration_test/since_setting_test.dart` drives the start date setting on the emulator with the real database: the picker, the queue both background runs build, the card counts and the http consent error.
+- `test/core/keep_property_test.dart` runs 400 seeded random worlds for the sync: albums that change and vanish, a failing server, a person who edits and deletes, killed processes. Only unchanged files the app saved are ever deleted, a failed answer changes no album, and large removals wait.
+- `python tools/mutate.py` applies 71 one line mutants to the sources, one at a time, and requires the suite to fail on every one. The last pass caught all of them ([docs/test-runs/mutation.json](docs/test-runs/mutation.json)).
+- `integration_test/` holds the on-device runs: `flutter drive --profile` for the scroll timings, the isolate hashing test, and the database tests that need a real sqflite. `integration_test/keep_store_test.dart` checks the kept tables and what an upgrade from 1.1 does to the backup setting.
+- `integration_test/help_webview_test.dart` tests the help screen, a real Android WebView inside a Flutter route (`lib/ui/help_page.dart`). Run with `flutter test integration_test/help_webview_test.dart -d emulator-5554`, it reads the page title and heading back through the page's own JavaScript and clicks a button inside the page. Both tests passed on the emulator, and the same run against a page with the heading changed and the button handler removed failed both ([docs/test-runs/integration-webview-run.txt](docs/test-runs/integration-webview-run.txt)). The three database tests in `integration_test/db_connections_test.dart` passed in the same session. `integration_test/since_setting_test.dart` drives the backup start date setting on the emulator with the real database: the picker, the queue both background runs build, the card counts and the http consent error.
 
 ## Limits
 
 - Android 10 and later only. There is no iOS app.
-- Emulator only. No real phone has run it, so battery, heat and a manufacturer's background restrictions (the usual cause of stopped backups) are untested. Doze was forced with `adb`, on emulators with Android 13 and 14.
+- Emulator only. No real phone has run it, so battery, heat, a manufacturer's background restrictions and vendor galleries are untested. Doze was forced with `adb`, on emulators with Android 13 and 14.
+- A photo in two kept albums lives in the folder of the album kept first, so a gallery shows the other folder without it.
+- Android's Photo Picker lists kept photos by date. It does not list the folders as albums.
+- After a reinstall Android no longer counts the old files as the app's own. Without photo access they are downloaded again beside them.
+- A server must answer with the whole album before anything is removed. There is no storage cap yet, and no browsing of kept albums inside the app without the server.
+- The upgrade from 1.1 needs a key with the two extra permissions before albums load.
 - Upgrading from 1.0 leaves the copies 1.0 made without a location, and adds full copies beside them.
-- Immich v4.0.1 for this version; version 1.0 was run against v3.4.2. On a v3 server large files go in one request and start over after a drop.
+- Immich v4.0.1 for 1.1 and 2.0; version 1.0 was run against v3.4.2. On a v3 server large files go in one request and start over after a drop.
 - Generated files only: JPEGs and H.264 MP4s. HEIC, RAW, motion photos and a real camera roll are outside the runs.
-- One direction. No albums, no shared libraries, no delete or edit sync, and server only photos are shown as thumbnails and are not downloaded.
+- One direction for albums. Nothing done on the phone changes the album on the server. Keeping was run on Android 14 only.
 - Android starts the long run only while the app is on screen. New photos taken later are picked up by a periodic job, about every 15 minutes at best, and Android can delay it.
-- A Stop from Android's own task manager, or force stopping the app, ends the run until you open the app and press Back up now.
+- A Stop from Android's own task manager, or force stopping the app, ends the run until you open the app again.
 - The sign in is an API key typed by hand.
-- No public store listing. Version 1.0 was sent to a Google Play closed test; 1.1 has not been uploaded anywhere. The release bundle is signed with a local upload key ([docs/release.md](docs/release.md)); a fresh clone without that key signs with the debug key.
+- No public store listing. Version 1.0 was sent to a Google Play closed test; 1.1 and 2.0 have not been uploaded anywhere. The release bundle is signed with a local upload key ([docs/release.md](docs/release.md)); a fresh clone without that key signs with the debug key.
 
 ## Stack
 
-Flutter 3.50.2 and Dart 3.14, a Kotlin platform channel plugin (MediaStore, `loadThumbnail`, runtime permissions, `android.os.Trace`), a user initiated data transfer job and a foreground service in Kotlin, WorkManager through the `workmanager` package, SQLite through `sqflite`, `crypto` for SHA-1, `Isolate.run` for background hashing, Immich v4 over its REST API, Docker Compose for the server, GitHub Actions for CI.
+Flutter 3.50.2 and Dart 3.14, a Kotlin platform channel plugin (MediaStore reads and writes, `loadThumbnail`, runtime permissions, `android.os.Trace`), a user initiated data transfer job and a foreground service in Kotlin, WorkManager through the `workmanager` package, SQLite through `sqflite`, `crypto` for SHA-1, `Isolate.run` for background hashing, Immich v4 over its REST API, Docker Compose for the server, GitHub Actions for CI.
 
 ## License
 

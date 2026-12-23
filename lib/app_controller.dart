@@ -15,6 +15,7 @@ import 'core/since.dart';
 import 'core/upload_engine.dart';
 import 'data/app_db.dart';
 import 'data/immich_http.dart';
+import 'data/keep_store.dart';
 import 'data/server_url.dart';
 import 'data/settings.dart';
 import 'data/sync_service.dart';
@@ -78,6 +79,13 @@ class AppController extends ChangeNotifier {
   final AppSettings settings;
   final SyncService sync;
 
+  /// The settings have been read.
+  bool loaded = false;
+
+  /// "Back up this phone". Off on a new install.
+  bool backupOn = false;
+
+  /// Where the backup screen stands on photo access; meaningless while backup is off.
   Gate gate = Gate.loading;
 
   /// Only the photos the person picked are visible (Android 14).
@@ -135,13 +143,17 @@ class AppController extends ChangeNotifier {
     since = await settings.since();
     server = await settings.server();
     savedUrl = await settings.serverUrl();
+    backupOn = await settings.flag(SettingKeys.backupOn);
+    authFailed = await settings.flag(SettingKeys.authFailed);
     _rebuildApi();
-    await _applyPermission(await media.permissionStatus());
+    loaded = true;
+    _notify();
+    if (backupOn) await _applyPermission(await media.permissionStatus());
   }
 
   /// Back on screen: the person may have changed a permission in the phone settings, or taken photos.
   Future<void> resume() async {
-    if (gate == Gate.loading) return;
+    if (!loaded || !backupOn || gate == Gate.loading) return;
     final p = await media.permissionStatus();
     final usable = p == MediaPermission.granted || p == MediaPermission.limited;
     if (usable && gate == Gate.ready) {
@@ -181,12 +193,61 @@ class AppController extends ChangeNotifier {
           (_) => unawaited(refreshTimeline()),
         );
         await refreshAll();
+        // Turned on, or allowed just now: the first run starts by itself.
+        if (server != null && !paused && counts.both < counts.device) {
+          await backUpNow();
+        }
       case MediaPermission.denied:
         gate = Gate.askPermission;
         _notify();
       case MediaPermission.permanentlyDenied:
         gate = Gate.denied;
         _notify();
+    }
+  }
+
+  /// Turns "Back up this phone" on or off. Returns why it could not be turned on.
+  Future<String?> setBackupOn(bool value) async {
+    if (value) {
+      final a = api;
+      if (a == null) return 'Connect your server first';
+      try {
+        final missing = missingPermissions(await a.permissions(), const [
+          'asset.upload',
+        ]);
+        if (missing != null) return missing;
+      } on ApiException catch (e) {
+        return connectMessage(e);
+      }
+      backupOn = true;
+      await settings.setFlag(SettingKeys.backupOn, true);
+      _notify();
+      await requestPermission();
+    } else {
+      backupOn = false;
+      await settings.setFlag(SettingKeys.backupOn, false);
+      _poll?.cancel();
+      _poll = null;
+      await media.stopBacklog();
+      await schedule();
+      // Stopping the run stopped downloads too: carry on with those.
+      if ((await SqliteKeepStore(db).albums()).isNotEmpty) {
+        await media.startBacklog(wifiOnly: wifiOnly);
+      }
+      _notify();
+    }
+    return null;
+  }
+
+  /// The periodic job exists while there is something for it to do.
+  Future<void> schedule() async {
+    final busy =
+        server != null &&
+        (backupOn || (await SqliteKeepStore(db).albums()).isNotEmpty);
+    if (busy) {
+      await schedulePeriodicSync(wifiOnly: wifiOnly);
+    } else {
+      await Workmanager().cancelByUniqueName(periodicUniqueName);
     }
   }
 
@@ -202,7 +263,7 @@ class AppController extends ChangeNotifier {
 
   /// Scan the device, show it at once, hash what is new in isolates, then ask the server.
   Future<void> refreshAll() async {
-    if (_busy) return;
+    if (_busy || !backupOn || gate != Gate.ready) return;
     _busy = true;
     try {
       checking = 'Reading your photos and videos.';
@@ -247,7 +308,7 @@ class AppController extends ChangeNotifier {
     final state = await media.backlogState();
     final queue = await db.queueCounts();
     final remote = await db.remoteAssets();
-    final local = await db.localAssets();
+    final local = await db.backupAssets();
     authFailed = await settings.flag(SettingKeys.authFailed);
     final sig =
         '$since|${local.length}|${remote.length}|$queue|${local.where((a) => a.checksum != null).length}|$authFailed|$state';
@@ -340,8 +401,12 @@ class AppController extends ChangeNotifier {
     final probe = apiFor(config);
     try {
       await probe.serverVersion();
-      // Ask for the other two rights now, so a key that cannot back up is refused here.
-      await probe.probeUpload();
+      // What the key may do is checked now, so a key that cannot do the job is refused here.
+      final missing = missingPermissions(await probe.permissions(), [
+        ...keepPermissions,
+        if (backupOn) 'asset.upload',
+      ]);
+      if (missing != null) return ConnectOutcome(error: missing);
       await probe.probeSearch();
     } on ApiException catch (e) {
       if (e.kind == ApiFailure.certificate && certificate == null) {
@@ -352,7 +417,7 @@ class AppController extends ChangeNotifier {
     } finally {
       probe.close();
     }
-    await stopBackup();
+    await media.stopBacklog();
     await settings.saveServer(config);
     server = config;
     savedUrl = config.url;
@@ -360,16 +425,40 @@ class AppController extends ChangeNotifier {
     authFailed = false;
     unreachable = false;
     verified = false;
-    await _reload(force: true);
-    await backUpNow();
-    unawaited(refreshAll());
+    await schedule();
+    if (backupOn && gate == Gate.ready) {
+      await _reload(force: true);
+      await backUpNow();
+      unawaited(refreshAll());
+    } else if ((await SqliteKeepStore(db).albums()).isNotEmpty) {
+      await media.startBacklog(wifiOnly: wifiOnly);
+    }
+    _notify();
     return const ConnectOutcome(ok: true);
+  }
+
+  static const List<String> keepPermissions = <String>[
+    'server.about',
+    'album.read',
+    'asset.read',
+    'asset.view',
+    'asset.download',
+  ];
+
+  /// Names what a key lacks, in Immich's own words. Null when it has all of [needed].
+  static String? missingPermissions(Set<String> have, List<String> needed) {
+    if (have.contains('all')) return null;
+    final missing = [
+      for (final p in needed)
+        if (!have.contains(p)) p,
+    ];
+    return missing.isEmpty ? null : 'This key is missing ${missing.join(', ')}';
   }
 
   static String connectMessage(ApiException e) => switch (e.kind) {
     ApiFailure.auth =>
       e.status == 403
-          ? 'That key is missing a permission listed below'
+          ? 'That key is missing a permission'
           : 'The server refused that key',
     ApiFailure.notImmich => 'No Immich server at that address',
     ApiFailure.certificate => 'The certificate is not the one you accepted',
@@ -400,7 +489,7 @@ class AppController extends ChangeNotifier {
 
   /// Starts the run that keeps going with the app closed, and the periodic check for new photos.
   Future<void> backUpNow() async {
-    if (server == null) return;
+    if (server == null || !backupOn) return;
     if (paused) await _setPausedFlag(false);
     await media.requestNotifications();
     await retryFailed();
@@ -428,7 +517,7 @@ class AppController extends ChangeNotifier {
     await settings.setFlag(SettingKeys.wifiOnly, value);
     _notify();
     if (server == null) return;
-    await schedulePeriodicSync(wifiOnly: value);
+    await schedule();
     if (backlog != BacklogState.idle) {
       // The network the run may use is fixed when it is started.
       await media.stopBacklog();
