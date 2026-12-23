@@ -23,7 +23,7 @@ Android app that keeps chosen albums from your own [Immich](https://immich.app) 
 - **Back up this phone** (in Settings, off on a new install) still sends new photos and videos to your server, everything or from a chosen date. It never uploads the kept folders.
 - HTTPS by default. Plain HTTP only for home network and VPN addresses, after you allow it. A self signed certificate is accepted only after you have seen its fingerprint.
 
-It does not browse your whole library, search, share, edit or sync changes made on the phone back to the server. The Immich app does those. A signed APK is on the [releases page](https://github.com/Exalt24/stillferry/releases).
+It does not browse your whole library, search, share, edit or sync changes made on the phone back to the server. The Immich app does those.
 
 ## Beside the official Immich app
 
