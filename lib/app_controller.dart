@@ -11,12 +11,14 @@ import 'config.dart';
 import 'core/backup_status.dart';
 import 'core/day_grouping.dart';
 import 'core/models.dart';
+import 'core/since.dart';
 import 'core/upload_engine.dart';
 import 'data/app_db.dart';
 import 'data/immich_http.dart';
 import 'data/server_url.dart';
 import 'data/settings.dart';
 import 'data/sync_service.dart';
+import 'ui/scrubber.dart' show monthDayLabel;
 
 /// What the home screen shows.
 enum Gate { loading, askPermission, denied, ready }
@@ -28,7 +30,11 @@ class LibraryCounts {
     this.remoteOnly = 0,
     this.failed = 0,
     this.hashed = 0,
+    this.leftOut = 0,
   });
+
+  /// Older than the start date and not on the server; [device] does not count them.
+  final int leftOut;
 
   final int device;
   final int both;
@@ -113,12 +119,20 @@ class AppController extends ChangeNotifier {
       checking: checking,
       unreachable: unreachable,
       verified: verified,
+      since: sinceLabel,
+      leftOut: counts.leftOut,
     ),
   );
+
+  /// Only files taken on or after this day are backed up; null backs up everything.
+  DateTime? since;
+
+  String? get sinceLabel => since == null ? null : monthDayLabel(since!);
 
   Future<void> start() async {
     wifiOnly = await settings.flag(SettingKeys.wifiOnly, fallback: true);
     paused = await settings.flag(SettingKeys.paused);
+    since = await settings.since();
     server = await settings.server();
     savedUrl = await settings.serverUrl();
     _rebuildApi();
@@ -236,7 +250,7 @@ class AppController extends ChangeNotifier {
     final local = await db.localAssets();
     authFailed = await settings.flag(SettingKeys.authFailed);
     final sig =
-        '${local.length}|${remote.length}|$queue|${local.where((a) => a.checksum != null).length}|$authFailed|$state';
+        '$since|${local.length}|${remote.length}|$queue|${local.where((a) => a.checksum != null).length}|$authFailed|$state';
     if (!force && sig == _signature) return;
     // A run that just ended may have crossed a refresh of ours, so ask the server again.
     final ended = backlog == BacklogState.running && state == BacklogState.idle;
@@ -248,11 +262,24 @@ class AppController extends ChangeNotifier {
     _signature = sig;
     final merged = mergeTimeline(local, remote);
     groups = groupByDay(merged);
+    final cutoff = cutoffMsOf(since);
+    var failed = queue[UploadStatus.failed] ?? 0;
+    if (cutoff > 0 && failed > 0) {
+      failed = (await SqliteUploadStore(db).items())
+          .where((i) => i.status == UploadStatus.failed && i.takenMs >= cutoff)
+          .length;
+    }
+    // The numbers speak of the chosen range only; what is older and missing is counted apart.
     counts = LibraryCounts(
-      device: local.length,
-      both: merged.where((i) => i.state == SyncState.both).length,
+      device: local.where((a) => a.takenMs >= cutoff).length,
+      both: merged
+          .where((i) => i.state == SyncState.both && i.takenMs >= cutoff)
+          .length,
+      leftOut: countLeftOut(local, {
+        for (final r in remote) r.checksum,
+      }, cutoff),
       remoteOnly: merged.where((i) => i.state == SyncState.remoteOnly).length,
-      failed: queue[UploadStatus.failed] ?? 0,
+      failed: failed,
       hashed: local.where((a) => a.checksum != null).length,
     );
     _notify();
@@ -278,6 +305,9 @@ class AppController extends ChangeNotifier {
                 trashed: trashed.contains(item.checksum),
                 queueStatus: rows[(item.localId, item.checksum)]?.status.name,
                 lastError: rows[(item.localId, item.checksum)]?.lastError,
+                leftOutBefore: item.takenMs < cutoffMsOf(since)
+                    ? sinceLabel
+                    : null,
               ),
             ),
     ];
@@ -403,6 +433,19 @@ class AppController extends ChangeNotifier {
       // The network the run may use is fixed when it is started.
       await media.stopBacklog();
       await media.startBacklog(wifiOnly: value);
+    }
+  }
+
+  /// Back up everything (null) or only what was taken on or after [day].
+  Future<void> setSince(DateTime? day) async {
+    await settings.setSince(day);
+    since = await settings.since();
+    await _reload(force: true);
+    if (server != null && backlog != BacklogState.idle) {
+      // The queue is made when a run starts, so it is started again to take in the new range.
+      await media.stopBacklog();
+      await media.startBacklog(wifiOnly: wifiOnly);
+      await _reload(force: true);
     }
   }
 

@@ -4,6 +4,7 @@ import 'package:stillferry_media/stillferry_media.dart';
 
 import '../config.dart';
 import '../core/models.dart';
+import '../core/since.dart';
 import '../core/upload_engine.dart';
 import '../data/app_db.dart';
 import '../data/immich_http.dart';
@@ -44,6 +45,7 @@ UploadEngine engineFor(
   api: api,
   nowMs: clock,
   gate: PauseGate(settings),
+  cutoffMs: settings.cutoffMs,
   onProgress: onProgress,
   onSettled: (item) async {
     await db.putRemote(
@@ -75,6 +77,13 @@ Future<void> prepareQueue(
     ...await sync.db.trashed(),
   });
 }
+
+/// How many device files the chosen start date leaves out.
+Future<int> leftOutOf(AppDb db, AppSettings settings) async => countLeftOut(
+  await db.localAssets(),
+  {for (final r in await db.remoteAssets()) r.checksum},
+  await settings.cutoffMs(),
+);
 
 /// Holds the run lock while [body] runs, and keeps it fresh. Returns null when another run holds it.
 Future<T?> withRunLock<T>(

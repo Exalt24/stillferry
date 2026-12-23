@@ -1,6 +1,7 @@
 /// What the home screen says about the backup, worked out from plain facts so it can be tested.
 library;
 
+import 'since.dart';
 import 'upload_engine.dart';
 
 enum StatusAction { none, connect, settings, backUp, stop, resume, retry }
@@ -41,7 +42,15 @@ class BackupFacts {
     this.checking,
     this.unreachable = false,
     this.verified = false,
+    this.since,
+    this.leftOut = 0,
   });
+
+  /// The chosen start date in words, null when everything is backed up.
+  final String? since;
+
+  /// Older files the server does not have; [files] and [onServer] do not count them.
+  final int leftOut;
 
   final int files;
   final int onServer;
@@ -69,10 +78,14 @@ String _files(int n) => n == 1 ? '1 file' : '$n files';
 
 BackupStatus statusFor(BackupFacts f) {
   final left = f.files - f.onServer;
+  // With a start date, no sentence speaks of the files without saying which ones.
+  final from = f.since == null ? '' : ' since ${f.since}';
+  final note = leftOutNote(f.leftOut);
+  final showList = left > 0 || f.leftOut > 0;
   if (!f.connected) {
     return BackupStatus(
       'Not connected',
-      'Connect your Immich server to back up ${_files(f.files)}.',
+      'Connect your Immich server to back up ${_files(f.files)}$from.$note',
       action: StatusAction.connect,
     );
   }
@@ -86,26 +99,26 @@ BackupStatus statusFor(BackupFacts f) {
   if (f.paused) {
     return BackupStatus(
       'Uploads are paused',
-      '${f.onServer} of ${f.files} on your server.',
+      '${f.onServer} of ${f.files}$from on your server.$note',
       action: StatusAction.resume,
-      showList: left > 0,
+      showList: showList,
     );
   }
   if (f.running) {
     return BackupStatus(
       'Backing up',
-      '${f.onServer} of ${f.files} on your server. You can close the app.',
+      '${f.onServer} of ${f.files}$from on your server. You can close the app.$note',
       action: StatusAction.stop,
       busy: true,
-      showList: left > 0,
+      showList: showList,
     );
   }
   if (f.waiting) {
     return BackupStatus(
       f.wifiOnly ? 'Waiting for Wi-Fi' : 'Waiting for a network',
-      '${f.onServer} of ${f.files} on your server.',
+      '${f.onServer} of ${f.files}$from on your server.$note',
       action: StatusAction.stop,
-      showList: left > 0,
+      showList: showList,
     );
   }
   if (f.checking != null) {
@@ -114,38 +127,46 @@ BackupStatus statusFor(BackupFacts f) {
   if (f.unreachable) {
     return BackupStatus(
       'Server not reachable',
-      'Last known: ${f.onServer} of ${f.files} on your server.',
+      'Last known: ${f.onServer} of ${f.files}$from on your server.$note',
       action: StatusAction.retry,
-      showList: left > 0,
+      showList: showList,
     );
   }
   if (left > 0) {
     return BackupStatus(
-      '${_files(left)} not on your server',
+      '${_files(left)}$from not on your server',
       f.failed > 0
-          ? '${_files(f.failed)} could not be sent.'
-          : '${f.onServer} of ${f.files} backed up.',
+          ? '${_files(f.failed)} could not be sent.$note'
+          : '${f.onServer} of ${f.files} backed up.$note',
       action: StatusAction.backUp,
       showList: true,
     );
   }
   if (f.files == 0) {
-    return const BackupStatus(
-      'Nothing to back up',
-      'There are no photos or videos on this phone.',
+    return BackupStatus(
+      'Nothing to back up$from',
+      f.since == null
+          ? 'There are no photos or videos on this phone.'
+          : f.leftOut == 0
+          ? 'No photos or videos on this phone are that new.'
+          : note.trimLeft(),
+      showList: showList,
     );
   }
   if (!f.verified) {
     return BackupStatus(
-      '${_files(f.files)} backed up',
-      'Not checked against the server yet.',
+      '${_files(f.files)}$from backed up',
+      'Not checked against the server yet.$note',
       action: StatusAction.retry,
+      showList: showList,
     );
   }
   return BackupStatus(
-    'All ${_files(f.files)} on your server',
-    'Checked with your server.',
-    safe: true,
+    'All ${_files(f.files)}$from on your server',
+    'Checked with your server.$note',
+    // The "all safe" mark is for the whole phone: not while something is left out.
+    safe: f.leftOut == 0,
+    showList: showList,
   );
 }
 
@@ -155,7 +176,9 @@ String reasonFor({
   required bool trashed,
   String? queueStatus,
   String? lastError,
+  String? leftOutBefore,
 }) {
+  if (leftOutBefore != null) return 'Left out: taken before $leftOutBefore';
   if (!hashed) return 'Not checked yet';
   if (trashed) return 'In the trash on your server';
   switch (queueStatus) {

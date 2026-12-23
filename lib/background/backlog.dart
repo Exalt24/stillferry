@@ -84,6 +84,7 @@ Future<BacklogResult> _run(AppDb db, MediaStoreClient media) async {
           report('Checking files $done of $total', done, total),
     ),
     ping: api.serverVersion,
+    leftOut: () => leftOutOf(db, settings),
     engine: engine,
     nowMs: clock,
     report: report,

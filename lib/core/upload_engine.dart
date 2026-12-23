@@ -258,7 +258,14 @@ class UploadEngine {
     this.batchSize = 50,
     this.onSettled,
     this.onProgress,
+    this.cutoffMs,
   });
+
+  /// Files taken before this are neither queued nor sent. Read again before every batch and every
+  /// file, so a date changed during a run counts at once. Null takes everything.
+  final Future<int> Function()? cutoffMs;
+
+  Future<int> cutoff() async => await cutoffMs?.call() ?? 0;
 
   final UploadStore store;
   final ImmichApi api;
@@ -281,14 +288,19 @@ class UploadEngine {
     Set<String> remoteChecksums,
   ) async {
     final existing = await store.items();
+    final from = await cutoff();
     final queuedById = <int, String>{
       for (final i in existing) i.localId: i.checksum,
     };
-    final knownChecksums = <String>{for (final i in existing) i.checksum};
+    // A waiting row that is now too old must not stand in for a newer file with the same content.
+    final knownChecksums = <String>{
+      for (final i in existing)
+        if (i.takenMs >= from || i.status == UploadStatus.done) i.checksum,
+    };
     var added = 0;
     for (final l in local) {
       final c = l.checksum;
-      if (c == null) continue;
+      if (c == null || l.takenMs < from) continue;
       if (remoteChecksums.contains(c)) continue;
       if (queuedById[l.id] == c || knownChecksums.contains(c)) continue;
       await store.put(
@@ -353,14 +365,19 @@ class UploadEngine {
         report.block = RunBlock.gate;
         break;
       }
+      final from = await cutoff();
       final all = await store.items();
-      final due = all.where((i) => _due(i, now)).toList()
+      final due = all.where((i) => i.takenMs >= from && _due(i, now)).toList()
         ..sort((a, b) => b.takenMs.compareTo(a.takenMs));
       if (due.isEmpty) break;
       final stop = await _runBatch(due.take(batchSize).toList(), report);
       if (stop) break;
     }
-    final left = await store.items();
+    final from = await cutoff();
+    final left = [
+      for (final i in await store.items())
+        if (i.takenMs >= from) i,
+    ];
     report.moreWork =
         report.block != RunBlock.none ||
         left.any(
@@ -425,6 +442,7 @@ class UploadEngine {
         report.block = RunBlock.gate;
         return true;
       }
+      if (i.takenMs < await cutoff()) continue;
       var leased = i.copyWith(status: UploadStatus.inFlight, leasedMs: nowMs());
       await store.put(leased);
       try {

@@ -26,6 +26,7 @@ const String helpHtml = '''
 <ol id="intro">
 <li>Connect your Immich server with its address and a key.</li>
 <li>The first backup starts at once and keeps going with the app closed.</li>
+<li>To skip old files, choose "Only from a date" in Settings. The card then says how many older files are left out.</li>
 <li>It looks for new photos and videos about every 15 minutes. Android can make it wait longer to save battery.</li>
 </ol>
 <h2>Is everything safe?</h2>

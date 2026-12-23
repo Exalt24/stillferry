@@ -96,6 +96,54 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _chooseRange() async {
+    final c = widget.controller;
+    final onlyFrom = await showDialog<bool>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('What to back up'),
+        children: <Widget>[
+          ListTile(
+            key: const ValueKey<String>('range-all'),
+            leading: Icon(
+              c.since == null
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+            ),
+            title: const Text('Everything'),
+            selected: c.since == null,
+            onTap: () => Navigator.of(context).pop(false),
+          ),
+          ListTile(
+            key: const ValueKey<String>('range-since'),
+            leading: Icon(
+              c.since != null
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+            ),
+            title: const Text('Only from a date'),
+            selected: c.since != null,
+            onTap: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (onlyFrom == null || !mounted) return;
+    if (!onlyFrom) {
+      await c.setSince(null);
+      return;
+    }
+    final today = DateTime.now();
+    final day = await showDatePicker(
+      context: context,
+      helpText: 'Back up what was taken from',
+      initialDate: c.since ?? DateTime(today.year, today.month, today.day),
+      firstDate: DateTime(1970),
+      lastDate: today,
+    );
+    if (day != null) await c.setSince(day);
+  }
+
   Future<void> _openPrivacy() async {
     final opened = await widget.controller.media.openUrl(privacyPolicyUrl);
     if (!opened && mounted) {
@@ -171,7 +219,21 @@ class _SettingsPageState extends State<SettingsPage> {
                   onChanged: (v) =>
                       setState(() => _allowUnencrypted = v ?? false),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
+              // Above Connect, because connecting starts the first backup.
+              ListTile(
+                key: const ValueKey<String>('range-tile'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.event_outlined),
+                title: const Text('What to back up'),
+                subtitle: Text(
+                  c.sinceLabel == null
+                      ? 'Everything'
+                      : 'Taken on or after ${c.sinceLabel}. Older files are left out.',
+                ),
+                onTap: _chooseRange,
+              ),
+              const SizedBox(height: 8),
               // Beside the button, since it can be about the address, the key or the box above.
               if (_error != null)
                 Padding(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../core/since.dart';
 import '../core/upload_engine.dart';
 
 /// How a backlog run ended, in the words shown in its last notification.
@@ -23,7 +24,11 @@ class BacklogRun {
     required this.report,
     this.wait = Future<void>.delayed,
     this.maxUnreachable = 60,
+    this.leftOut,
   });
+
+  /// How many files the start date leaves out, for the last notification.
+  final Future<int> Function()? leftOut;
 
   /// Scan, hash, compare with the server and queue.
   final Future<void> Function() prepare;
@@ -64,9 +69,11 @@ class BacklogRun {
         if (!prepared) {
           await prepare();
           prepared = true;
+          final from = await engine.cutoff();
           _total = (await engine.store.items())
               .where(
                 (i) =>
+                    i.takenMs >= from &&
                     i.status != UploadStatus.done &&
                     i.status != UploadStatus.failed,
               )
@@ -102,21 +109,24 @@ class BacklogRun {
       report('Waiting to try again, $_done of $_total', _done, _total);
       await wait(Duration(milliseconds: pause));
     }
+    final from = await engine.cutoff();
     final failed = (await engine.store.items())
-        .where((i) => i.status == UploadStatus.failed)
+        .where((i) => i.takenMs >= from && i.status == UploadStatus.failed)
         .length;
+    final note = leftOutNote(await leftOut?.call() ?? 0);
     if (failed > 0) {
       return BacklogResult(
         'Backup finished with problems',
-        '$failed ${failed == 1 ? 'file is' : 'files are'} not on your server. Open Stillferry to see why.',
+        '$failed ${failed == 1 ? 'file is' : 'files are'} not on your server. Open Stillferry to see why.$note',
       );
     }
     return BacklogResult(
       'Backup finished',
-      _total == 0
-          // Not "all is there": a file deleted on the server is left out of the queue on purpose.
-          ? 'Nothing new to send.'
-          : '$_done ${_done == 1 ? 'file is' : 'files are'} now on your server.',
+      (_total == 0
+              // Not "all is there": a file deleted on the server is left out of the queue on purpose.
+              ? 'Nothing new to send.'
+              : '$_done ${_done == 1 ? 'file is' : 'files are'} now on your server.') +
+          note,
     );
   }
 

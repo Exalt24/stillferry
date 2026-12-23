@@ -42,4 +42,7 @@ class SettingKeys {
   static const String authFailed = 'auth_failed';
   static const String certificate = 'cert_sha256';
   static const String hashedWithLocation = 'hashed_with_location';
+
+  /// `yyyy-mm-dd`: back up only what was taken on or after this day. Absent means everything.
+  static const String since = 'since_day';
 }

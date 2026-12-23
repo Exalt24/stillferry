@@ -1,4 +1,5 @@
 import '../config.dart';
+import '../core/since.dart';
 import 'app_db.dart';
 
 /// The few values the user sets: server address, API key, Wi-Fi only, pause.
@@ -43,6 +44,16 @@ class AppSettings {
     await _db.deleteSetting(SettingKeys.apiKey);
     await _db.deleteSetting(SettingKeys.authFailed);
   }
+
+  /// The day to back up from, or null for everything. Signing out keeps it: it is about the phone.
+  Future<DateTime?> since() async =>
+      parseSinceDay(await _db.setting(SettingKeys.since));
+
+  Future<void> setSince(DateTime? day) => day == null
+      ? _db.deleteSetting(SettingKeys.since)
+      : _db.putSetting(SettingKeys.since, formatSinceDay(day));
+
+  Future<int> cutoffMs() async => cutoffMsOf(await since());
 
   Future<bool> flag(String key, {bool fallback = false}) async {
     final v = await _db.setting(key);
