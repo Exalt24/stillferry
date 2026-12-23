@@ -51,6 +51,9 @@ class SettingKeys {
   static const String attachOff = 'attach_off';
   static const String lastRun = 'last_run';
   static const String authFailed = 'auth_failed';
+
+  /// The server's id for the account the key belongs to, when the key may read it.
+  static const String userId = 'user_id';
   static const String certificate = 'cert_sha256';
   static const String hashedWithLocation = 'hashed_with_location';
 

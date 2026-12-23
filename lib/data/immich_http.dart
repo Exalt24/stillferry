@@ -623,6 +623,17 @@ class ImmichHttpApi implements ImmichApi {
     return <String>{for (final p in list) '$p'};
   }
 
+  /// The id of the account the key belongs to. Null for a key without `user.read`.
+  Future<String?> userId() async {
+    try {
+      final json = await _getJson('/users/me');
+      final id = json is Map<String, Object?> ? json['id'] : null;
+      return id is String ? id : null;
+    } on ApiException {
+      return null;
+    }
+  }
+
   /// The person's own albums and the ones shared with them, by name.
   Future<List<Album>> albums() async {
     Future<List<Map<String, Object?>>> read(String query) async {

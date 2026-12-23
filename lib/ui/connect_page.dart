@@ -38,7 +38,7 @@ class _ConnectPageState extends State<ConnectPage> {
     super.dispose();
   }
 
-  Future<void> _connect([String? certificate]) async {
+  Future<void> _connect([String? certificate, bool startOver = false]) async {
     setState(() {
       _busy = true;
       _error = null;
@@ -48,6 +48,7 @@ class _ConnectPageState extends State<ConnectPage> {
       _key.text,
       allowUnencrypted: _allowUnencrypted,
       certificate: certificate,
+      startOver: startOver,
     );
     if (!mounted) return;
     setState(() {
@@ -64,7 +65,14 @@ class _ConnectPageState extends State<ConnectPage> {
         context: context,
         builder: (context) => CertificateDialog(fingerprint: print),
       );
-      if (trust == true && mounted) await _connect(print);
+      if (trust == true && mounted) await _connect(print, startOver);
+    }
+    if (outcome.otherLibrary && mounted) {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (context) => const OtherLibraryDialog(),
+      );
+      if (go == true && mounted) await _connect(certificate, true);
     }
   }
 
@@ -147,7 +155,7 @@ class _ConnectPageState extends State<ConnectPage> {
             const SizedBox(height: 8),
             Text(
               // COPY-OK: the menu and permission names are Immich's, to be matched letter for letter
-              'Make one in Immich under Account Settings, API Keys, with: album.read, asset.read, asset.view, asset.download, server.about. Add person.read to keep a person.',
+              'Make one in Immich under Account Settings, API Keys, with: album.read, asset.read, asset.view, asset.download, server.about. Add person.read to keep a person, and user.read so a changed address keeps your kept list.',
               style: small,
             ),
             const SizedBox(height: 8),
@@ -190,6 +198,32 @@ class _ConnectPageState extends State<ConnectPage> {
       ),
     );
   }
+}
+
+/// Asked before the list of kept albums is dropped for a different server or account.
+class OtherLibraryDialog extends StatelessWidget {
+  const OtherLibraryDialog({super.key});
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Forget the kept list?'),
+    scrollable: true,
+    content: const Text(
+      'This looks like a different server or account. Stillferry will forget which albums are kept '
+      'and stop updating them. The files stay on this phone.',
+    ),
+    actions: <Widget>[
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(false),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        key: const ValueKey<String>('forget-kept'),
+        onPressed: () => Navigator.of(context).pop(true),
+        child: const Text('Connect and forget'),
+      ),
+    ],
+  );
 }
 
 /// A self signed certificate is accepted only after the person has seen its fingerprint.

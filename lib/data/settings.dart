@@ -19,15 +19,24 @@ class AppSettings {
     );
   }
 
-  /// Saves the server. Another address or key means another library, so what was known is dropped.
-  Future<void> saveServer(ServerConfig c) async {
+  /// Saves the server. Another address or key means what was known about the server is read again.
+  /// The kept albums stay unless [keepKept] says they belong to another library.
+  Future<void> saveServer(
+    ServerConfig c, {
+    bool keepKept = true,
+    String? userId,
+  }) async {
     final url = await _db.setting(SettingKeys.serverUrl);
     final key = await _db.setting(SettingKeys.apiKey);
     if (url != null && (url != c.url || key != c.apiKey)) {
       await _db.forgetServer();
     }
-    // A new key for the same server still sees the same albums.
-    if (url != null && url != c.url) await _db.forgetKept();
+    if (!keepKept) await _db.forgetKept();
+    if (userId != null) {
+      await _db.putSetting(SettingKeys.userId, userId);
+    } else if (url != c.url || key != c.apiKey) {
+      await _db.deleteSetting(SettingKeys.userId);
+    }
     final cert = c.certificateSha256;
     if (cert == null) {
       await _db.deleteSetting(SettingKeys.certificate);
@@ -41,11 +50,24 @@ class AppSettings {
 
   Future<String?> serverUrl() => _db.setting(SettingKeys.serverUrl);
 
+  Future<String?> apiKey() => _db.setting(SettingKeys.apiKey);
+
+  Future<String?> userId() => _db.setting(SettingKeys.userId);
+
   Future<void> signOut() async {
     await _db.forgetServer();
     await _db.forgetKept();
-    await _db.deleteSetting(SettingKeys.apiKey);
-    await _db.deleteSetting(SettingKeys.authFailed);
+    for (final key in const <String>[
+      SettingKeys.serverUrl,
+      SettingKeys.apiKey,
+      SettingKeys.certificate,
+      SettingKeys.userId,
+      SettingKeys.authFailed,
+      // The last run's words can hold an error that names the server.
+      SettingKeys.lastRun,
+    ]) {
+      await _db.deleteSetting(key);
+    }
   }
 
   /// The day to back up from, or null for everything. Signing out keeps it: it is about the phone.

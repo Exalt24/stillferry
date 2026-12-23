@@ -31,13 +31,27 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
+class _SettingsPageState extends State<SettingsPage>
+    with WidgetsBindingObserver {
   bool _seesPhotos = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _lookAtPermission();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Access can be given or taken in the phone settings while the app is away.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _lookAtPermission();
   }
 
   Future<void> _lookAtPermission() async {
@@ -159,14 +173,17 @@ class _SettingsPageState extends State<SettingsPage> {
               subtitle: Text(c.server?.url ?? ''),
               onTap: () => _open(ConnectPage(controller: c)),
             ),
-            _heading('Downloads'),
+            _heading('Network'),
             SwitchListTile(
               key: const ValueKey<String>('wifi-switch'),
               title: const Text('Wi-Fi only'),
-              subtitle: const Text('Do not use mobile data'),
+              subtitle: const Text(
+                'Downloads and backup do not use mobile data',
+              ),
               value: c.wifiOnly,
               onChanged: c.setWifiOnly,
             ),
+            _heading('Downloads'),
             SwitchListTile(
               key: const ValueKey<String>('charging-switch'),
               title: const Text('Only while charging'),

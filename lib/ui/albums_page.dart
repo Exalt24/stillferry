@@ -28,83 +28,106 @@ TimelineItem devicePicture(int mediaId) => TimelineItem(
 );
 
 /// The person's albums, the ones shared with them, and the keep rules.
-class AlbumsPage extends StatelessWidget {
+class AlbumsPage extends StatefulWidget {
   const AlbumsPage({super.key, required this.keep, required this.cache});
 
   final KeepController keep;
   final ThumbnailCache cache;
 
   @override
+  State<AlbumsPage> createState() => _AlbumsPageState();
+}
+
+class _AlbumsPageState extends State<AlbumsPage> {
+  final TextEditingController _search = TextEditingController();
+
+  KeepController get keep => widget.keep;
+  ThumbnailCache get cache => widget.cache;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Albums'),
-          actions: <Widget>[
-            IconButton(
-              key: const ValueKey<String>('albums-refresh'),
-              tooltip: 'Refresh',
-              icon: const Icon(Icons.refresh),
-              onPressed: keep.loadAlbums,
-            ),
-          ],
-          bottom: const TabBar(
-            tabs: <Widget>[
-              Tab(text: 'Yours'),
-              Tab(text: 'Shared'),
-              Tab(text: 'Rules'),
-            ],
+      child: ListenableBuilder(
+        listenable: keep,
+        builder: (context, _) => _scaffold(context),
+      ),
+    );
+  }
+
+  Widget _scaffold(BuildContext context) {
+    final all = keep.albums;
+    final error = keep.albumsError;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Albums'),
+        actions: <Widget>[
+          IconButton(
+            key: const ValueKey<String>('albums-refresh'),
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: keep.loadAlbums,
           ),
-        ),
-        body: ListenableBuilder(
-          listenable: keep,
-          builder: (context, _) {
-            final all = keep.albums;
-            final error = keep.albumsError;
-            return Column(
-              children: <Widget>[
-                if (keep.loadingAlbums) const LinearProgressIndicator(),
-                if (error != null)
-                  MaterialBanner(
-                    content: Semantics(liveRegion: true, child: Text(error)),
-                    actions: <Widget>[
-                      TextButton(
-                        onPressed: keep.loadAlbums,
-                        child: const Text('Try again'),
-                      ),
-                    ],
-                  ),
-                Expanded(
-                  // With no answer from the server yet, what is on the phone is still there to see.
-                  child: all == null
-                      ? _OnThisPhone(page: this)
-                      : TabBarView(
-                          children: <Widget>[
-                            _AlbumList(
-                              page: this,
-                              albums: [
-                                for (final a in all)
-                                  if (a.owned) a,
-                              ],
-                              empty: 'No albums yet. Make one in Immich and it shows up here.',
-                            ),
-                            _AlbumList(
-                              page: this,
-                              albums: [
-                                for (final a in all)
-                                  if (!a.owned) a,
-                              ],
-                              empty: 'Nobody has shared an album with you.',
-                            ),
-                            RulesList(keep: keep, cache: cache),
-                          ],
-                        ),
+        ],
+        // With no answer from the server there are no lists to switch between.
+        bottom: all == null
+            ? null
+            : const TabBar(
+                tabs: <Widget>[
+                  Tab(text: 'Yours'),
+                  Tab(text: 'Shared'),
+                  Tab(text: 'Rules'),
+                ],
+              ),
+      ),
+      body: Column(
+        children: <Widget>[
+          if (keep.loadingAlbums) const LinearProgressIndicator(),
+          if (error != null)
+            MaterialBanner(
+              content: Semantics(liveRegion: true, child: Text(error)),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: keep.loadAlbums,
+                  child: const Text('Try again'),
                 ),
               ],
-            );
-          },
-        ),
+            ),
+          Expanded(
+            // With no answer from the server yet, what is on the phone is still there to see.
+            child: all == null
+                ? _OnThisPhone(page: widget)
+                : TabBarView(
+                    children: <Widget>[
+                      _AlbumList(
+                        page: widget,
+                        search: _search,
+                        albums: [
+                          for (final a in all)
+                            if (a.owned) a,
+                        ],
+                        empty: 'No albums yet. Make one in Immich and it shows up here.',
+                      ),
+                      _AlbumList(
+                        page: widget,
+                        search: _search,
+                        albums: [
+                          for (final a in all)
+                            if (!a.owned) a,
+                        ],
+                        empty: 'Nobody has shared an album with you.',
+                      ),
+                      RulesList(keep: keep, cache: cache),
+                    ],
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -149,16 +172,64 @@ class _OnThisPhone extends StatelessWidget {
 class _AlbumList extends StatelessWidget {
   const _AlbumList({
     required this.page,
+    required this.search,
     required this.albums,
     required this.empty,
   });
 
   final AlbumsPage page;
+  final TextEditingController search;
   final List<Album> albums;
   final String empty;
 
   @override
   Widget build(BuildContext context) {
+    if (albums.isEmpty) return _list(context, albums, empty);
+    return Column(
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: search,
+            builder: (context, value, _) => TextField(
+              key: const ValueKey<String>('album-search'),
+              controller: search,
+              autocorrect: false,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Search by name',
+                prefixIcon: const Icon(Icons.search),
+                isDense: true,
+                border: const OutlineInputBorder(),
+                suffixIcon: value.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        icon: const Icon(Icons.close),
+                        onPressed: search.clear,
+                      ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: search,
+            builder: (context, value, _) {
+              final wanted = value.text.trim().toLowerCase();
+              final found = [
+                for (final a in albums)
+                  if (a.name.toLowerCase().contains(wanted)) a,
+              ];
+              return _list(context, found, 'No album name matches.');
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _list(BuildContext context, List<Album> albums, String empty) {
     return RefreshIndicator(
       onRefresh: page.keep.loadAlbums,
       child: albums.isEmpty

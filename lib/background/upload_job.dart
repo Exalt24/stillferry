@@ -148,7 +148,10 @@ Future<bool> runUploadJob({
     // No report with albums kept means another run holds them: look again later.
     final keptDone = kept == null
         ? (await SqliteKeepStore(db).albums()).isEmpty
-        : !kept.moreWork || kept.block != KeepBlock.none;
+        // A server that is away is worth another look soon; the other holds are not.
+        : kept.block == KeepBlock.none
+        ? !kept.moreWork
+        : kept.block != KeepBlock.server;
     if (!await settings.flag(SettingKeys.backupOn)) return keptDone;
     final finished = await withRunLock(store, 'worker', () async {
       final engine = engineFor(db, api, settings, now, media: store);

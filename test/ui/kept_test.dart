@@ -31,6 +31,8 @@ class FakeKeep extends ChangeNotifier implements KeepController {
   bool offWifi = false;
   @override
   int? cap;
+  @override
+  int noRoom = 0;
 
   final List<String> calls = <String>[];
 

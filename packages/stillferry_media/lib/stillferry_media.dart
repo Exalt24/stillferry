@@ -224,6 +224,26 @@ class MediaStoreClient {
         'size': maxPx,
       }))!;
 
+  /// Offers one of the media library's files to another app. False when none could take it.
+  Future<bool> share(int id, String mime) async =>
+      (await _channel.invokeMethod<bool>('share', <String, Object?>{
+        'id': id,
+        'mime': mime,
+      })) ??
+      false;
+
+  /// Opens one of the media library's files in another app. False when none can.
+  Future<bool> openWith(int id, String mime) async =>
+      (await _channel.invokeMethod<bool>('openWith', <String, Object?>{
+        'id': id,
+        'mime': mime,
+      })) ??
+      false;
+
+  /// Drops the file picker's remembered album names and the files it fetched.
+  Future<void> forgetAttached() =>
+      _channel.invokeMethod<void>('forgetAttached');
+
   /// Tells the system file picker that what Stillferry offers it has changed.
   Future<void> rootsChanged() => _channel.invokeMethod<void>('rootsChanged');
 

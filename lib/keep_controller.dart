@@ -26,6 +26,7 @@ class KeptView {
     this.frees = 0,
     this.capped = 0,
     this.inOtherFolder = 0,
+    this.onlyCopy = 0,
   });
 
   final KeptAlbum album;
@@ -48,14 +49,19 @@ class KeptView {
 
   /// Saved once, in the folder of another kept album that asked for them too.
   final int inOtherFolder;
+
+  /// Of the files stopping would remove, those the server is not known to still have.
+  final int onlyCopy;
 }
 
-/// One thing in an album as the screens show it: with [mediaId] it is on the phone.
+/// One thing in an album as the screens show it: with [mediaId] it is on the phone, and [state] says
+/// why not when it is kept and is not.
 class KeptItem {
-  const KeptItem(this.asset, [this.mediaId]);
+  const KeptItem(this.asset, [this.mediaId, this.state]);
 
   final AlbumAsset asset;
   final int? mediaId;
+  final KeptState? state;
 }
 
 /// What a kept album holds, matched to the files on the phone. [local] gives the media library ids of
@@ -72,7 +78,7 @@ List<KeptItem> keptItems(
         KeptState.done || KeptState.changed => rows[a.checksum]!.mediaId,
         KeptState.elsewhere => local[a.checksum],
         _ => null,
-      }),
+      }, rows[a.checksum]?.state),
   ];
 }
 
@@ -95,7 +101,13 @@ List<KeptView> keptViews(
     for (final album in albums)
       () {
         var onPhone = 0, waiting = 0, failed = 0, lost = 0;
-        var bytes = 0, frees = 0, capped = 0, other = 0;
+        var bytes = 0, frees = 0, capped = 0, other = 0, only = 0;
+        // Items the server stopped listing, or the whole album when it is gone for this account.
+        final unsure = {
+          for (final a in members[album.id] ?? const <AlbumAsset>[])
+            if (album.problem == AlbumProblem.gone || album.held.contains(a.id))
+              a.checksum,
+        };
         final wanted = {
           for (final a in members[album.id] ?? const <AlbumAsset>[]) a.checksum,
         };
@@ -105,7 +117,10 @@ List<KeptView> keptViews(
             case KeptState.done:
               onPhone++;
               bytes += f!.size;
-              if (users[c] == 1) frees += f.size;
+              if (users[c] == 1) {
+                frees += f.size;
+                if (unsure.contains(c)) only++;
+              }
               if (f.folder != album.folder) other++;
             case KeptState.capped:
               capped++;
@@ -133,6 +148,7 @@ List<KeptView> keptViews(
           frees: frees,
           capped: capped,
           inOtherFolder: other,
+          onlyCopy: only,
         );
       }(),
   ];
@@ -146,6 +162,7 @@ class AlbumDetail {
     required this.add,
     required this.need,
     required this.free,
+    this.waiting = 0,
   });
 
   final List<AlbumAsset> assets;
@@ -153,6 +170,9 @@ class AlbumDetail {
   final int add;
   final int need;
   final int free;
+
+  /// Bytes other kept albums are still waiting for, counted in [need].
+  final int waiting;
 
   bool get fits => need <= free;
 }
@@ -186,6 +206,9 @@ class KeepController extends ChangeNotifier {
 
   /// The storage limit in bytes, or null for none.
   int? cap;
+
+  /// Waiting files too large for the free space on the phone.
+  int noRoom = 0;
 
   /// The server's albums are offered in the system file picker.
   bool attach = true;
@@ -277,11 +300,21 @@ class KeepController extends ChangeNotifier {
           await media.isMetered();
       final capNow = await app.settings.storageCap();
       final attachNow = !await app.settings.flag(SettingKeys.attachOff);
+      final due = files.where(
+        (f) => f.state == KeptState.waiting || f.state == KeptState.retry,
+      );
+      var tooLarge = 0;
+      if (due.isNotEmpty) {
+        final free = await media.freeBytes();
+        tooLarge = due
+            .where((f) => f.size * 2 + KeepEngine.defaultSpare > free)
+            .length;
+      }
       final signature = [
         for (final v in views)
           '${v.album.id} ${v.album.name} ${v.total} ${v.onPhone} ${v.waiting} ${v.failed} '
               '${v.lost} ${v.bytes} ${v.frees} ${v.capped} ${v.inOtherFolder} '
-              '${v.album.held.length} ${v.album.problem.name}',
+              '${v.album.held.length} ${v.album.problem.name} ${v.onlyCopy}',
         total,
         state,
         pausedNow,
@@ -292,6 +325,9 @@ class KeepController extends ChangeNotifier {
         metered,
         capNow,
         attachNow,
+        tooLarge,
+        // A file can change state without changing any count the albums show.
+        for (final f in files) f.state.index,
       ].join('|');
       if (signature == _signature) return;
       _signature = signature;
@@ -306,6 +342,7 @@ class KeepController extends ChangeNotifier {
       offWifi = metered;
       cap = capNow;
       attach = attachNow;
+      noRoom = tooLarge;
       _notify();
     } finally {
       _reloading = false;
@@ -327,6 +364,7 @@ class KeepController extends ChangeNotifier {
       add: cost.add,
       need: cost.need,
       free: cost.free,
+      waiting: cost.waiting,
     );
   }
 

@@ -1,10 +1,41 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
+import '../core/keep_engine.dart';
 import '../keep_controller.dart';
+import 'kept_page.dart';
+
+/// Why a video that is not on the phone cannot be played here.
+String videoReason(KeepController keep, String albumId, KeptItem item) {
+  if (keep.viewOf(albumId) == null) {
+    return 'Keep this album to play its videos here.';
+  }
+  const again = 'Use "Download again" on the Kept tab.';
+  switch (item.state) {
+    case KeptState.capped:
+      return 'Left out by your storage limit. You can raise it in Settings.';
+    case KeptState.lost:
+      return 'This video was removed from this phone. $again';
+    case KeptState.failed:
+      return 'This video could not be downloaded. $again';
+    case KeptState.elsewhere:
+      return 'This phone already has this video. Open it in your gallery, or allow access to '
+          'photos in Settings.';
+    case KeptState.waiting:
+    case KeptState.retry:
+    case KeptState.done:
+    case KeptState.changed:
+    case null:
+      final held = keptNotice(keep)?.text;
+      final next = item.state == KeptState.retry
+          ? 'The last try did not finish and it will be tried again.'
+          : 'It is in the queue.';
+      return 'Not downloaded yet. ${held ?? next}';
+  }
+}
 
 /// One photo or video at full size, swiped through in the album's order. What is on the phone needs
 /// no server.
@@ -12,11 +43,13 @@ class ViewerPage extends StatefulWidget {
   const ViewerPage({
     super.key,
     required this.keep,
+    required this.albumId,
     required this.items,
     required this.start,
   });
 
   final KeepController keep;
+  final String albumId;
   final List<KeptItem> items;
   final int start;
 
@@ -27,36 +60,93 @@ class ViewerPage extends StatefulWidget {
 class _ViewerPageState extends State<ViewerPage> {
   late final PageController _pages = PageController(initialPage: widget.start);
   late int _at = widget.start;
+  late List<KeptItem> _items = widget.items;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.keep.addListener(_reread);
+  }
+
+  /// A download can finish, fail or be held while the page is open.
+  Future<void> _reread() async {
+    if (widget.keep.viewOf(widget.albumId) == null) {
+      if (mounted) setState(() {});
+      return;
+    }
+    final now = {
+      for (final i in await widget.keep.items(widget.albumId)) i.asset.id: i,
+    };
+    if (!mounted) return;
+    setState(
+      () => _items = [for (final i in widget.items) now[i.asset.id] ?? i],
+    );
+  }
+
+  Future<void> _hand(Future<bool> Function() send) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var sent = false;
+    try {
+      sent = await send();
+    } on PlatformException {
+      sent = false;
+    }
+    if (!sent) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No app on this phone could take it.')),
+      );
+    }
+  }
 
   @override
   void dispose() {
+    widget.keep.removeListener(_reread);
     _pages.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final current = _items[_at];
+    final onPhone = current.mediaId;
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: Text(
-          widget.items[_at].asset.name,
-          style: const TextStyle(fontSize: 16),
-        ),
+        title: Text(current.asset.name, style: const TextStyle(fontSize: 16)),
+        actions: <Widget>[
+          if (onPhone != null) ...<Widget>[
+            IconButton(
+              key: const ValueKey<String>('share'),
+              tooltip: 'Share',
+              icon: const Icon(Icons.share),
+              onPressed: () => _hand(
+                () => widget.keep.media.share(onPhone, current.asset.mime),
+              ),
+            ),
+            IconButton(
+              key: const ValueKey<String>('open-with'),
+              tooltip: 'Open with',
+              icon: const Icon(Icons.open_in_new),
+              onPressed: () => _hand(
+                () => widget.keep.media.openWith(onPhone, current.asset.mime),
+              ),
+            ),
+          ],
+        ],
       ),
       body: SafeArea(
         child: PageView.builder(
           controller: _pages,
-          itemCount: widget.items.length,
+          itemCount: _items.length,
           onPageChanged: (i) => setState(() => _at = i),
           itemBuilder: (context, i) {
-            final item = widget.items[i];
+            final item = _items[i];
             final id = item.mediaId;
             if (item.asset.video) {
               return id == null
-                  ? const _Note('Keep this album to play its videos here.')
+                  ? _Note(videoReason(widget.keep, widget.albumId, item))
                   : _Video(key: ValueKey<int>(id), mediaId: id);
             }
             return _Photo(
@@ -198,7 +288,11 @@ class _VideoState extends State<_Video> {
                 ),
               ),
             ),
-            VideoProgressIndicator(_video, allowScrubbing: true),
+            SeekBar(
+              position: value.position,
+              duration: value.duration,
+              onSeek: _video.seekTo,
+            ),
             Row(
               children: <Widget>[
                 IconButton(
@@ -210,7 +304,7 @@ class _VideoState extends State<_Video> {
                       value.isPlaying ? _video.pause() : _video.play(),
                 ),
                 Text(
-                  '${_clock(value.position)} of ${_clock(value.duration)}',
+                  '${clock(value.position)} of ${clock(value.duration)}',
                   style: const TextStyle(color: Colors.white),
                 ),
               ],
@@ -220,7 +314,60 @@ class _VideoState extends State<_Video> {
       },
     );
   }
+}
 
-  static String _clock(Duration d) =>
-      '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+String clock(Duration d) =>
+    '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+/// Where the video is, to drag or to step through with a screen reader.
+class SeekBar extends StatefulWidget {
+  const SeekBar({
+    super.key,
+    required this.position,
+    required this.duration,
+    required this.onSeek,
+  });
+
+  final Duration position;
+  final Duration duration;
+  final Future<void> Function(Duration) onSeek;
+
+  @override
+  State<SeekBar> createState() => _SeekBarState();
+}
+
+class _SeekBarState extends State<SeekBar> {
+  /// Where the thumb is while a finger holds it: the video catches up behind.
+  double? _held;
+
+  @override
+  Widget build(BuildContext context) {
+    final length = widget.duration.inMilliseconds.toDouble();
+    final max = length <= 0 ? 1.0 : length;
+    String at(double ms) => clock(Duration(milliseconds: ms.round()));
+    return MergeSemantics(
+      child: Semantics(
+        label: 'Position in the video',
+        child: SizedBox(
+          height: 48,
+          child: Slider(
+            key: const ValueKey<String>('video-seek'),
+            max: max,
+            value: (_held ?? widget.position.inMilliseconds.toDouble()).clamp(
+              0,
+              max,
+            ),
+            activeColor: Colors.white,
+            inactiveColor: Colors.white30,
+            semanticFormatterCallback: (ms) => '${at(ms)} of ${at(max)}',
+            onChanged: (ms) {
+              setState(() => _held = ms);
+              widget.onSeek(Duration(milliseconds: ms.round()));
+            },
+            onChangeEnd: (_) => setState(() => _held = null),
+          ),
+        ),
+      ),
+    );
+  }
 }

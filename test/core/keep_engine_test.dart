@@ -305,19 +305,16 @@ void main() {
     expect(onPhone(), {'a0'});
   });
 
-  test(
-    'a dropped connection waits, then gives up after the last try',
-    () async {
-      server.fetchFault = ApiFailure.network;
-      await kept('A', [asset('a0')]);
-      expect(store.fileRows['a0']!.nextAttemptMs, clock.now + 1000);
-      for (var i = 0; i < 3; i++) {
-        clock.now += 100000;
-        await engine().download();
-      }
-      expect(store.fileRows['a0']!.state, KeptState.failed);
-    },
-  );
+  test('a server error waits, then gives up after the last try', () async {
+    server.fetchFault = ApiFailure.server;
+    await kept('A', [asset('a0')]);
+    expect(store.fileRows['a0']!.nextAttemptMs, clock.now + 1000);
+    for (var i = 0; i < 3; i++) {
+      clock.now += 100000;
+      await engine().download();
+    }
+    expect(store.fileRows['a0']!.state, KeptState.failed);
+  });
 
   test('a short phone stops the run without spending a try', () async {
     server.albums['A'] = [asset('a0', size: 1000)];

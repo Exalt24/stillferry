@@ -22,7 +22,7 @@ A photo, with its sun and hills cut out, riding on a boat hull. Drawn from plain
 
 The photo glyph alone is generic; the hull is what tells it apart, so never use one without the other. The minimum size is 16 px. The favicons are white on transparent and need a dark surface.
 
-The app's launcher resources under `android/` are copies of `brand/icons/android/res/` (copied 2026-12-23).
+The app's launcher resources under `android/` are copies of `brand/icons/android/res/` (copied 2026-12-23). The adaptive icon insets the foreground and monochrome layers by 17.3% so the art stays inside the 66dp circle a launcher shows: keep that inset if the kit is run again.
 
 `brand/play/feature-1024x500.png` shows the current mark and the 2.0 tagline, redrawn 2026-12-23. Upload it only with the 2.0 listing.
 

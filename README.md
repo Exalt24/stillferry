@@ -6,7 +6,7 @@ Android app that keeps chosen albums from your own [Immich](https://immich.app) 
 
 <img src="docs/demo-2.0.gif" width="360" alt="Stillferry on an Android emulator: an album is switched to keep on this phone, favourites are kept by rule, kept photos open in airplane mode, and a web page attaches a server photo through the system file picker.">
 
-*Version 2.0, the release build on an Android 14 emulator against a real Immich v4.0.1 server with generated files. [Full video](docs/demo-2.0.mp4), [captions](docs/demo-2.0.srt), [transcript](docs/demo-2.0-transcript.md).*
+*Version 2.0, a profile build on an Android 14 emulator against a real Immich v4.0.1 server with generated files. [Full video](docs/demo-2.0.mp4), [captions](docs/demo-2.0.srt), [transcript](docs/demo-2.0-transcript.md).*
 
 ## What it does
 
@@ -19,11 +19,12 @@ Android app that keeps chosen albums from your own [Immich](https://immich.app) 
 - Stays current, checking about every 15 minutes and on "Check now": new items arrive, and items removed from the album leave the phone. A removal of more than 20 files or more than half the album asks first.
 - Deletes only files it saved itself, that no other kept album needs and that you have not edited. If the server does not answer, sends part of a list or refuses the key, nothing is removed.
 - Saves a photo that is in two kept albums once. With photo access it also skips photos the phone already has. Keeping albums needs no photo permission.
-- Wi-Fi only, only while charging, pause, and Stop on the progress notification.
-- **Back up this phone** (in Settings, off on a new install) still sends new photos and videos to your server, everything or from a chosen date. It never uploads the kept folders.
-- HTTPS by default. Plain HTTP only for home network and VPN addresses, after you allow it. A self signed certificate is accepted only after you have seen its fingerprint.
+- Wi-Fi only (downloads and backup), only while charging, pause, and Stop on the progress notification.
+- Share or open a kept file in another app; search albums by name.
+- **Back up this phone** (in Settings, off on a new install) still sends photos and videos to your server. Turning it on asks: new ones only (default) or everything. It never uploads the kept folders.
+- An address without a scheme is read as HTTPS, or as HTTP for home network and VPN addresses (type `https://` to override). Plain HTTP needs those addresses and your consent. A self signed certificate is accepted only after you have seen its fingerprint.
 
-It does not browse your whole library, search, share, edit or sync changes made on the phone back to the server. The Immich app does those.
+It does not browse your whole library, search inside it, share links, edit or sync changes made on the phone back to the server. The Immich app does those.
 
 ## Beside the official Immich app
 
@@ -108,7 +109,7 @@ python tools/push_photos.py build/photos          # pushes the folder, waits unt
 flutter run -d emulator-5554                       # debug build
 ```
 
-In the app, enter `http://10.0.2.2:2283` and the key from `server/.api-key`, tick the box that allows http, and press Connect. Then open an album and switch on "Keep on this phone". To try it with your own server, make the key in Immich with the permissions `album.read`, `asset.read`, `asset.view`, `asset.download` and `server.about`, plus `person.read` to keep a person and `asset.upload` if you turn on backup.
+In the app, enter `http://10.0.2.2:2283` and the key from `server/.api-key`, tick the box that allows http, and press Connect. Then open an album and switch on "Keep on this phone". To try it with your own server, make the key in Immich with the permissions `album.read`, `asset.read`, `asset.view`, `asset.download` and `server.about`, plus `person.read` to keep a person, `asset.upload` if you turn on backup and `user.read` to keep your list if the address changes.
 
 `python tools/keep_e2e.py seed --name Trip` puts 500 photos and 3 videos into an album, and `python tools/keep_e2e.py verify Trip` compares every file on the phone with the server's checksum.
 
@@ -124,7 +125,7 @@ flutter analyze
 flutter test
 ```
 
-The last run printed `All tests passed!` with 192 tests, no analyzer issues and a clean format check ([docs/test-runs/unit-tests.txt](docs/test-runs/unit-tests.txt)).
+The last run printed `All tests passed!` with 221 tests, no analyzer issues and a clean format check ([docs/test-runs/unit-tests.txt](docs/test-runs/unit-tests.txt)).
 
 Beyond the unit and widget tests:
 

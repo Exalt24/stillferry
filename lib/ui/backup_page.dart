@@ -16,6 +16,15 @@ class BackupPage extends StatelessWidget {
 
   Future<void> _switch(BuildContext context, bool value) async {
     final messenger = ScaffoldMessenger.of(context);
+    if (value) {
+      // Asked before anything is sent: turning this on must not upload a whole library unasked.
+      final newOnly = await showDialog<bool>(
+        context: context,
+        builder: (_) => const FirstBackupDialog(),
+      );
+      if (newOnly == null) return;
+      await controller.setSince(newOnly ? DateTime.now() : null);
+    }
     final problem = await controller.setBackupOn(value);
     if (problem != null) {
       messenger.showSnackBar(SnackBar(content: Text(problem)));
@@ -49,7 +58,7 @@ class BackupPage extends StatelessWidget {
             children: <Widget>[
               SwitchListTile(
                 key: const ValueKey<String>('backup-switch'),
-                title: const Text('Back up new photos'),
+                title: const Text('Back up photos and videos'),
                 subtitle: const Text('Kept album folders are never uploaded'),
                 value: c.backupOn,
                 onChanged: (v) => _switch(context, v),
@@ -167,6 +176,62 @@ class BackupPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asked when backup is turned on. Gives true for new files only, false for everything.
+class FirstBackupDialog extends StatefulWidget {
+  const FirstBackupDialog({super.key});
+
+  @override
+  State<FirstBackupDialog> createState() => _FirstBackupDialogState();
+}
+
+class _FirstBackupDialogState extends State<FirstBackupDialog> {
+  bool _newOnly = true;
+
+  Widget _choice(bool newOnly, String key, String title, String detail) =>
+      ListTile(
+        key: ValueKey<String>(key),
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(
+          _newOnly == newOnly
+              ? Icons.radio_button_checked
+              : Icons.radio_button_unchecked,
+        ),
+        title: Text(title),
+        subtitle: Text(detail),
+        selected: _newOnly == newOnly,
+        onTap: () => setState(() => _newOnly = newOnly),
+      );
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('What to back up'),
+    scrollable: true,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        _choice(true, 'first-new', 'New photos only', 'Taken from today on'),
+        _choice(
+          false,
+          'first-all',
+          'Everything',
+          'Every photo and video on this phone',
+        ),
+      ],
+    ),
+    actions: <Widget>[
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        key: const ValueKey<String>('first-confirm'),
+        onPressed: () => Navigator.of(context).pop(_newOnly),
+        child: const Text('Turn on'),
+      ),
+    ],
+  );
 }
 
 /// What to back up, and pausing uploads.

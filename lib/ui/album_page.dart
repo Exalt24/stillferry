@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/albums.dart';
+import '../core/keep_engine.dart';
 import '../core/sizes.dart';
 import '../core/upload_engine.dart';
 import '../keep_controller.dart';
 import 'albums_page.dart';
+import 'kept_page.dart';
 import 'thumb.dart';
 import 'thumbnail_cache.dart';
 import 'viewer_page.dart';
@@ -33,6 +35,29 @@ void openAlbum(
   ),
 );
 
+/// What stopping does to the files, and never a promise about the server that nothing has checked.
+String stopKeepingText(KeptView view) {
+  if (view.frees == 0) return 'No files are removed from this phone.';
+  final freed = '${formatBytes(view.frees)} is freed on this phone.';
+  final only = itemCount(view.onlyCopy);
+  final album = view.album;
+  if (view.onlyCopy > 0) {
+    if (album.problem == AlbumProblem.gone) {
+      return album.owned
+          ? '$freed This album is no longer on your server, so the copies of $only here may be the only ones.'
+          : '$freed This album is no longer shared with you, so the copies of $only here may be the only ones you can get.';
+    }
+    return isRule(album.id)
+        ? '$freed $only no longer match this rule, and nothing has checked that your server still has them.'
+        : '$freed $only left this album on your server, so the copies here may be the only ones.';
+  }
+  return switch (album.problem) {
+    AlbumProblem.unreachable || AlbumProblem.incomplete =>
+      '$freed Your server could not be checked just now, so make sure it still has them.',
+    _ => '$freed Your server keeps them.',
+  };
+}
+
 /// Asks before files leave the phone. True when the person said yes.
 Future<bool> confirmStopKeeping(BuildContext context, KeptView view) async {
   final yes = await showDialog<bool>(
@@ -43,11 +68,7 @@ Future<bool> confirmStopKeeping(BuildContext context, KeptView view) async {
             ? 'Stop keeping these?'
             : 'Stop keeping this album?',
       ),
-      content: Text(
-        view.frees == 0
-            ? 'No files are removed from this phone.'
-            : '${formatBytes(view.frees)} is freed on this phone. Your server keeps them.',
-      ),
+      content: Text(stopKeepingText(view)),
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
@@ -157,7 +178,10 @@ class _AlbumPageState extends State<AlbumPage> {
     }
     final d = detail!;
     if (!d.fits) {
-      return 'Needs ${formatBytes(d.need)}, only ${formatBytes(d.free)} is free.';
+      final also = d.waiting > 0
+          ? ' with the ${formatBytes(d.waiting)} still waiting'
+          : '';
+      return 'Needs ${formatBytes(d.need)}$also, only ${formatBytes(d.free)} is free.';
     }
     final cap = widget.keep.cap;
     return cap != null && d.add > cap
@@ -232,8 +256,15 @@ class _AlbumPageState extends State<AlbumPage> {
                             ? null
                             : _switch,
                       ),
-                      if (view != null && view.waiting > 0)
-                        const LinearProgressIndicator(),
+                      if (view != null && view.waiting > 0) ...<Widget>[
+                        LinearProgressIndicator(
+                          value: view.total == 0
+                              ? 0
+                              : view.onPhone / view.total,
+                          semanticsLabel: 'Downloaded',
+                        ),
+                        KeptNotice(keep: widget.keep),
+                      ],
                       if (widget.album.shared)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -277,6 +308,7 @@ class _AlbumPageState extends State<AlbumPage> {
                           MaterialPageRoute<void>(
                             builder: (_) => ViewerPage(
                               keep: widget.keep,
+                              albumId: widget.album.id,
                               items: items,
                               start: i,
                             ),

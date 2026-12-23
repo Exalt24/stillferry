@@ -6,10 +6,12 @@ import 'package:stillferry_media/stillferry_media.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'background/background.dart';
+import 'background/keep_run.dart';
 import 'background/upload_job.dart';
 import 'config.dart';
 import 'core/backup_status.dart';
 import 'core/day_grouping.dart';
+import 'core/library.dart';
 import 'core/models.dart';
 import 'core/since.dart';
 import 'core/upload_engine.dart';
@@ -20,6 +22,19 @@ import 'data/server_url.dart';
 import 'data/settings.dart';
 import 'data/sync_service.dart';
 import 'ui/scrubber.dart' show monthDayLabel;
+
+/// Everything that names the server or came from it leaves with a sign out: the saved values, the
+/// file picker's album names and fetched files, and downloads not yet finished.
+Future<void> forgetSignIn(
+  AppSettings settings,
+  MediaStoreClient media,
+  Directory parts,
+) async {
+  await settings.signOut();
+  await media.forgetAttached();
+  if (await parts.exists()) await parts.delete(recursive: true);
+  await media.rootsChanged();
+}
 
 /// What the home screen shows.
 enum Gate { loading, askPermission, denied, ready }
@@ -54,9 +69,17 @@ class PendingFile {
 
 /// The result of pressing Connect.
 class ConnectOutcome {
-  const ConnectOutcome({this.ok = false, this.error, this.certificate});
+  const ConnectOutcome({
+    this.ok = false,
+    this.error,
+    this.certificate,
+    this.otherLibrary = false,
+  });
 
   final bool ok;
+
+  /// The albums kept now belong to another server or account: ask before forgetting the list.
+  final bool otherLibrary;
   final String? error;
 
   /// SHA-256 of a certificate the phone does not trust, for the person to compare and accept.
@@ -380,6 +403,7 @@ class AppController extends ChangeNotifier {
     String key, {
     bool allowUnencrypted = false,
     String? certificate,
+    bool startOver = false,
   }) async {
     final address = ServerUrl.parse(typed);
     if (address.problem != null) {
@@ -399,6 +423,8 @@ class AppController extends ChangeNotifier {
       certificateSha256: certificate,
     );
     final probe = apiFor(config);
+    var keepKept = true;
+    String? userId;
     try {
       await probe.serverVersion();
       // What the key may do is checked now, so a key that cannot do the job is refused here.
@@ -408,6 +434,26 @@ class AppController extends ChangeNotifier {
       ]);
       if (missing != null) return ConnectOutcome(error: missing);
       await probe.probeSearch();
+      userId = await probe.userId();
+      final kept = await SqliteKeepStore(db).albums();
+      final oldUrl = await settings.serverUrl();
+      if (kept.isNotEmpty &&
+          oldUrl != null &&
+          (oldUrl != config.url || await settings.apiKey() != config.apiKey)) {
+        final oldUserId = await settings.userId();
+        final same = sameLibrary(
+          oldUserId: oldUserId,
+          newUserId: userId,
+          kept: kept,
+          seen: oldUserId != null && userId != null
+              ? const []
+              : await probe.albums(),
+        );
+        if (!same) {
+          if (!startOver) return const ConnectOutcome(otherLibrary: true);
+          keepKept = false;
+        }
+      }
     } on ApiException catch (e) {
       if (e.kind == ApiFailure.certificate && certificate == null) {
         final print = await _certificateOf(Uri.parse(address.url));
@@ -418,7 +464,7 @@ class AppController extends ChangeNotifier {
       probe.close();
     }
     await media.stopBacklog();
-    await settings.saveServer(config);
+    await settings.saveServer(config, keepKept: keepKept, userId: userId);
     await media.rootsChanged();
     server = config;
     savedUrl = config.url;
@@ -557,8 +603,8 @@ class AppController extends ChangeNotifier {
   Future<void> signOut() async {
     await media.stopBacklog();
     await Workmanager().cancelAll();
-    await settings.signOut();
-    await media.rootsChanged();
+    await forgetSignIn(settings, media, await partsDirectory());
+    savedUrl = null;
     server = null;
     _rebuildApi();
     verified = false;

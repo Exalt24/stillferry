@@ -113,6 +113,10 @@ Future<BacklogResult> _both(AppDb db, MediaStoreClient media) async {
       'Downloads stopped',
       'Not enough space on this phone.',
     ),
+    KeepBlock.server => const BacklogResult(
+      'Waiting for the server',
+      'Downloads carry on when your server answers.',
+    ),
     KeepBlock.gate => const BacklogResult(
       'Downloads paused',
       'Open Stillferry to carry on.',

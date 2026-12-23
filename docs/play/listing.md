@@ -40,7 +40,7 @@ ATTACH
 - In another app's file picker, choose Stillferry to attach a photo from any of your albums, kept or not.
 
 BACK UP
-- Optional, off until you turn it on: send new photos from this phone to your server.
+- Optional, off until you turn it on: send this phone's photos and videos to your server. You choose new ones only, which is the default, or everything.
 
 YOUR SERVER
 - There is no Stillferry account and no Stillferry server. The app talks to the address you give it, with an API key you make in Immich.
@@ -61,7 +61,8 @@ Version 2.0 keeps chosen albums, favourites, recent months or a person on your p
 
 ## Graphics
 
-- Icon 512 by 512 and feature graphic 1024 by 500: `brand/play/`.
+- Icon 512 by 512: `brand/icons/play-store-icon.png`.
+- Feature graphic 1024 by 500: `brand/play/feature-1024x500.png`.
 - Phone screenshots, 1080 by 2160, from the release build on an emulator with generated files: `docs/play/screenshots/`.
 
 ## Before uploading 2.0

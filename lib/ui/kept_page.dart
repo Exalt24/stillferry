@@ -24,6 +24,13 @@ import 'thumbnail_cache.dart';
   if (k.stopped) return (text: 'Downloads stopped.', action: 'Resume');
   if (!k.charging) return (text: 'Waiting for the charger.', action: null);
   if (k.offWifi) return (text: 'Waiting for Wi-Fi.', action: null);
+  if (k.noRoom > 0 && k.running != BacklogState.running) {
+    return (
+      text:
+          'Not enough free space on this phone for ${itemCount(k.noRoom)}. Free up some space.',
+      action: 'Try again',
+    );
+  }
   return switch (k.running) {
     BacklogState.running => (
       text: '${itemCount(waiting)} left to download. You can close the app.',
@@ -35,6 +42,34 @@ import 'thumbnail_cache.dart';
       action: 'Download now',
     ),
   };
+}
+
+/// [keptNotice] as a banner, on the Kept tab and on an album that is still coming in.
+class KeptNotice extends StatelessWidget {
+  const KeptNotice({super.key, required this.keep});
+
+  final KeepController keep;
+
+  @override
+  Widget build(BuildContext context) {
+    final notice = keptNotice(keep);
+    if (notice == null) return const SizedBox.shrink();
+    return Material(
+      color: Theme.of(context).colorScheme.tertiaryContainer,
+      child: ListTile(
+        title: Semantics(
+          liveRegion: true,
+          child: Text(notice.text, key: const ValueKey<String>('kept-notice')),
+        ),
+        trailing: notice.action == null
+            ? null
+            : TextButton(
+                onPressed: keep.resumeDownloads,
+                child: Text(notice.action!),
+              ),
+      ),
+    );
+  }
 }
 
 /// Space used and where each kept album stands.
@@ -72,7 +107,6 @@ class KeptPage extends StatelessWidget {
               ),
             );
           }
-          final notice = keptNotice(keep);
           return ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: <Widget>[
@@ -85,25 +119,7 @@ class KeptPage extends StatelessWidget {
                       : '${formatBytes(keep.bytes)} used of ${formatBytes(keep.cap!)}',
                 ),
               ),
-              if (notice != null)
-                Material(
-                  color: Theme.of(context).colorScheme.tertiaryContainer,
-                  child: ListTile(
-                    title: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        notice.text,
-                        key: const ValueKey<String>('kept-notice'),
-                      ),
-                    ),
-                    trailing: notice.action == null
-                        ? null
-                        : TextButton(
-                            onPressed: keep.resumeDownloads,
-                            child: Text(notice.action!),
-                          ),
-                  ),
-                ),
+              KeptNotice(keep: keep),
               for (final v in keep.kept)
                 _KeptCard(keep: keep, cache: cache, view: v),
               Padding(

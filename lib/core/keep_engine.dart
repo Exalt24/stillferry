@@ -223,7 +223,19 @@ abstract class KeepDevice {
   Future<Set<String>> otherChecksums();
 }
 
-enum KeepBlock { none, gate, auth, space }
+/// Why a download run left work behind: held by the gate, a refused key, files too large for the free
+/// space, or a server that does not answer.
+enum KeepBlock { none, gate, auth, space, server }
+
+/// The server was not there to answer, which says nothing about the file asked for.
+bool serverAway(ApiException e) =>
+    e.kind == ApiFailure.network ||
+    e.kind == ApiFailure.timeout ||
+    e.kind == ApiFailure.certificate ||
+    e.kind == ApiFailure.notImmich ||
+    e.status == 502 ||
+    e.status == 503 ||
+    e.status == 504;
 
 class KeepReport {
   int downloaded = 0;
@@ -273,7 +285,7 @@ class KeepEngine {
     required this.nowMs,
     this.gate = const AlwaysAllowed(),
     this.policy = const RetryPolicy(),
-    this.spareBytes = 200 * 1024 * 1024,
+    this.spareBytes = defaultSpare,
     this.onProgress,
     this.cap,
     this.watch = const Duration(seconds: 2),
@@ -288,6 +300,7 @@ class KeepEngine {
 
   /// Room that stays free on the phone.
   final int spareBytes;
+  static const int defaultSpare = 200 * 1024 * 1024;
 
   /// The most the kept files may take, or null for no limit.
   final Future<int?> Function()? cap;
@@ -301,10 +314,14 @@ class KeepEngine {
   onProgress;
 
   /// Bytes that keeping [assets] would add to the phone, and the room needed while doing it (a file
-  /// is downloaded first and then copied into the library, so the largest is there twice).
-  Future<({int add, int need, int free})> cost(List<AlbumAsset> assets) async {
+  /// is downloaded first and then copied into the library, so the largest is there twice). Files other
+  /// albums still wait for need their room too: they are [waiting].
+  Future<({int add, int need, int free, int waiting})> cost(
+    List<AlbumAsset> assets,
+  ) async {
+    final rows = await store.files();
     final have = <String>{
-      for (final f in await store.files())
+      for (final f in rows)
         if (f.state == KeptState.done || f.state == KeptState.elsewhere)
           f.checksum,
       ...await device.otherChecksums(),
@@ -317,10 +334,19 @@ class KeepEngine {
       add += a.size;
       if (a.size > largest) largest = a.size;
     }
+    var waiting = 0;
+    for (final f in rows) {
+      if (f.state != KeptState.waiting && f.state != KeptState.retry) continue;
+      if (seen.contains(f.checksum)) continue;
+      waiting += f.size;
+      if (f.size > largest) largest = f.size;
+    }
     // Under a storage limit no more than the limit ever comes in.
     final limit = await cap?.call();
-    final most = limit == null || add < limit ? add : limit;
+    final all = add + waiting;
+    final most = limit == null || all < limit ? all : limit;
     return (
+      waiting: waiting,
       add: add,
       need: add == 0
           ? 0
@@ -721,6 +747,10 @@ class KeepEngine {
   Future<KeepReport> download({int? deadlineMs}) async {
     final report = KeepReport();
     var done = 0;
+    // Too large for the room there is now: the smaller ones behind them still come in.
+    final tooLarge = <String>{};
+    // Calls in a row the server did not answer. One may be that file's own trouble, two is the server.
+    var silent = 0;
     bool overdue() => deadlineMs != null && nowMs() >= deadlineMs;
     while (!overdue()) {
       if (!await gate.allowed()) {
@@ -730,7 +760,7 @@ class KeepEngine {
       final now = nowMs();
       final due = [
         for (final f in await store.files())
-          if (_due(f, now)) f,
+          if (_due(f, now) && !tooLarge.contains(f.checksum)) f,
       ]..sort((a, b) => b.takenMs.compareTo(a.takenMs));
       if (due.isEmpty) break;
       final file = due.first;
@@ -740,8 +770,8 @@ class KeepEngine {
           continue;
         }
         if (await device.freeBytes() < file.size * 2 + spareBytes) {
-          report.block = KeepBlock.space;
-          break;
+          tooLarge.add(file.checksum);
+          continue;
         }
         final total = done + due.length;
         onProgress?.call(file, done, total, 0);
@@ -765,6 +795,7 @@ class KeepEngine {
         }
         if (overdue()) break;
         if (await device.sha1(part) != file.checksum) {
+          silent = 0;
           await remote.discard(file.checksum);
           await _fail(
             file,
@@ -786,16 +817,30 @@ class KeepEngine {
         await _settled(file, written);
         await remote.discard(file.checksum);
         done++;
+        silent = 0;
         report.downloaded++;
       } on ApiException catch (e) {
         if (e.kind == ApiFailure.auth) {
           report.block = KeepBlock.auth;
           break;
         }
+        if (serverAway(e)) {
+          await _postpone(file, e);
+          if (++silent >= 2) break;
+          continue;
+        }
+        silent = 0;
         await _fail(file, e, report);
       } on Exception catch (e) {
         // The phone's side: a full disk, a name the library will not take.
         await _fail(file, ApiException(ApiFailure.server, '$e'), report);
+      }
+    }
+    if (report.block == KeepBlock.none) {
+      if (silent > 0) {
+        report.block = KeepBlock.server;
+      } else if (tooLarge.isNotEmpty) {
+        report.block = KeepBlock.space;
       }
     }
     for (final f in await store.files()) {
@@ -834,6 +879,16 @@ class KeepEngine {
     }
     return false;
   }
+
+  /// Tried again later without spending one of the file's tries: a home server can be out of reach
+  /// for days.
+  Future<void> _postpone(KeptFile file, ApiException e) => store.putFile(
+    file.copyWith(
+      state: KeptState.retry,
+      nextAttemptMs: nowMs() + policy.backoffMs(1),
+      error: e.toString(),
+    ),
+  );
 
   Future<void> _fail(KeptFile file, ApiException e, KeepReport report) async {
     final attempts = file.attempts + 1;

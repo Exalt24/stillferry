@@ -1,3 +1,3 @@
-00:03 +190: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: the scrubber label names the day under the thumb at mid track
-00:03 +191: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: monthDayLabel is month, day, year
-00:03 +192: All tests passed!
+00:04 +219: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: the scrubber label names the day under the thumb at mid track
+00:04 +220: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: monthDayLabel is month, day, year
+00:04 +221: All tests passed!

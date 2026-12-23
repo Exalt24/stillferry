@@ -3,6 +3,7 @@ package dev.exalt24.stillferry_media
 import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
@@ -34,6 +35,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.concurrent.Executors
 
 /**
@@ -153,6 +155,12 @@ class StillferryMediaPlugin :
                 val px = call.argument<Int>("size") ?: 2048
                 runAsync(result, false) { photo(id, px) }
             }
+            "share", "openWith" -> send(result, call.method == "share", (call.argument<Number>("id") ?: 0).toLong(), call.argument<String>("mime") ?: "*/*")
+            "forgetAttached" -> runAsync(result, false) {
+                context.getSharedPreferences("stillferry_albums", Context.MODE_PRIVATE).edit().clear().commit()
+                File(context.cacheDir, "attach").deleteRecursively()
+                null
+            }
             "rootsChanged" -> {
                 context.contentResolver.notifyChange(DocumentsContract.buildRootsUri(context.packageName + ".documents"), null)
                 result.success(null)
@@ -178,6 +186,27 @@ class StillferryMediaPlugin :
             context.startActivity(intent)
             result.success(true)
         } catch (e: ActivityNotFoundException) {
+            result.success(false)
+        }
+    }
+
+    /** Hands a media library file to another app through its own sheet, with read access to that one file. */
+    private fun send(result: MethodChannel.Result, share: Boolean, id: Long, mime: String) {
+        val act = activity ?: return result.success(false)
+        try {
+            val uri = mediaUri(id)
+            val intent = if (share) {
+                Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+            } else {
+                Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
+            }
+            intent.clipData = ClipData.newRawUri(null, uri)
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            act.startActivity(Intent.createChooser(intent, null))
+            result.success(true)
+        } catch (e: ActivityNotFoundException) {
+            result.success(false)
+        } catch (e: SecurityException) {
             result.success(false)
         }
     }
