@@ -56,6 +56,15 @@ class _ConnectPageState extends State<ConnectPage> {
       _error = outcome.error;
     });
     if (outcome.ok) {
+      if (outcome.backupTurnedOff) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Back up this phone is off for this server. Turn it on to send photos here.',
+            ),
+          ),
+        );
+      }
       if (!widget.first) Navigator.of(context).pop();
       return;
     }

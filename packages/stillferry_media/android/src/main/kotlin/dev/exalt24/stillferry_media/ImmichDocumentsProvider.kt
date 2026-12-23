@@ -9,6 +9,7 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.database.sqlite.SQLiteDatabase
 import android.graphics.Point
+import android.net.ConnectivityManager
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
@@ -31,6 +32,7 @@ import java.security.KeyStore
 import java.time.Instant
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLException
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 import org.json.JSONArray
@@ -48,6 +50,11 @@ import org.json.JSONObject
 class ImmichDocumentsProvider : DocumentsProvider() {
 
     private class Server(val url: String, val key: String, val pin: String?)
+
+    /** The server answered, so it is there: what it answered is not "not reachable". */
+    private class Refused(val status: Int) : IOException(
+        if (status == 401 || status == 403) "The server refused your key" else "The server answered $status",
+    )
 
     private class Asset(
         val id: String,
@@ -166,7 +173,7 @@ class ImmichDocumentsProvider : DocumentsProvider() {
         val status = connection.responseCode
         if (status !in 200..299) {
             connection.disconnect()
-            throw IOException(if (status == 401 || status == 403) "The server refused your key" else "The server answered $status")
+            throw Refused(status)
         }
         return connection
     }
@@ -245,11 +252,28 @@ class ImmichDocumentsProvider : DocumentsProvider() {
         Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED, Document.COLUMN_FLAGS,
     )
 
+    /** Why a list from the server could not be had, in one sentence. */
+    private fun why(e: Exception) = when {
+        e is Refused && (e.status == 401 || e.status == 403) -> "The server refused your key. Open Stillferry and enter a new one."
+        e is Refused -> "Your server had a problem (${e.status})."
+        e is SSLException -> "The server's certificate is not the one you accepted."
+        else -> "Your server is not reachable."
+    }
+
+    /** "Wi-Fi only" is on and the network in use is metered. */
+    private fun heldForWifi(): Boolean =
+        database<String?>(null) { db -> setting(db, "wifi_only") } != "0" &&
+            context!!.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+
     /** A cursor that can say why it is short. */
     private class Listing(columns: Array<out String>) : MatrixCursor(columns) {
         var error: String? = null
+        var info: String? = null
 
-        override fun getExtras(): Bundle = Bundle().apply { error?.let { putString(DocumentsContract.EXTRA_ERROR, it) } }
+        override fun getExtras(): Bundle = Bundle().apply {
+            error?.let { putString(DocumentsContract.EXTRA_ERROR, it) }
+            info?.let { putString(DocumentsContract.EXTRA_INFO, it) }
+        }
     }
 
     override fun queryRoots(projection: Array<out String>?): Cursor {
@@ -309,7 +333,7 @@ class ImmichDocumentsProvider : DocumentsProvider() {
                     names().edit().clear().apply { for ((id, name) in found) putString(id, name) }.apply()
                 }
             } catch (e: Exception) {
-                cursor.error = "Your server is not reachable. These albums are on this phone."
+                cursor.error = "${why(e)} These albums are on this phone."
                 keptAlbums()
             }
             for ((id, name) in albums) addFolder(cursor, ALBUM + id, name)
@@ -318,10 +342,11 @@ class ImmichDocumentsProvider : DocumentsProvider() {
             val assets = try {
                 albumAssets(server, albumId)
             } catch (e: Exception) {
-                cursor.error = "Your server is not reachable. Only kept files can be attached."
+                cursor.error = "${why(e)} Only kept files can be attached."
                 keptMembers(albumId).filter { keptFile(it.checksum) != null }
             }
             for (asset in assets) addAsset(cursor, asset)
+            if (heldForWifi()) cursor.info = "Wi-Fi only is on: on mobile data, only files already on this phone can be attached."
         }
         return cursor
     }
@@ -339,6 +364,7 @@ class ImmichDocumentsProvider : DocumentsProvider() {
         clearOld()
         val target = File(cacheDir(), asset.checksum)
         if (target.exists()) return target
+        if (heldForWifi()) throw IOException("Wi-Fi only is on in Stillferry. Connect to Wi-Fi to attach this file.")
         val part = File.createTempFile("part", null, cacheDir())
         try {
             val digest = MessageDigest.getInstance("SHA-1")

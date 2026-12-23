@@ -90,6 +90,8 @@ class FakeApp extends ChangeNotifier implements AppController {
   @override
   DateTime? since;
   @override
+  bool rangeChosen = false;
+  @override
   String? get sinceLabel => null;
 
   final List<String> calls = <String>[];
@@ -359,7 +361,7 @@ void main() {
     await tester.pumpWidget(host(KeptPage(keep: keep, cache: cache)));
     expect(find.textContaining('Not enough free space'), findsOneWidget);
     await tester.tap(find.text('Try again'));
-    expect(keep.calls, ['resume']);
+    expect(keep.calls, ['check']);
     // While smaller files are coming in, that is what it says.
     keep.running = BacklogState.running;
     expect(keptNotice(keep)?.text, contains('left to download'));

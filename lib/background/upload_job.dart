@@ -14,25 +14,29 @@ import '../data/settings.dart';
 import '../data/sync_service.dart';
 import 'keep_run.dart';
 
-/// Lets the user pause uploads, and holds them off mobile data with "Wi-Fi only": the engine checks
-/// it before every batch and every photo.
+/// Uploads stop while paused, after Stop on the backup card or on the notification, and on a metered
+/// network with "Wi-Fi only": the engine checks it before every batch and every photo.
 class PauseGate implements RunGate {
   PauseGate(this._settings, [this._media]);
 
   final AppSettings _settings;
   final MediaStoreClient? _media;
 
-  @override
-  Future<bool> allowed() async {
-    if (await _settings.flag(SettingKeys.paused)) return false;
+  Future<Hold> hold() async {
+    if (await _settings.flag(SettingKeys.paused)) return Hold.paused;
+    if (await _settings.flag(SettingKeys.backupStopped)) return Hold.stopped;
     final media = _media;
-    if (media != null &&
-        await _settings.flag(SettingKeys.wifiOnly, fallback: true) &&
+    if (media == null) return Hold.none;
+    if (await media.stopPressed(uploads: true)) return Hold.stopped;
+    if (await _settings.flag(SettingKeys.wifiOnly, fallback: true) &&
         await media.isMetered()) {
-      return false;
+      return Hold.wifi;
     }
-    return true;
+    return Hold.none;
   }
+
+  @override
+  Future<bool> allowed() async => await hold() == Hold.none;
 }
 
 bool isVideoName(String name) => RegExp(

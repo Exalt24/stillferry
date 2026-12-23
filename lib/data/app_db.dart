@@ -372,6 +372,11 @@ class SqliteUploadStore implements UploadStore {
   }
 
   @override
+  Future<void> remove(int localId) => retryWhileBusy(
+    () => _db.db.delete('uploads', where: 'local_id = ?', whereArgs: [localId]),
+  );
+
+  @override
   Future<void> put(UploadItem i) => retryWhileBusy(
     () => _db.db.insert('uploads', <String, Object?>{
       'local_id': i.localId,

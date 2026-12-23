@@ -42,6 +42,12 @@ class SettingKeys {
   /// "Back up this phone". Absent means off.
   static const String backupOn = 'backup_on';
   static const String keepPaused = 'keep_paused';
+
+  /// Stop on the backup card: uploads only, until Back up now or Resume.
+  static const String backupStopped = 'backup_stopped';
+
+  /// '1' once the person has chosen what to back up.
+  static const String rangeChosen = 'range_chosen';
   static const String chargingOnly = 'charging_only';
 
   /// The most the kept files may take, in bytes. Absent means no limit.

@@ -98,7 +98,7 @@ class _TimelineViewState extends State<TimelineView> {
               right: 0,
               top: 0,
               bottom: 0,
-              width: 36,
+              width: TimelineScrubber.touchWidth,
               child: TimelineScrubber(controller: _controller, layout: layout),
             ),
           ],

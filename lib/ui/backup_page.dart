@@ -4,6 +4,8 @@ import '../app_controller.dart';
 import '../core/backup_status.dart';
 import 'connect_page.dart';
 import 'not_backed_up_page.dart';
+import 'notice.dart';
+import 'scrubber.dart' show monthDayLabel;
 import 'thumbnail_cache.dart';
 import 'timeline_view.dart';
 
@@ -18,12 +20,19 @@ class BackupPage extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     if (value) {
       // Asked before anything is sent: turning this on must not upload a whole library unasked.
-      final newOnly = await showDialog<bool>(
+      final range = await showDialog<BackupRange>(
         context: context,
-        builder: (_) => const FirstBackupDialog(),
+        builder: (_) => FirstBackupDialog(
+          since: controller.since,
+          chosenBefore: controller.rangeChosen,
+        ),
       );
-      if (newOnly == null) return;
-      await controller.setSince(newOnly ? DateTime.now() : null);
+      if (range == null) return;
+      if (range != BackupRange.kept) {
+        await controller.setSince(
+          range == BackupRange.newOnly ? DateTime.now() : null,
+        );
+      }
     }
     final problem = await controller.setBackupOn(value);
     if (problem != null) {
@@ -178,30 +187,40 @@ class BackupPage extends StatelessWidget {
   }
 }
 
-/// Asked when backup is turned on. Gives true for new files only, false for everything.
+/// The answer to what to send: the date already chosen, only what is new, or all of it.
+enum BackupRange { kept, newOnly, all }
+
+/// Asked when backup is turned on, with the earlier answer selected.
 class FirstBackupDialog extends StatefulWidget {
-  const FirstBackupDialog({super.key});
+  const FirstBackupDialog({super.key, this.since, this.chosenBefore = false});
+
+  final DateTime? since;
+  final bool chosenBefore;
 
   @override
   State<FirstBackupDialog> createState() => _FirstBackupDialogState();
 }
 
 class _FirstBackupDialogState extends State<FirstBackupDialog> {
-  bool _newOnly = true;
+  late BackupRange _range = !widget.chosenBefore
+      ? BackupRange.newOnly
+      : widget.since == null
+      ? BackupRange.all
+      : BackupRange.kept;
 
-  Widget _choice(bool newOnly, String key, String title, String detail) =>
+  Widget _choice(BackupRange range, String key, String title, String detail) =>
       ListTile(
         key: ValueKey<String>(key),
         contentPadding: EdgeInsets.zero,
         leading: Icon(
-          _newOnly == newOnly
+          _range == range
               ? Icons.radio_button_checked
               : Icons.radio_button_unchecked,
         ),
         title: Text(title),
         subtitle: Text(detail),
-        selected: _newOnly == newOnly,
-        onTap: () => setState(() => _newOnly = newOnly),
+        selected: _range == range,
+        onTap: () => setState(() => _range = range),
       );
 
   @override
@@ -211,9 +230,21 @@ class _FirstBackupDialogState extends State<FirstBackupDialog> {
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        _choice(true, 'first-new', 'New photos only', 'Taken from today on'),
+        if (widget.since != null)
+          _choice(
+            BackupRange.kept,
+            'first-kept',
+            'Taken from ${monthDayLabel(widget.since!)}',
+            'The date you chose before',
+          ),
         _choice(
-          false,
+          BackupRange.newOnly,
+          'first-new',
+          'New photos only',
+          'Taken from today on',
+        ),
+        _choice(
+          BackupRange.all,
           'first-all',
           'Everything',
           'Every photo and video on this phone',
@@ -227,7 +258,7 @@ class _FirstBackupDialogState extends State<FirstBackupDialog> {
       ),
       FilledButton(
         key: const ValueKey<String>('first-confirm'),
-        onPressed: () => Navigator.of(context).pop(_newOnly),
+        onPressed: () => Navigator.of(context).pop(_range),
         child: const Text('Turn on'),
       ),
     ],
@@ -407,39 +438,40 @@ class StatusCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Semantics(
-              liveRegion: true,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  if (status.safe)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8, top: 2),
-                      child: Icon(
-                        Icons.verified_outlined,
-                        color: theme.colorScheme.primary,
-                        semanticLabel: 'All safe',
-                      ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (status.safe)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8, top: 2),
+                    child: Icon(
+                      Icons.verified_outlined,
+                      color: theme.colorScheme.primary,
+                      semanticLabel: 'All safe',
                     ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
+                  ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      // The headline is announced; the counting under it is not.
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
                           status.headline,
                           key: const ValueKey<String>('status-headline'),
                           style: theme.textTheme.titleMedium,
                         ),
-                        Text(
-                          status.detail,
-                          key: const ValueKey<String>('status-line'),
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ],
-                    ),
+                      ),
+                      Text(
+                        status.detail,
+                        key: const ValueKey<String>('status-line'),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
             if (status.busy)
               const Padding(
@@ -479,24 +511,6 @@ class NoticeBar extends StatelessWidget {
   final VoidCallback onFix;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: colors.tertiaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(color: colors.onTertiaryContainer),
-              ),
-            ),
-            TextButton(onPressed: onFix, child: const Text('Fix')),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Notice(text: text, action: 'Fix', onAction: onFix, live: true);
 }

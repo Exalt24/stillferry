@@ -326,6 +326,7 @@ class KeepEngine {
           f.checksum,
       ...await device.otherChecksums(),
     };
+    have.addAll(await _alreadyWritten(assets, rows, have));
     var add = 0;
     var largest = 0;
     final seen = <String>{};
@@ -355,6 +356,68 @@ class KeepEngine {
     );
   }
 
+  /// Of [assets], the contents this app already wrote and no row knows about, as after a sign out: the
+  /// download takes those files back instead of fetching them.
+  Future<Set<String>> _alreadyWritten(
+    List<AlbumAsset> assets,
+    List<KeptFile> rows,
+    Set<String> have,
+  ) async {
+    final missing = [
+      for (final a in assets)
+        if (!have.contains(a.checksum)) a,
+    ];
+    if (missing.isEmpty) return const <String>{};
+    final sizes = {for (final a in missing) a.size};
+    final known = {for (final f in rows) f.mediaId};
+    final found = <String>{};
+    for (final file in await device.list()) {
+      if (file.trashed || known.contains(file.id)) continue;
+      if (sizes.contains(file.size)) found.add(await device.sha1(file.path));
+    }
+    return found;
+  }
+
+  /// What the server may no longer have: every album asking for it is gone, or holds it for an answer.
+  Future<Set<String>> _unsure() async {
+    final unsure = <String>{};
+    final safe = <String>{};
+    for (final album in await store.albums()) {
+      for (final a in await store.members(album.id)) {
+        final doubt =
+            album.problem == AlbumProblem.gone || album.held.contains(a.id);
+        (doubt ? unsure : safe).add(a.checksum);
+      }
+    }
+    return unsure.difference(safe);
+  }
+
+  /// What the question about a limit has to say besides the count: whether the server could be asked
+  /// about what goes, and how many files stay over the limit because it may not have them.
+  Future<({bool unchecked, int stays})> capCaveats(int limit) async {
+    final rows = {for (final f in await store.files()) f.checksum: f};
+    final wanted = await _wanted();
+    final others = await device.otherChecksums();
+    final unsure = await _unsure();
+    final over = _overLimit(wanted, rows, others, limit, unsure);
+    final blind = _overLimit(wanted, rows, others, limit, const <String>{});
+    final checked = <String>{};
+    for (final album in await store.albums()) {
+      if (album.problem != AlbumProblem.none) continue;
+      for (final a in await store.members(album.id)) {
+        checked.add(a.checksum);
+      }
+    }
+    return (
+      unchecked: over.any(
+        (c) => rows[c]?.state == KeptState.done && !checked.contains(c),
+      ),
+      stays: unsure
+          .where((c) => rows[c]?.state == KeptState.done && blind.contains(c))
+          .length,
+    );
+  }
+
   /// What a storage limit of [limit] bytes would take off the phone now.
   Future<({int files, int bytes})> capPreview(int limit) async {
     final rows = await store.files();
@@ -363,6 +426,7 @@ class KeepEngine {
       {for (final f in rows) f.checksum: f},
       await device.otherChecksums(),
       limit,
+      await _unsure(),
     );
     var files = 0;
     var bytes = 0;
@@ -393,6 +457,7 @@ class KeepEngine {
     Map<String, KeptFile> rows,
     Set<String> others,
     int? limit,
+    Set<String> unsure,
   ) {
     if (limit == null) return const <String>{};
     final newestFirst = wanted.values.toList()
@@ -400,9 +465,15 @@ class KeepEngine {
         final byTime = b.takenMs.compareTo(a.takenMs);
         return byTime != 0 ? byTime : a.checksum.compareTo(b.checksum);
       });
-    var used = 0;
+    // What may be the only copy is never taken. It is on the phone, so it takes its room first.
+    bool stays(String c) =>
+        unsure.contains(c) && rows[c]?.state == KeptState.done;
+    var used = newestFirst
+        .where((a) => stays(a.checksum))
+        .fold<int>(0, (sum, a) => sum + a.size);
     final over = <String>{};
     for (final a in newestFirst) {
+      if (stays(a.checksum)) continue;
       final state = rows[a.checksum]?.state;
       if (state == KeptState.changed ||
           state == KeptState.lost ||
@@ -476,7 +547,13 @@ class KeepEngine {
       if (!wanted.containsKey(row.checksum)) await _release(row, released);
     }
     final others = await device.otherChecksums();
-    final over = _overLimit(wanted, rows, others, await cap?.call());
+    final over = _overLimit(
+      wanted,
+      rows,
+      others,
+      await cap?.call(),
+      await _unsure(),
+    );
     // Room is made before anything new is asked for.
     for (final c in over) {
       final row = rows[c];
@@ -753,16 +830,17 @@ class KeepEngine {
     var silent = 0;
     bool overdue() => deadlineMs != null && nowMs() >= deadlineMs;
     while (!overdue()) {
-      if (!await gate.allowed()) {
-        report.block = KeepBlock.gate;
-        break;
-      }
       final now = nowMs();
       final due = [
         for (final f in await store.files())
           if (_due(f, now) && !tooLarge.contains(f.checksum)) f,
       ]..sort((a, b) => b.takenMs.compareTo(a.takenMs));
       if (due.isEmpty) break;
+      // Nothing waiting is nothing held up.
+      if (!await gate.allowed()) {
+        report.block = KeepBlock.gate;
+        break;
+      }
       final file = due.first;
       try {
         if (await _adopt(file)) {
@@ -870,7 +948,15 @@ class KeepEngine {
   /// A file this app already wrote with these bytes (a kill between writing and noting it, an album
   /// kept a second time) is taken back instead of fetched again.
   Future<bool> _adopt(KeptFile file) async {
-    for (final there in await device.list(file.folder)) {
+    final written = await device.list()
+      ..sort(
+        (a, b) =>
+            (a.folder == file.folder ? 0 : 1) -
+            (b.folder == file.folder ? 0 : 1),
+      );
+    final taken = {for (final f in await store.files()) f.mediaId};
+    for (final there in written) {
+      if (taken.contains(there.id)) continue;
       if (there.trashed || there.size != file.size) continue;
       if (await device.sha1(there.path) != file.checksum) continue;
       await _settled(file, there);

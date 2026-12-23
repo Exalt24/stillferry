@@ -38,6 +38,7 @@ class BackupFacts {
     this.running = false,
     this.waiting = false,
     this.paused = false,
+    this.stopped = false,
     this.wifiOnly = true,
     this.checking,
     this.unreachable = false,
@@ -64,6 +65,9 @@ class BackupFacts {
   /// The backlog run is queued until the network allows it.
   final bool waiting;
   final bool paused;
+
+  /// Stop was pressed and not resumed.
+  final bool stopped;
   final bool wifiOnly;
 
   /// Progress text while files are being read and compared.
@@ -102,6 +106,14 @@ BackupStatus statusFor(BackupFacts f) {
       '${f.onServer} of ${f.files}$from on your server.$note',
       action: StatusAction.resume,
       showList: showList,
+    );
+  }
+  if (f.stopped && left > 0) {
+    return BackupStatus(
+      'Backup stopped',
+      '${f.onServer} of ${f.files}$from on your server.$note',
+      action: StatusAction.resume,
+      showList: true,
     );
   }
   if (f.running) {

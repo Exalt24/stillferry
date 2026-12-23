@@ -11,6 +11,7 @@ import 'background/upload_job.dart';
 import 'config.dart';
 import 'core/backup_status.dart';
 import 'core/day_grouping.dart';
+import 'core/keep_engine.dart';
 import 'core/library.dart';
 import 'core/models.dart';
 import 'core/since.dart';
@@ -74,9 +75,13 @@ class ConnectOutcome {
     this.error,
     this.certificate,
     this.otherLibrary = false,
+    this.backupTurnedOff = false,
   });
 
   final bool ok;
+
+  /// Another server or account: backup was on and is now off until the person turns it on.
+  final bool backupTurnedOff;
 
   /// The albums kept now belong to another server or account: ask before forgetting the list.
   final bool otherLibrary;
@@ -128,6 +133,12 @@ class AppController extends ChangeNotifier {
   bool verified = false;
   bool wifiOnly = true;
   bool paused = false;
+
+  /// Stop was pressed, on the backup card or on the notification, and not resumed.
+  bool stopped = false;
+
+  /// The person has chosen once what to back up.
+  bool rangeChosen = false;
   bool authFailed = false;
   BacklogState backlog = BacklogState.idle;
   ImmichHttpApi? api;
@@ -146,6 +157,7 @@ class AppController extends ChangeNotifier {
       running: backlog == BacklogState.running,
       waiting: backlog == BacklogState.waiting,
       paused: paused,
+      stopped: stopped,
       wifiOnly: wifiOnly,
       checking: checking,
       unreachable: unreachable,
@@ -164,6 +176,7 @@ class AppController extends ChangeNotifier {
     wifiOnly = await settings.flag(SettingKeys.wifiOnly, fallback: true);
     paused = await settings.flag(SettingKeys.paused);
     since = await settings.since();
+    rangeChosen = await settings.flag(SettingKeys.rangeChosen);
     server = await settings.server();
     savedUrl = await settings.serverUrl();
     backupOn = await settings.flag(SettingKeys.backupOn);
@@ -217,9 +230,7 @@ class AppController extends ChangeNotifier {
         );
         await refreshAll();
         // Turned on, or allowed just now: the first run starts by itself.
-        if (server != null && !paused && counts.both < counts.device) {
-          await backUpNow();
-        }
+        await _sendNew();
       case MediaPermission.denied:
         gate = Gate.askPermission;
         _notify();
@@ -244,22 +255,83 @@ class AppController extends ChangeNotifier {
       }
       backupOn = true;
       await settings.setFlag(SettingKeys.backupOn, true);
+      await _liftStop();
       _notify();
       await requestPermission();
     } else {
-      backupOn = false;
-      await settings.setFlag(SettingKeys.backupOn, false);
-      _poll?.cancel();
-      _poll = null;
-      await media.stopBacklog();
+      await _turnOff();
+      await _setRangeChosen();
+      await _haltRun();
       await schedule();
-      // Stopping the run stopped downloads too: carry on with those.
-      if ((await SqliteKeepStore(db).albums()).isNotEmpty) {
-        await media.startBacklog(wifiOnly: wifiOnly);
-      }
       _notify();
     }
     return null;
+  }
+
+  Future<void> _turnOff() async {
+    backupOn = false;
+    await settings.setFlag(SettingKeys.backupOn, false);
+    _poll?.cancel();
+    _poll = null;
+  }
+
+  Future<void> _setRangeChosen() async {
+    rangeChosen = true;
+    await settings.setFlag(SettingKeys.rangeChosen, true);
+  }
+
+  Future<void> _liftStop() async {
+    stopped = false;
+    await settings.setFlag(SettingKeys.backupStopped, false);
+    await media.clearStopPressed(uploads: true);
+  }
+
+  /// Ends the long run for the uploads' sake; downloads that were going with it carry on.
+  Future<void> _haltRun() async {
+    await media.stopBacklog();
+    await continueDownloads();
+  }
+
+  /// Starts the long run when a kept file is due and nothing holds downloads. A network or a charger
+  /// that is missing is waited for by the queued job.
+  Future<void> continueDownloads() async {
+    if (server == null || authFailed) return;
+    final due = (await SqliteKeepStore(db).files()).any(
+      (f) => f.state == KeptState.waiting || f.state == KeptState.retry,
+    );
+    if (!due) return;
+    final hold = await KeepGate(settings, media).hold();
+    if (hold == Hold.paused || hold == Hold.stopped) return;
+    if (hold == Hold.none) await media.startBacklog(wifiOnly: wifiOnly);
+    await enqueueResume(wifiOnly: wifiOnly);
+  }
+
+  /// Whether a run would find anything to send, without counting what was given up on.
+  Future<bool> _sendable() async {
+    final from = cutoffMsOf(since);
+    final known = <String>{
+      for (final r in await db.remoteAssets()) r.checksum,
+      ...await db.trashed(),
+      for (final i in await SqliteUploadStore(db).items())
+        if (i.status == UploadStatus.done || i.status == UploadStatus.failed)
+          i.checksum,
+    };
+    return (await db.backupAssets()).any(
+      (a) =>
+          a.takenMs >= from &&
+          a.checksum != null &&
+          !known.contains(a.checksum),
+    );
+  }
+
+  /// A run that starts by itself: only when there is something to send and nothing holds it.
+  Future<void> _sendNew() async {
+    if (server == null || !backupOn) return;
+    await schedulePeriodicSync(wifiOnly: wifiOnly);
+    if (authFailed || !await _sendable()) return;
+    final hold = await PauseGate(settings, media).hold();
+    if (hold == Hold.wifi) await enqueueSyncNow(wifiOnly: wifiOnly);
+    if (hold == Hold.none) await _startRun();
   }
 
   /// The periodic job exists while there is something for it to do.
@@ -333,8 +405,11 @@ class AppController extends ChangeNotifier {
     final remote = await db.remoteAssets();
     final local = await db.backupAssets();
     authFailed = await settings.flag(SettingKeys.authFailed);
+    stopped =
+        await settings.flag(SettingKeys.backupStopped) ||
+        await media.stopPressed(uploads: true);
     final sig =
-        '$since|${local.length}|${remote.length}|$queue|${local.where((a) => a.checksum != null).length}|$authFailed|$state';
+        '$since|${local.length}|${remote.length}|$queue|${local.where((a) => a.checksum != null).length}|$authFailed|$stopped|$state';
     if (!force && sig == _signature) return;
     // A run that just ended may have crossed a refresh of ours, so ask the server again.
     final ended = backlog == BacklogState.running && state == BacklogState.idle;
@@ -348,9 +423,18 @@ class AppController extends ChangeNotifier {
     groups = groupByDay(merged);
     final cutoff = cutoffMsOf(since);
     var failed = queue[UploadStatus.failed] ?? 0;
-    if (cutoff > 0 && failed > 0) {
+    if (failed > 0) {
+      // Only files that are still on the phone, in the chosen range, are problems.
+      final here = <String>{
+        for (final a in local)
+          if (a.takenMs >= cutoff) a.checksum ?? 'id ${a.id}',
+      };
       failed = (await SqliteUploadStore(db).items())
-          .where((i) => i.status == UploadStatus.failed && i.takenMs >= cutoff)
+          .where(
+            (i) =>
+                i.status == UploadStatus.failed &&
+                (here.contains(i.checksum) || here.contains('id ${i.localId}')),
+          )
           .length;
     }
     // The numbers speak of the chosen range only; what is older and missing is counted apart.
@@ -424,23 +508,31 @@ class AppController extends ChangeNotifier {
     );
     final probe = apiFor(config);
     var keepKept = true;
+    var otherAccount = false;
     String? userId;
     try {
       await probe.serverVersion();
       // What the key may do is checked now, so a key that cannot do the job is refused here.
-      final missing = missingPermissions(await probe.permissions(), [
-        ...keepPermissions,
-        if (backupOn) 'asset.upload',
-      ]);
+      final permissions = await probe.permissions();
+      var missing = missingPermissions(permissions, keepPermissions);
       if (missing != null) return ConnectOutcome(error: missing);
       await probe.probeSearch();
       userId = await probe.userId();
       final kept = await SqliteKeepStore(db).albums();
       final oldUrl = await settings.serverUrl();
-      if (kept.isNotEmpty &&
+      final oldUserId = await settings.userId();
+      final changed =
           oldUrl != null &&
-          (oldUrl != config.url || await settings.apiKey() != config.apiKey)) {
-        final oldUserId = await settings.userId();
+          (oldUrl != config.url || await settings.apiKey() != config.apiKey);
+      // Backup was chosen for one library. It is not carried to another without being asked.
+      otherAccount = oldUserId != null && userId != null
+          ? oldUserId != userId
+          : changed;
+      if (backupOn && !otherAccount) {
+        missing = missingPermissions(permissions, const ['asset.upload']);
+        if (missing != null) return ConnectOutcome(error: missing);
+      }
+      if (kept.isNotEmpty && changed) {
         final same = sameLibrary(
           oldUserId: oldUserId,
           newUserId: userId,
@@ -472,16 +564,21 @@ class AppController extends ChangeNotifier {
     authFailed = false;
     unreachable = false;
     verified = false;
+    final turnedOff = otherAccount && backupOn;
+    if (turnedOff) await _turnOff();
     await schedule();
+    await continueDownloads();
     if (backupOn && gate == Gate.ready) {
       await _reload(force: true);
-      await backUpNow();
+      // Connecting does not lift a pause or a Stop.
+      if (await PauseGate(settings, media).hold() == Hold.none) {
+        await retryFailed();
+        await _startRun();
+      }
       unawaited(refreshAll());
-    } else if ((await SqliteKeepStore(db).albums()).isNotEmpty) {
-      await media.startBacklog(wifiOnly: wifiOnly);
     }
     _notify();
-    return const ConnectOutcome(ok: true);
+    return ConnectOutcome(ok: true, backupTurnedOff: turnedOff);
   }
 
   static const List<String> keepPermissions = <String>[
@@ -534,12 +631,18 @@ class AppController extends ChangeNotifier {
     return print;
   }
 
-  /// Starts the run that keeps going with the app closed, and the periodic check for new photos.
+  /// "Back up now" and "Resume": lifts a pause and a Stop, tries the given up files again and starts.
   Future<void> backUpNow() async {
     if (server == null || !backupOn) return;
     if (paused) await _setPausedFlag(false);
-    await media.requestNotifications();
+    await _liftStop();
     await retryFailed();
+    await _startRun();
+  }
+
+  /// Starts the run that keeps going with the app closed, and the periodic check for new photos.
+  Future<void> _startRun() async {
+    await media.requestNotifications();
     final started = await media.startBacklog(wifiOnly: wifiOnly);
     // Android refused the long run: the short background job still gets through some of it.
     if (!started) await enqueueSyncNow(wifiOnly: wifiOnly);
@@ -554,8 +657,10 @@ class AppController extends ChangeNotifier {
     () => DateTime.now().millisecondsSinceEpoch,
   ).retryFailed();
 
+  /// Stop on the backup card. It holds until Back up now or Resume, also against the periodic job.
   Future<void> stopBackup() async {
-    await media.stopBacklog();
+    await settings.setFlag(SettingKeys.backupStopped, true);
+    await _haltRun();
     await _reload(force: true);
   }
 
@@ -569,6 +674,10 @@ class AppController extends ChangeNotifier {
       // The network the run may use is fixed when it is started.
       await media.stopBacklog();
       await media.startBacklog(wifiOnly: value);
+    } else if (!value) {
+      // What was waiting for Wi-Fi may go now.
+      await continueDownloads();
+      await _sendNew();
     }
   }
 
@@ -576,6 +685,7 @@ class AppController extends ChangeNotifier {
   Future<void> setSince(DateTime? day) async {
     await settings.setSince(day);
     since = await settings.since();
+    await _setRangeChosen();
     await _reload(force: true);
     if (server != null && backlog != BacklogState.idle) {
       // The queue is made when a run starts, so it is started again to take in the new range.
@@ -594,7 +704,8 @@ class AppController extends ChangeNotifier {
   Future<void> setPaused(bool value) async {
     await _setPausedFlag(value);
     if (value) {
-      await stopBackup();
+      await _haltRun();
+      await _reload(force: true);
     } else {
       await backUpNow();
     }
@@ -603,6 +714,8 @@ class AppController extends ChangeNotifier {
   Future<void> signOut() async {
     await media.stopBacklog();
     await Workmanager().cancelAll();
+    await _turnOff();
+    stopped = false;
     await forgetSignIn(settings, media, await partsDirectory());
     savedUrl = null;
     server = null;

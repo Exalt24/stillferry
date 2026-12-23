@@ -63,6 +63,9 @@ class AppSettings {
       SettingKeys.certificate,
       SettingKeys.userId,
       SettingKeys.authFailed,
+      // Turning backup on again asks what to send, to whichever server comes next.
+      SettingKeys.backupOn,
+      SettingKeys.backupStopped,
       // The last run's words can hold an error that names the server.
       SettingKeys.lastRun,
     ]) {

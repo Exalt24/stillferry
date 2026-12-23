@@ -143,9 +143,10 @@ class StillferryMediaPlugin :
                 val folder = call.argument<String>("folder") ?: ""
                 runAsync(result, false) { kept.move(id, folder) }
             }
-            "stopPressed" -> result.success(prefs().getBoolean(Backlog.STOP_KEY, false))
+            "stopPressed" -> result.success(prefs().getBoolean(stopKey(call), false))
+            "videosUnderMovies" -> result.success(Build.VERSION.SDK_INT < 30)
             "clearStopPressed" -> {
-                prefs().edit().remove(Backlog.STOP_KEY).apply()
+                prefs().edit().remove(stopKey(call)).apply()
                 result.success(null)
             }
             "isCharging" -> result.success(context.getSystemService(BatteryManager::class.java).isCharging)
@@ -179,6 +180,9 @@ class StillferryMediaPlugin :
             else -> result.notImplemented()
         }
     }
+
+    private fun stopKey(call: MethodCall) =
+        if (call.argument<Boolean>("uploads") == true) Backlog.STOP_UPLOADS_KEY else Backlog.STOP_KEY
 
     private fun open(result: MethodChannel.Result, intent: Intent) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

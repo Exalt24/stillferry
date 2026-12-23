@@ -9,9 +9,12 @@ code is 0 only when every mutant was caught and every pattern was found exactly 
 """
 import argparse
 import json
+import os
 import pathlib
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -26,6 +29,14 @@ STATUS = "lib/core/backup_status.dart"
 BACKLOG = "lib/background/backlog_run.dart"
 SINCE = "lib/core/since.dart"
 KEEP = "lib/core/keep_engine.dart"
+APP = "lib/app_controller.dart"
+CONTROLLER = "lib/keep_controller.dart"
+JOB = "lib/background/upload_job.dart"
+KEEPRUN = "lib/background/keep_run.dart"
+BACKLOGMAIN = "lib/background/backlog.dart"
+KEPTPAGE = "lib/ui/kept_page.dart"
+SETTINGSPAGE = "lib/ui/settings_page.dart"
+BACKUPPAGE = "lib/ui/backup_page.dart"
 
 # (id, file, what the guard does, old text, new text)
 MUTANTS = [
@@ -190,24 +201,132 @@ MUTANTS = [
      'next.state == KeptState.capped && !over.contains(entry.key)', 'false'),
     ('K27', KEEP, 'a waiting file over the limit is not downloaded',
      '      } else if (row.state == KeptState.waiting ||\n          row.state == KeptState.retry) {', '      } else if (false) {'),
+    ('M53', ENGINE, 'a queued row follows its file',
+     '    await _followFiles(files, from);\n', ''),
+    ('M54', ENGINE, 'what was sent stays written down',
+     '      if (row.status == UploadStatus.done) continue;\n', ''),
+    ('M55', ENGINE, 'a file not read this time keeps its row',
+     '      if (here != null && here.checksum == null) continue;\n', ''),
+    ('M56', ENGINE, 'a row moves to a copy the start date takes in',
+     '(have.takenMs < from && f.takenMs >= from)', 'false'),
+    ('M57', JOB, 'pause holds uploads',
+     'if (await _settings.flag(SettingKeys.paused)) return Hold.paused;', ''),
+    ('M58', JOB, 'the card Stop holds uploads',
+     'if (await _settings.flag(SettingKeys.backupStopped)) return Hold.stopped;', ''),
+    ('M59', JOB, 'the notification Stop holds uploads',
+     'if (await media.stopPressed(uploads: true)) return Hold.stopped;', ''),
+    ('M60', BACKLOG, 'a moved file is looked for before it is called a problem',
+     'if (!looked &&', 'if (false &&'),
+    ('M61', BACKLOG, 'an unreachable album is not up to date',
+     'if (problems(AlbumProblem.unreachable) > 0) return _serverAway;', ''),
+    ('M62', BACKLOG, 'an album that was not checked is not up to date',
+     'if (unchecked > 0) {', 'if (false) {'),
+    ('M63', BACKLOG, 'an earlier failed download is not up to date',
+     "if (failed > 0) {\n    return BacklogResult(\n      'Downloads finished", "if (false) {\n    return BacklogResult(\n      'Downloads finished"),
+    ('M64', BACKLOG, 'held items ask for an answer',
+     'if (held > 0) {', 'if (false) {'),
+    ('M65', BACKLOG, 'removed files are not up to date',
+     'if (lost > 0) {', 'if (false) {'),
+    ('M66', BACKLOG, 'files left out by the limit are said',
+     'if (capped > 0) {', 'if (false) {'),
+    ('M67', BACKLOG, 'a success never hides a problem',
+     'if (downloads == null || downloads.ok) return backup;', 'if (downloads == null || backup.ok) return backup;'),
+    ('M68', BACKLOGMAIN, 'nothing is claimed while another run holds the albums',
+     'if (report != null || (await albums.albums()).isEmpty) return report;', 'return report;'),
+    ('M69', APP, 'sign out turns backup off',
+     '    await _turnOff();\n    stopped = false;\n', ''),
+    ('M70', APP, 'backup is not carried to another account',
+     'if (turnedOff) await _turnOff();', ''),
+    ('M71', APP, 'another account needs no upload right',
+     'if (backupOn && !otherAccount) {', 'if (backupOn) {'),
+    ('M72', APP, 'connecting lifts no pause',
+     'if (await PauseGate(settings, media).hold() == Hold.none) {', 'if (true) {'),
+    ('M73', APP, 'a run by itself needs something to send',
+     'if (authFailed || !await _sendable()) return;', 'if (authFailed) return;'),
+    ('M74', APP, 'a run by itself waits for Wi-Fi',
+     'if (hold == Hold.none) await _startRun();', 'await _startRun();'),
+    ('M75', APP, 'ending uploads leaves downloads going',
+     '    await media.stopBacklog();\n    await continueDownloads();\n', '    await media.stopBacklog();\n'),
+    ('M76', APP, 'the card Stop is written down',
+     'await settings.setFlag(SettingKeys.backupStopped, true);', ''),
+    ('M77', APP, 'Back up now lifts the Stop',
+     '    await _liftStop();\n    await retryFailed();', '    await retryFailed();'),
+    ('M78', APP, 'mobile data allowed starts what waited',
+     '    } else if (!value) {', '    } else if (false) {'),
+    ('M79', APP, 'a pause or Stop starts no downloads',
+     'if (hold == Hold.paused || hold == Hold.stopped) return;', ''),
+    ('M80', APP, 'nothing due starts no run',
+     'if (!due) return;', ''),
+    ('M81', CONTROLLER, 'download again lifts no pause',
+     '    await (await _engine()).fetchAgain();\n    await reload();\n    await _carryOn();', '    await (await _engine()).fetchAgain();\n    await resumeDownloads();'),
+    ('M82', CONTROLLER, 'a changed key reloads the albums',
+     '      unawaited(loadAlbums());\n', ''),
+    ('M83', STATUS, 'a stopped backup says so',
+     'if (f.stopped && left > 0) {', 'if (false) {'),
+    ('M84', KEPTPAGE, 'removing held items asks first',
+     'if (yes == true) await keep.approveRemoval(album.id, shown);', 'await keep.approveRemoval(album.id, shown);'),
+    ('M85', KEPTPAGE, 'an unshared album is not called gone',
+     'return album.owned\n', 'return true\n'),
+    ('M86', KEPTPAGE, 'a ticking count is not announced',
+     'live: action != null || keep.running != BacklogState.running,', 'live: true,'),
+    ('M87', SETTINGSPAGE, 'the limit warning says when nothing was checked',
+     'final server = unchecked\n', 'final server = false\n'),
+    ('M88', BACKUPPAGE, 'the earlier choice is offered again',
+     '!widget.chosenBefore\n', 'true\n'),
+    ('K28', KEEP, 'a limit never takes what may be the only copy',
+     'unsure.contains(c) && rows[c]?.state == KeptState.done;', 'false;'),
+    ('K29', KEEP, 'a gone album is not counted as on the server',
+     'album.problem == AlbumProblem.gone || album.held.contains(a.id);\n        (doubt', 'album.held.contains(a.id);\n        (doubt'),
+    ('K30', KEEP, 'files already written need no room',
+     '    have.addAll(await _alreadyWritten(assets, rows, have));\n', ''),
+    ('K31', KEEP, 'a file already written is found in any folder',
+     'final written = await device.list()\n', 'final written = await device.list(file.folder)\n'),
+    ('K32', KEEPRUN, 'off the charger downloads wait',
+     'return Hold.charger;', 'return Hold.none;'),
 ]
+
+
+def _job_for(proc):
+    """A Windows job holding the process: ending the job ends every descendant, even an orphaned one."""
+    if sys.platform != "win32":
+        return None
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    kernel.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    job = kernel.CreateJobObjectW(None, None)
+    if not job or not kernel.AssignProcessToJobObject(job, int(proc._handle)):
+        raise OSError(ctypes.get_last_error(), "could not put the test run in a job object")
+    return kernel, job
 
 
 def run_suite(flutter, timeout):
     started = time.time()
-    proc = subprocess.Popen([flutter, "test", "--no-pub", "test"], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
-    try:
-        output, _ = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        # A mutant can make a test loop for ever. The whole tree is ended: killing only flutter.bat leaves
-        # flutter_tester holding the pipe, and the pass then never returns.
-        if sys.platform == "win32":
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True, timeout=30)
-        else:
-            proc.kill()
-        proc.communicate(timeout=30)
-        return 124, "timed out after %d s" % timeout, time.time() - started
-    return proc.returncode, output, time.time() - started
+    # Output goes to a file, not a pipe: a surviving flutter_tester holding a pipe kept the pass from returning.
+    with tempfile.TemporaryFile() as log:
+        proc = subprocess.Popen([flutter, "test", "--no-pub", "test"], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                start_new_session=sys.platform != "win32")
+        job = _job_for(proc)
+        try:
+            code = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            # A mutant can make a test loop for ever, so the whole tree is ended.
+            if job:
+                job[0].TerminateJobObject(job[1], 1)
+            else:
+                os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait(timeout=30)
+            return 124, "timed out after %d s" % timeout, time.time() - started
+        finally:
+            if job:
+                job[0].CloseHandle(job[1])
+        log.seek(0)
+        output = log.read().decode("utf-8", errors="replace")
+    return code, output, time.time() - started
 
 
 def failing_tests(output):

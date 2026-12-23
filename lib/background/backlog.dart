@@ -7,6 +7,8 @@ import 'package:stillferry_media/stillferry_media.dart';
 
 import '../config.dart';
 import '../core/keep_engine.dart';
+import '../core/upload_engine.dart';
+import '../data/keep_store.dart';
 import '../data/app_db.dart';
 import '../data/settings.dart';
 import '../data/sync_service.dart';
@@ -89,49 +91,41 @@ Future<BacklogResult> _both(AppDb db, MediaStoreClient media) async {
     }
   }
 
-  var kept = await keep();
+  final albums = SqliteKeepStore(db);
+  // Null with albums kept means another run holds them: nothing can be said until it is done.
+  Future<KeepReport?> settledKeep() async {
+    while (true) {
+      final report = await keep();
+      if (report != null || (await albums.albums()).isEmpty) return report;
+      _progress('Waiting for the run in progress', 0, 0);
+      await Future<void>.delayed(const Duration(seconds: 5));
+    }
+  }
+
+  Future<BacklogResult?> downloads(KeepReport? report) async => downloadsResult(
+    report,
+    hold: await KeepGate(settings, media).hold(),
+    albums: await albums.albums(),
+    files: await albums.files(),
+  );
+
+  var kept = await settledKeep();
   if (await settings.flag(SettingKeys.backupOn) &&
       kept?.block != KeepBlock.auth) {
-    final backup = await _run(db, media, settings, server);
-    kept = await keep() ?? kept;
-    return backup;
+    final held = await PauseGate(settings, media).hold();
+    // A run started for the downloads alone says how those went.
+    if (kept == null || (held != Hold.paused && held != Hold.stopped)) {
+      final backup = await _run(db, media, settings, server);
+      kept = await settledKeep();
+      return bothResults(backup, await downloads(kept));
+    }
   }
-  if (kept?.block == KeepBlock.gate &&
-      await settings.flag(SettingKeys.wifiOnly, fallback: true) &&
-      await media.isMetered()) {
-    return const BacklogResult(
-      'Waiting for Wi-Fi',
-      'Downloads carry on when this phone is on Wi-Fi.',
-    );
-  }
-  return switch (kept?.block) {
-    KeepBlock.auth => const BacklogResult(
-      'Downloads stopped',
-      'The server refused your key. Open Stillferry and enter it again.',
-    ),
-    KeepBlock.space => const BacklogResult(
-      'Downloads stopped',
-      'Not enough space on this phone.',
-    ),
-    KeepBlock.server => const BacklogResult(
-      'Waiting for the server',
-      'Downloads carry on when your server answers.',
-    ),
-    KeepBlock.gate => const BacklogResult(
-      'Downloads paused',
-      'Open Stillferry to carry on.',
-    ),
-    _ =>
-      (kept?.moreWork ?? false) || (kept?.failed ?? 0) > 0
-          ? const BacklogResult(
-              'Some downloads are waiting',
-              'Open Stillferry to see why.',
-            )
-          : const BacklogResult(
-              'Albums up to date',
-              'Your kept albums are on this phone.',
-            ),
-  };
+  return await downloads(kept) ??
+      const BacklogResult(
+        'Done',
+        'No albums are kept on this phone.',
+        ok: true,
+      );
 }
 
 Future<BacklogResult> _run(
@@ -165,6 +159,7 @@ Future<BacklogResult> _run(
     ),
     ping: api.serverVersion,
     leftOut: () => leftOutOf(db, settings),
+    held: PauseGate(settings, media).hold,
     engine: engine,
     nowMs: clock,
     report: report,

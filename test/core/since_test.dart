@@ -115,6 +115,19 @@ void main() {
   );
 
   test(
+    'the newer copy is sent while the old one is still on the phone',
+    () async {
+      final old = localAsset(1, checksum: 'same', takenMs: 1000);
+      await engine().enqueue([old], {});
+      from = 3000;
+      final copy = localAsset(2, checksum: 'same', takenMs: 4000);
+      await engine().enqueue([old, copy], {});
+      await engine().run();
+      expect(server.byChecksum.keys, ['same']);
+    },
+  );
+
+  test(
     'the backlog run counts only the chosen range and says what it left out',
     () async {
       await engine().enqueue(files, {});

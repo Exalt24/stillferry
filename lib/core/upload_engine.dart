@@ -145,6 +145,17 @@ class UploadItem {
   /// True when the server already held the photo, so nothing was sent.
   final bool duplicate;
 
+  /// The same bytes found in [file]: waiting again, with a fresh count of tries.
+  UploadItem movedTo(LocalAsset file) => UploadItem(
+    localId: file.id,
+    checksum: checksum,
+    path: file.path,
+    name: file.name,
+    takenMs: file.takenMs,
+    modifiedMs: file.modifiedMs,
+    uploadUrl: uploadUrl,
+  );
+
   UploadItem copyWith({
     UploadStatus? status,
     int? attempts,
@@ -178,7 +189,12 @@ abstract class UploadStore {
   Future<List<UploadItem>> items();
 
   Future<void> put(UploadItem item);
+
+  Future<void> remove(int localId);
 }
+
+/// What holds transfers back right now: the person's own pause or Stop, the network, the charger.
+enum Hold { none, paused, stopped, wifi, charger }
 
 /// Decides whether the run may use the network right now (unmetered only, charging, battery).
 abstract class RunGate {
@@ -287,8 +303,10 @@ class UploadEngine {
     Iterable<LocalAsset> local,
     Set<String> remoteChecksums,
   ) async {
-    final existing = await store.items();
     final from = await cutoff();
+    final files = local.toList();
+    await _followFiles(files, from);
+    final existing = await store.items();
     final queuedById = <int, String>{
       for (final i in existing) i.localId: i.checksum,
     };
@@ -298,7 +316,7 @@ class UploadEngine {
         if (i.takenMs >= from || i.status == UploadStatus.done) i.checksum,
     };
     var added = 0;
-    for (final l in local) {
+    for (final l in files) {
       final c = l.checksum;
       if (c == null || l.takenMs < from) continue;
       if (remoteChecksums.contains(c)) continue;
@@ -318,6 +336,41 @@ class UploadEngine {
       added++;
     }
     return added;
+  }
+
+  /// A row that is not sent yet follows its bytes: to the new path of a moved or renamed file, to the
+  /// other of two identical files, or out of the queue when no file holds them any more.
+  Future<void> _followFiles(List<LocalAsset> files, int from) async {
+    final byId = {for (final f in files) f.id: f};
+    // Newer first, so a row never moves to a copy the start date leaves out while another is in.
+    final byChecksum = <String, LocalAsset>{};
+    for (final f in files) {
+      final c = f.checksum;
+      if (c == null) continue;
+      final have = byChecksum[c];
+      if (have == null || (have.takenMs < from && f.takenMs >= from)) {
+        byChecksum[c] = f;
+      }
+    }
+    final gone = <int>[];
+    final moved = <UploadItem>[];
+    for (final row in await store.items()) {
+      if (row.status == UploadStatus.done) continue;
+      final here = byId[row.localId];
+      // Not read this time: nothing says it changed.
+      if (here != null && here.checksum == null) continue;
+      final same = here != null && here.checksum == row.checksum;
+      if (same && here.path == row.path) continue;
+      final next = same ? here : byChecksum[row.checksum];
+      gone.add(row.localId);
+      if (next != null) moved.add(row.movedTo(next));
+    }
+    for (final id in gone) {
+      await store.remove(id);
+    }
+    for (final row in moved) {
+      await store.put(row);
+    }
   }
 
   /// Gives every file that was given up on another round of tries.

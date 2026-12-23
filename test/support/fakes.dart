@@ -17,6 +17,9 @@ class MemStore implements UploadStore {
   Future<List<UploadItem>> items() async => rows.values.toList();
 
   @override
+  Future<void> remove(int localId) async => rows.remove(localId);
+
+  @override
   Future<void> put(UploadItem item) async {
     rows[item.localId] = item;
     history.add(item);

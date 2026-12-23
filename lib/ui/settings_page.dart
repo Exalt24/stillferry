@@ -14,6 +14,22 @@ import 'thumbnail_cache.dart';
 const String privacyPolicyUrl =
     'https://exalt24.github.io/stillferry/privacy.html';
 
+/// The question before a storage limit takes files off the phone. It says only what was checked.
+String capWarning(
+  ({int files, int bytes}) lost, {
+  required bool unchecked,
+  required int stays,
+}) {
+  final leave = lost.files == 1 ? 'leaves' : 'leave';
+  final server = unchecked
+      ? 'Your server could not be checked just now, so make sure it still has ${lost.files == 1 ? 'it' : 'them'}.'
+      : 'Your server had ${lost.files == 1 ? 'it' : 'them'} when it was last checked.';
+  final rest = stays == 0
+      ? ''
+      : ' ${itemCount(stays)} your server may not have ${stays == 1 ? 'stays' : 'stay'}.';
+  return '${itemCount(lost.files)}, ${formatBytes(lost.bytes)}, $leave this phone. $server$rest';
+}
+
 /// Server, downloads, backup, help.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
@@ -77,8 +93,9 @@ class _SettingsPageState extends State<SettingsPage>
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Sign out?'),
+        scrollable: true,
         content: const Text(
-          'Downloads and backup stop. Files on this phone and your server stay.',
+          'Downloads and backup stop, and Stillferry forgets which albums and rules you keep. Files on this phone and your server stay.',
         ),
         actions: <Widget>[
           TextButton(
@@ -111,12 +128,19 @@ class _SettingsPageState extends State<SettingsPage>
       final lost = await keep.capPreview(limit);
       if (!mounted) return;
       if (lost.files > 0) {
+        final caveats = await keep.capCaveats(limit);
+        if (!mounted) return;
         final yes = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Remove older files?'),
+            scrollable: true,
             content: Text(
-              '${itemCount(lost.files)}, ${formatBytes(lost.bytes)}, leave this phone. They stay on your server.',
+              capWarning(
+                lost,
+                unchecked: caveats.unchecked,
+                stays: caveats.stays,
+              ),
             ),
             actions: <Widget>[
               TextButton(

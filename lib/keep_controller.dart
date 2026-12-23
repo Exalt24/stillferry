@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:stillferry_media/stillferry_media.dart';
 
 import 'app_controller.dart';
-import 'background/background.dart';
 import 'background/keep_run.dart';
 import 'config.dart';
 import 'core/albums.dart';
@@ -180,7 +179,10 @@ class AlbumDetail {
 /// The albums on the server and the ones kept on the phone. Downloading is done by the long run and
 /// the periodic job; this only changes what is asked for and shows where it stands.
 class KeepController extends ChangeNotifier {
-  KeepController(this.app) : store = SqliteKeepStore(app.db);
+  KeepController(this.app) : store = SqliteKeepStore(app.db) {
+    _config = app.server;
+    app.addListener(_serverMayHaveChanged);
+  }
 
   final AppController app;
   final SqliteKeepStore store;
@@ -216,7 +218,26 @@ class KeepController extends ChangeNotifier {
   Timer? _poll;
   bool _reloading = false;
   bool _disposed = false;
-  String? _server;
+
+  /// The server and key the list of albums came from.
+  ServerConfig? _config;
+  bool _stale = false;
+
+  /// Android 10 puts kept videos under Movies, so the folders named on screen include it.
+  bool videosUnderMovies = false;
+
+  void _serverMayHaveChanged() {
+    final server = app.server;
+    if (identical(server, _config) || server == null) return;
+    _config = server;
+    albums = null;
+    albumsError = null;
+    if (loadingAlbums) {
+      _stale = true;
+    } else {
+      unawaited(loadAlbums());
+    }
+  }
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -230,6 +251,7 @@ class KeepController extends ChangeNotifier {
       const Duration(seconds: 1),
       (_) => unawaited(reload()),
     );
+    videosUnderMovies = await media.videosUnderMovies();
     await reload();
     await loadAlbums();
   }
@@ -237,30 +259,48 @@ class KeepController extends ChangeNotifier {
   /// Back on screen: look at what is still on the phone and ask the server again.
   Future<void> resume() async {
     if (app.server == null) return;
-    if (kept.isNotEmpty) {
-      final engine = await _engine();
-      await engine.check();
-      await reload();
-      await _run();
-    }
+    if (kept.isNotEmpty) await _bringUpToDate();
     await loadAlbums();
+  }
+
+  /// Looks at the phone and asks the server here, without a notification; the long run is started only
+  /// when that leaves something to download.
+  Future<void> _bringUpToDate() async {
+    final api = app.api;
+    if (api == null) return;
+    try {
+      await runKeep(
+        app.db,
+        media,
+        app.settings,
+        api,
+        owner: 'app',
+        deadlineMs: DateTime.now().millisecondsSinceEpoch,
+      );
+    } on ApiException catch (e) {
+      albumsError = albumMessage(e);
+    }
+    await _carryOn();
   }
 
   Future<void> loadAlbums() async {
     final api = app.api;
     if (api == null || loadingAlbums) return;
-    if (_server != app.server?.url) albums = null;
-    _server = app.server?.url;
     loadingAlbums = true;
     albumsError = null;
     _notify();
     try {
-      albums = await api.albums();
+      final found = await api.albums();
+      if (!_stale) albums = found;
     } on ApiException catch (e) {
-      albumsError = albumMessage(e);
+      if (!_stale) albumsError = albumMessage(e);
     } finally {
       loadingAlbums = false;
       _notify();
+    }
+    if (_stale) {
+      _stale = false;
+      await loadAlbums();
     }
   }
 
@@ -271,7 +311,8 @@ class KeepController extends ChangeNotifier {
           : 'The server refused your key',
     ApiFailure.network || ApiFailure.timeout => 'Your server is not reachable',
     ApiFailure.certificate => 'The certificate is not the one you accepted',
-    ApiFailure.rejected => 'This album is no longer on your server',
+    ApiFailure.rejected =>
+      'This album was deleted or is no longer shared with you',
     ApiFailure.server => 'The server had a problem, try again',
     ApiFailure.notImmich => 'No Immich server at that address',
   };
@@ -388,11 +429,14 @@ class KeepController extends ChangeNotifier {
   Future<({int files, int bytes})> capPreview(int limit) async =>
       (await _engine()).capPreview(limit);
 
+  Future<({bool unchecked, int stays})> capCaveats(int limit) async =>
+      (await _engine()).capCaveats(limit);
+
   Future<void> setCap(int? bytes) async {
     await app.settings.setStorageCap(bytes);
     await (await _engine()).settle();
     await reload();
-    if (kept.isNotEmpty) await _run();
+    await _carryOn();
   }
 
   Future<void> setAttach(bool value) async {
@@ -401,9 +445,8 @@ class KeepController extends ChangeNotifier {
     await reload();
   }
 
-  Future<void> _run() async {
-    await media.startBacklog(wifiOnly: app.wifiOnly);
-    await enqueueResume(wifiOnly: app.wifiOnly);
+  Future<void> _carryOn() async {
+    await app.continueDownloads();
     await app.schedule();
     await reload();
   }
@@ -419,7 +462,7 @@ class KeepController extends ChangeNotifier {
     await engine.keep(album, detail.assets);
     await media.clearStopPressed();
     await media.requestNotifications();
-    await _run();
+    await _carryOn();
     return null;
   }
 
@@ -428,12 +471,13 @@ class KeepController extends ChangeNotifier {
     await app.schedule();
     await reload();
     // Under a storage limit the room freed here goes to files that were left out.
-    if (kept.any((v) => v.waiting > 0)) await _run();
+    if (kept.any((v) => v.waiting > 0)) await _carryOn();
     return released;
   }
 
-  Future<void> approveRemoval(String albumId) async {
-    final held = viewOf(albumId)?.album.held;
+  /// [shown] are the items the question was about.
+  Future<void> approveRemoval(String albumId, [Set<String>? shown]) async {
+    final held = shown ?? viewOf(albumId)?.album.held;
     if (held == null) return;
     await (await _engine()).approveRemoval(albumId, held);
     await reload();
@@ -446,17 +490,27 @@ class KeepController extends ChangeNotifier {
     await reload();
   }
 
+  /// Asks for the files again. A pause or a Stop still holds.
   Future<void> downloadAgain() async {
     await (await _engine()).fetchAgain();
-    await resumeDownloads();
+    await reload();
+    await _carryOn();
   }
 
-  /// "Check now", and "Resume" after a pause or the notification's Stop.
+  /// "Check now" and "Try again": asks the server, and lifts neither a pause nor a Stop.
+  Future<void> checkNow() async {
+    await app.settings.setFlag(SettingKeys.authFailed, false);
+    app.authFailed = false;
+    await _bringUpToDate();
+  }
+
+  /// "Resume" and "Download now".
   Future<void> resumeDownloads() async {
     await app.settings.setFlag(SettingKeys.keepPaused, false);
     await app.settings.setFlag(SettingKeys.authFailed, false);
+    app.authFailed = false;
     await media.clearStopPressed();
-    await _run();
+    await _bringUpToDate();
   }
 
   Future<void> setPaused(bool value) async {
@@ -471,7 +525,7 @@ class KeepController extends ChangeNotifier {
   Future<void> setChargingOnly(bool value) async {
     await app.settings.setFlag(SettingKeys.chargingOnly, value);
     await reload();
-    if (kept.isNotEmpty) await _run();
+    await _carryOn();
   }
 
   /// Signed out: nothing kept any more, the files stay.
@@ -481,13 +535,14 @@ class KeepController extends ChangeNotifier {
     kept = const <KeptView>[];
     bytes = 0;
     _signature = '';
-    _server = null;
+    _config = null;
     _notify();
   }
 
   @override
   void dispose() {
     _disposed = true;
+    app.removeListener(_serverMayHaveChanged);
     _poll?.cancel();
     super.dispose();
   }

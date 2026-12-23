@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:stillferry_media/stillferry_media.dart';
 
+import '../core/albums.dart';
 import '../core/keep_engine.dart';
 import '../core/sizes.dart';
 import '../keep_controller.dart';
 import 'album_page.dart';
+import 'notice.dart';
 import 'thumbnail_cache.dart';
 
 /// What holds the downloads up, in a sentence and the button that deals with it.
@@ -54,20 +56,16 @@ class KeptNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final notice = keptNotice(keep);
     if (notice == null) return const SizedBox.shrink();
-    return Material(
-      color: Theme.of(context).colorScheme.tertiaryContainer,
-      child: ListTile(
-        title: Semantics(
-          liveRegion: true,
-          child: Text(notice.text, key: const ValueKey<String>('kept-notice')),
-        ),
-        trailing: notice.action == null
-            ? null
-            : TextButton(
-                onPressed: keep.resumeDownloads,
-                child: Text(notice.action!),
-              ),
-      ),
+    final action = notice.action;
+    return Notice(
+      text: notice.text,
+      textKey: const ValueKey<String>('kept-notice'),
+      // The count of what is left changes with every file.
+      live: action != null || keep.running != BacklogState.running,
+      action: action,
+      onAction: action == 'Resume' || action == 'Download now'
+          ? keep.resumeDownloads
+          : keep.checkNow,
     );
   }
 }
@@ -89,7 +87,7 @@ class KeptPage extends StatelessWidget {
             key: const ValueKey<String>('check-now'),
             tooltip: 'Check now',
             icon: const Icon(Icons.sync),
-            onPressed: keep.resumeDownloads,
+            onPressed: keep.checkNow,
           ),
         ],
       ),
@@ -164,6 +162,47 @@ class _KeptCard extends StatelessWidget {
     ),
   );
 
+  static String _goneText(KeptAlbum album) {
+    if (rulePerson(album.id) != null) {
+      return 'This person is no longer on your server.';
+    }
+    if (isRule(album.id)) return 'Your server no longer answers for this rule.';
+    return album.owned
+        ? 'No longer on your server.'
+        : 'No longer shared with you.';
+  }
+
+  /// Held items may be gone from the server, so taking them off the phone is asked about.
+  Future<void> _removeHeld(BuildContext context) async {
+    final album = view.album;
+    final shown = <String>{...album.held};
+    final count = itemCount(shown.length);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove from this phone?'),
+        scrollable: true,
+        content: Text(
+          isRule(album.id)
+              ? '$count no longer match this rule. Your server may not have them any more, so this phone may be the only place left.'
+              : '$count left this album on your server and may have been deleted there. This phone may be the only place left with them.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('held-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) await keep.approveRemoval(album.id, shown);
+  }
+
   @override
   Widget build(BuildContext context) {
     final album = view.album;
@@ -180,7 +219,8 @@ class _KeptCard extends StatelessWidget {
             subtitle: Text(
               '${view.onPhone} of ${view.total} on this phone, ${formatBytes(view.bytes)}'
               // With everything saved in another album's folder there is no folder of its own.
-              '${view.total > 0 && view.inOtherFolder == view.total ? '' : '\nFolder: Pictures/Stillferry/${album.folder}'}',
+              '${view.total > 0 && view.inOtherFolder == view.total ? '' : '\nFolder: Pictures/Stillferry/${album.folder}'
+                        '${keep.videosUnderMovies ? ', videos in Movies/Stillferry/${album.folder}' : ''}'}',
             ),
             isThreeLine: !(view.total > 0 && view.inOtherFolder == view.total),
             trailing: IconButton(
@@ -211,7 +251,7 @@ class _KeptCard extends StatelessWidget {
           if (album.problem == AlbumProblem.gone)
             _problem(
               context,
-              'No longer on your server. The files stay until you stop keeping it.',
+              '${_goneText(album)} The files stay until you stop keeping it.',
             ),
           if (album.problem == AlbumProblem.incomplete)
             _problem(
@@ -221,7 +261,9 @@ class _KeptCard extends StatelessWidget {
           if (held > 0)
             _problem(
               context,
-              '${itemCount(held)} left this album on your server.',
+              isRule(album.id)
+                  ? '${itemCount(held)} no longer match this rule.'
+                  : '${itemCount(held)} left this album on your server.',
               <Widget>[
                 TextButton(
                   key: const ValueKey<String>('held-keep'),
@@ -230,7 +272,7 @@ class _KeptCard extends StatelessWidget {
                 ),
                 FilledButton.tonal(
                   key: const ValueKey<String>('held-remove'),
-                  onPressed: () => keep.approveRemoval(album.id),
+                  onPressed: () => _removeHeld(context),
                   child: const Text('Remove from phone'),
                 ),
               ],

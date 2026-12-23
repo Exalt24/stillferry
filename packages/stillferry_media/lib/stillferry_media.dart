@@ -206,12 +206,22 @@ class MediaStoreClient {
     return raw == null ? null : KeptMedia.fromMap(raw);
   }
 
-  /// The person pressed Stop on the notification and has not resumed since.
-  Future<bool> stopPressed() async =>
-      (await _channel.invokeMethod<bool>('stopPressed')) ?? false;
+  /// The person pressed Stop on the notification and has not resumed since. The press holds downloads
+  /// and [uploads] apart, so that resuming one does not resume the other.
+  Future<bool> stopPressed({bool uploads = false}) async =>
+      (await _channel.invokeMethod<bool>('stopPressed', <String, Object?>{
+        'uploads': uploads,
+      })) ??
+      false;
 
-  Future<void> clearStopPressed() =>
-      _channel.invokeMethod<void>('clearStopPressed');
+  Future<void> clearStopPressed({bool uploads = false}) =>
+      _channel.invokeMethod<void>('clearStopPressed', <String, Object?>{
+        'uploads': uploads,
+      });
+
+  /// Android 10 files kept videos under Movies, not Pictures.
+  Future<bool> videosUnderMovies() async =>
+      (await _channel.invokeMethod<bool>('videosUnderMovies')) ?? false;
 
   /// The network in use is mobile data or another one Android counts as metered.
   Future<bool> isMetered() async =>

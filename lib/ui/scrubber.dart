@@ -29,6 +29,9 @@ class TimelineScrubber extends StatefulWidget {
     required this.layout,
   });
 
+  /// The handle is the only place that drags, and this wide and tall: the rest of the edge scrolls.
+  static const double touchWidth = 48;
+
   final ScrollController controller;
   final TimelineLayout layout;
 
@@ -37,7 +40,7 @@ class TimelineScrubber extends StatefulWidget {
 }
 
 class _TimelineScrubberState extends State<TimelineScrubber> {
-  static const double thumbHeight = 44;
+  static const double thumbHeight = TimelineScrubber.touchWidth;
   bool _dragging = false;
 
   double get _max => widget.controller.hasClients
@@ -51,82 +54,93 @@ class _TimelineScrubberState extends State<TimelineScrubber> {
     widget.controller.jumpTo(offsetForFraction(fraction, _max));
   }
 
+  /// Where the finger is on the track, which the handle's own position moves along.
+  double _onTrack(Offset global) =>
+      (context.findRenderObject()! as RenderBox).globalToLocal(global).dy;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, box) {
         final track = box.maxHeight;
-        return GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onVerticalDragStart: (d) {
-            setState(() => _dragging = true);
-            _dragTo(d.localPosition.dy, track);
-          },
-          onVerticalDragUpdate: (d) => _dragTo(d.localPosition.dy, track),
-          onVerticalDragEnd: (_) => setState(() => _dragging = false),
-          child: AnimatedBuilder(
-            animation: widget.controller,
-            builder: (context, _) {
-              final offset = widget.controller.hasClients
-                  ? widget.controller.offset
-                  : 0.0;
-              final fraction = fractionForOffset(offset, _max);
-              final top = fraction * (track - thumbHeight);
-              final day = widget.layout.groups.isEmpty
-                  ? null
-                  : widget.layout.groups[widget.layout.sectionAt(offset)].day;
-              return Stack(
-                clipBehavior: Clip.none,
-                children: <Widget>[
-                  if (_dragging && day != null)
-                    Positioned(
-                      right: 30,
-                      top: top + 4,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
+        return AnimatedBuilder(
+          animation: widget.controller,
+          builder: (context, _) {
+            final offset = widget.controller.hasClients
+                ? widget.controller.offset
+                : 0.0;
+            final fraction = fractionForOffset(offset, _max);
+            final top = fraction * (track - thumbHeight);
+            final day = widget.layout.groups.isEmpty
+                ? null
+                : widget.layout.groups[widget.layout.sectionAt(offset)].day;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: <Widget>[
+                if (_dragging && day != null)
+                  Positioned(
+                    right: 30,
+                    top: top + 4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.inverseSurface,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Text(
+                        monthDayLabel(day),
+                        key: const ValueKey<String>('scrubber-label'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onInverseSurface,
                         ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.inverseSurface,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Text(
-                          monthDayLabel(day),
-                          key: const ValueKey<String>('scrubber-label'),
-                          style: TextStyle(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onInverseSurface,
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  key: const ValueKey<String>('scrubber-handle'),
+                  right: 0,
+                  top: top,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onVerticalDragStart: (d) {
+                      setState(() => _dragging = true);
+                      _dragTo(_onTrack(d.globalPosition), track);
+                    },
+                    onVerticalDragUpdate: (d) =>
+                        _dragTo(_onTrack(d.globalPosition), track),
+                    onVerticalDragEnd: (_) => setState(() => _dragging = false),
+                    child: SizedBox(
+                      width: TimelineScrubber.touchWidth,
+                      height: thumbHeight,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Container(
+                          key: const ValueKey<String>('scrubber-thumb'),
+                          width: 24,
+                          height: thumbHeight,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary
+                                .withValues(alpha: _dragging ? 1 : 0.7),
+                            borderRadius: const BorderRadius.horizontal(
+                              left: Radius.circular(12),
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.unfold_more,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         ),
                       ),
                     ),
-                  Positioned(
-                    right: 0,
-                    top: top,
-                    child: Container(
-                      key: const ValueKey<String>('scrubber-thumb'),
-                      width: 24,
-                      height: thumbHeight,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary
-                            .withValues(alpha: _dragging ? 1 : 0.7),
-                        borderRadius: const BorderRadius.horizontal(
-                          left: Radius.circular(12),
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.unfold_more,
-                        size: 18,
-                        color: Theme.of(context).colorScheme.onPrimary,
-                      ),
-                    ),
                   ),
-                ],
-              );
-            },
-          ),
+                ),
+              ],
+            );
+          },
         );
       },
     );

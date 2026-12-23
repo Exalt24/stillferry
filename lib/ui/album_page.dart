@@ -9,6 +9,7 @@ import '../core/upload_engine.dart';
 import '../keep_controller.dart';
 import 'albums_page.dart';
 import 'kept_page.dart';
+import 'notice.dart';
 import 'thumb.dart';
 import 'thumbnail_cache.dart';
 import 'viewer_page.dart';
@@ -68,6 +69,7 @@ Future<bool> confirmStopKeeping(BuildContext context, KeptView view) async {
             ? 'Stop keeping these?'
             : 'Stop keeping this album?',
       ),
+      scrollable: true,
       content: Text(stopKeepingText(view)),
       actions: <Widget>[
         TextButton(
@@ -231,18 +233,11 @@ class _AlbumPageState extends State<AlbumPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       if (error != null)
-                        Material(
-                          color: theme.colorScheme.tertiaryContainer,
-                          child: ListTile(
-                            title: Semantics(
-                              liveRegion: true,
-                              child: Text('$error.'),
-                            ),
-                            trailing: TextButton(
-                              onPressed: _load,
-                              child: const Text('Try again'),
-                            ),
-                          ),
+                        Notice(
+                          text: '$error.',
+                          live: true,
+                          action: 'Try again',
+                          onAction: _load,
                         ),
                       SwitchListTile(
                         key: const ValueKey<String>('keep-switch'),

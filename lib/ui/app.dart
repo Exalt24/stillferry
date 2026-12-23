@@ -69,14 +69,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (connected && !_wasConnected) {
       _tab = 0;
       _keep.start();
-    } else if (connected && widget.controller.server?.url != _url) {
-      _keep.loadAlbums();
     }
-    _url = widget.controller.server?.url;
     _wasConnected = connected;
   }
-
-  String? _url;
 
   @override
   void dispose() {

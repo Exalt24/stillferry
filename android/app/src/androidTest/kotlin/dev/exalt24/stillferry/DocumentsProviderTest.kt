@@ -104,6 +104,51 @@ class DocumentsProviderTest {
         assertTrue(children("root").isNotEmpty())
     }
 
+    private fun error(id: String): String =
+        context.contentResolver.query(DocumentsContract.buildChildDocumentsUri(authority, id), null, null, null, null)!!
+            .use { it.extras.getString(DocumentsContract.EXTRA_ERROR) ?: "" }
+
+    @Test
+    fun aRefusedKeyIsNotCalledAnUnreachableServer() = asPicker {
+        settings("server_url" to args.getString("url")!!, "api_key" to "not-the-key")
+        val said = error("root")
+        assertTrue(said, said.contains("refused your key"))
+        assertFalse(said, said.contains("not reachable"))
+    }
+
+    /** A shell command, finished before this returns. */
+    private fun shell(command: String) =
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
+            .use { it.readBytes() }
+
+    private fun metered(on: Boolean) {
+        // Without Wi-Fi the emulator is left on its mobile network, which is metered.
+        shell(if (on) "svc wifi disable" else "svc wifi enable")
+        val network = context.getSystemService(android.net.ConnectivityManager::class.java)
+        repeat(300) { if (network.isActiveNetworkMetered != on) Thread.sleep(100) }
+        assertEquals("the network did not change", on, network.isActiveNetworkMetered)
+    }
+
+    @Test
+    fun withWifiOnlyNoOriginalComesOverMobileData() {
+        metered(true)
+        try {
+            asPicker {
+                java.io.File(context.cacheDir, "attach").deleteRecursively()
+                val album = children("root").first { it[Document.COLUMN_DISPLAY_NAME] == args.getString("album") }
+                val wanted = children(album[Document.COLUMN_DOCUMENT_ID]!!)
+                    .first { it[Document.COLUMN_DISPLAY_NAME] == args.getString("file") }
+                val uri = DocumentsContract.buildDocumentUri(authority, wanted[Document.COLUMN_DOCUMENT_ID])
+                val refused = runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes() } }
+                assertTrue("downloaded over a metered network", refused.isFailure)
+                settings("server_url" to args.getString("url")!!, "api_key" to key, "wifi_only" to "0")
+                assertTrue(context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }.isNotEmpty())
+            }
+        } finally {
+            metered(false)
+        }
+    }
+
     @Test
     fun onlyTheSystemPickerMayBrowse() {
         val provider = context.packageManager.resolveContentProvider(authority, 0)!!

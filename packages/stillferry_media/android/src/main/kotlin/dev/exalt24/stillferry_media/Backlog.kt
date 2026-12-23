@@ -44,8 +44,9 @@ object Backlog {
 
     /** Whether the run is fetching or sending, and what its notification says. Set by the Dart side. */
     private var downloading = true
-    /** Set by the notification's Stop, read by the run before it takes more work. */
+    /** Set by the notification's Stop, read by the run before it takes more work: downloads, uploads. */
     const val STOP_KEY = "stop_pressed"
+    const val STOP_UPLOADS_KEY = "stop_uploads_pressed"
 
     private var engine: FlutterEngine? = null
     private var onFinished: (() -> Unit)? = null
@@ -261,7 +262,10 @@ class BacklogService : Service() {
 
 class BacklogStopReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        context.getSharedPreferences("stillferry_media", Context.MODE_PRIVATE).edit().putBoolean(Backlog.STOP_KEY, true).apply()
+        context.getSharedPreferences("stillferry_media", Context.MODE_PRIVATE).edit()
+            .putBoolean(Backlog.STOP_KEY, true)
+            .putBoolean(Backlog.STOP_UPLOADS_KEY, true)
+            .apply()
         Backlog.stop(context)
     }
 }

@@ -27,19 +27,22 @@ class KeepGate implements RunGate {
   final AppSettings settings;
   final MediaStoreClient media;
 
-  @override
-  Future<bool> allowed() async {
-    if (await settings.flag(SettingKeys.keepPaused)) return false;
-    if (await media.stopPressed()) return false;
+  Future<Hold> hold() async {
+    if (await settings.flag(SettingKeys.keepPaused)) return Hold.paused;
+    if (await media.stopPressed()) return Hold.stopped;
     if (await settings.flag(SettingKeys.wifiOnly, fallback: true) &&
         await media.isMetered()) {
-      return false;
+      return Hold.wifi;
     }
-    if (await settings.flag(SettingKeys.chargingOnly)) {
-      return media.isCharging();
+    if (await settings.flag(SettingKeys.chargingOnly) &&
+        !await media.isCharging()) {
+      return Hold.charger;
     }
-    return true;
+    return Hold.none;
   }
+
+  @override
+  Future<bool> allowed() async => await hold() == Hold.none;
 }
 
 Future<Directory> partsDirectory() async => Directory(

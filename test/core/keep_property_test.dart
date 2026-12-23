@@ -51,6 +51,21 @@ Future<void> _world(int seed) async {
     cap: () async => limit,
   );
 
+  /// Bytes on the phone of files the server may no longer have.
+  Future<int> onlyBytes() async {
+    final safe = <String>{}, unsure = <String>{};
+    for (final a in store.albumRows.values) {
+      for (final m in await store.members(a.id)) {
+        final doubt = a.problem == AlbumProblem.gone || a.held.contains(m.id);
+        (doubt ? unsure : safe).add(m.checksum);
+      }
+    }
+    final only = unsure.difference(safe);
+    return store.fileRows.values
+        .where((f) => f.state == KeptState.done && only.contains(f.checksum))
+        .fold<int>(0, (n, f) => n + f.size);
+  }
+
   Future<void> syncStep() async {
     final before = phone.deleted.length;
     final had = {
@@ -169,8 +184,14 @@ Future<void> _world(int seed) async {
         final held = store.fileRows.values
             .where((f) => f.state == KeptState.done)
             .fold<int>(0, (n, f) => n + f.size);
+        final only = await onlyBytes();
         if (limit != null) {
-          expect(held, lessThanOrEqualTo(limit), reason: 'seed $seed: limit');
+          // What the server may no longer have stays, limit or not.
+          expect(
+            held,
+            lessThanOrEqualTo(max(limit, only)),
+            reason: 'seed $seed: limit',
+          );
         }
     }
     expect(phone.deletedEdited, 0, reason: 'seed $seed: deleted an edit');
@@ -217,7 +238,11 @@ Future<void> _world(int seed) async {
     final held = store.fileRows.values
         .where((f) => f.state == KeptState.done)
         .fold<int>(0, (n, f) => n + f.size);
-    expect(held, lessThanOrEqualTo(most), reason: 'seed $seed: over the limit');
+    expect(
+      held,
+      lessThanOrEqualTo(max(most, await onlyBytes())),
+      reason: 'seed $seed: over the limit',
+    );
     for (final row in store.fileRows.values) {
       if (row.state != KeptState.capped) continue;
       expect(

@@ -53,13 +53,18 @@ class _CapDialogState extends State<CapDialog> {
     final on = bytes == (widget.current ?? 0);
     return SimpleDialogOption(
       onPressed: () => Navigator.of(context).pop(bytes),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Semantics(
         selected: on,
-        child: Row(
-          children: <Widget>[
-            Expanded(child: Text(label)),
-            if (on) const Icon(Icons.radio_button_checked, size: 20),
-          ],
+        child: ConstrainedBox(
+          // Big enough to touch.
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: <Widget>[
+              Expanded(child: Text(label)),
+              if (on) const Icon(Icons.radio_button_checked, size: 20),
+            ],
+          ),
         ),
       ),
     );

@@ -1,3 +1,293 @@
-00:04 +219: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: the scrubber label names the day under the thumb at mid track
-00:04 +220: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: monthDayLabel is month, day, year
-00:04 +221: All tests passed!
+00:00 +0: loading C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart
+00:00 +0: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: the last notification names what is not on the phone
+00:00 +1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: the last notification a finished backup gives way to a download problem
+00:00 +2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: the last notification a file moved while the run was going is looked for
+00:00 +3: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: the queue a row moves to the copy the start date takes in
+00:00 +4: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers each hold on uploads is named
+00:00 +5: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers each hold on uploads is named
+00:00 +6: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers each hold on uploads is named
+00:00 +7: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers each hold on uploads is named
+00:00 +8: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers each hold on uploads is named
+00:00 +9: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers each hold on uploads is named
+00:00 +10: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers each hold on uploads is named
+00:00 +11: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers each hold on uploads is named
+00:00 +12: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +13: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +14: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +15: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +16: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +17: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +18: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +19: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +20: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +21: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +22: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +23: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +24: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +25: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +26: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +27: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +28: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +29: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +30: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +31: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +32: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +33: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +34: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +35: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +36: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +37: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +38: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +39: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +40: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +41: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +42: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +43: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +44: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +45: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +46: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +47: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +48: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +49: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +50: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +51: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +52: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +53: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off
+00:00 +54: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
+00:00 +55: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
+00:00 +56: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
+00:00 +57: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
+00:00 +58: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
+00:00 +59: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it
+00:00 +60: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it
+00:00 +61: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it
+00:00 +62: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it
+00:00 +63: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it
+00:00 +64: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it
+00:00 +65: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it
+00:00 +66: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it
+00:00 +67: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it
+00:00 +68: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:00 +69: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:00 +70: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:00 +71: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:00 +72: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:00 +73: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:00 +74: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:00 +75: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:00 +76: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:00 +77: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:00 +78: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:00 +79: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:00 +80: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +81: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +82: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +83: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +84: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +85: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +86: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +87: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +88: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +89: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +90: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +91: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +92: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +93: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right
+00:01 +94: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +95: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +96: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +97: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +98: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +99: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +100: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +101: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +102: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +103: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +104: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +105: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +106: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +107: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +108: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +109: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +110: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +111: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +112: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +113: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +114: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +115: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +116: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +117: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +118: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +119: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +120: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +121: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +122: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +123: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +124: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +125: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +126: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +127: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +128: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +129: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +130: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +131: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +132: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +133: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +134: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +135: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +136: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +137: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +138: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +139: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +140: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +141: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +142: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +143: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +144: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +145: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +146: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +147: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +148: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +149: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +150: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +151: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +152: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +153: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +154: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +155: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +156: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +157: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +158: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +159: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +160: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:01 +161: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +162: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +163: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +164: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +165: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +166: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +167: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +168: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +169: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +170: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +171: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +172: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +173: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +174: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +175: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +176: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +177: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +178: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +179: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +180: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds
+00:02 +181: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +182: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +183: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +184: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +185: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +186: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +187: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +188: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +189: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +190: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +191: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +192: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +193: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +194: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +195: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +196: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +197: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +198: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +199: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +200: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +201: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +202: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +203: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +204: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +205: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +206: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:03 +207: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:03 +208: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:03 +209: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:03 +210: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:03 +211: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:03 +212: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +213: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +214: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +215: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +216: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +217: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +218: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +219: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +220: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +221: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +222: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +223: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +224: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +225: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +226: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +227: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:03 +228: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +229: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +230: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +231: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +232: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +233: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +234: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +235: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +236: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +237: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +238: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +239: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +240: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +241: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +242: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +243: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +244: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +245: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +246: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +247: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +248: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +249: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +250: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +251: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +252: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +253: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +254: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +255: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +256: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +257: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +258: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +259: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +260: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +261: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +262: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +263: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +264: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:04 +265: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:05 +266: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:05 +267: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:05 +268: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:05 +269: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:05 +270: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:05 +271: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:05 +272: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:05 +273: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums
+00:07 +274: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end a good backup does not hide a failed download
+00:07 +275: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end albums on the phone and nothing wrong is up to date
+00:08 +276: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause after the notification Stop the periodic job sends nothing
+00:08 +277: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause after the notification Stop opening the app starts no run
+00:08 +278: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause after Stop on the card the periodic job sends nothing
+00:08 +279: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause Back up now lifts the Stop
+00:08 +280: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause pause on uploads leaves downloads going
+00:09 +281: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause Stop on uploads leaves downloads going
+00:09 +282: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause a new key leaves uploads paused
+00:09 +283: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause Download again leaves downloads paused
+00:10 +284: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what starts a run reopening with everything on the phone starts none
+00:10 +285: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what starts a run reopening off Wi-Fi with files waiting starts none
+00:10 +286: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what starts a run reopening with files waiting starts one
+00:10 +287: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what starts a run opening with backup on but off Wi-Fi starts none
+00:11 +288: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what starts a run opening with only a given up file starts none
+00:11 +289: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what starts a run turning Wi-Fi only off starts the waiting downloads
+00:12 +290: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: a changed key reloads the albums
+00:12 +291: All tests passed!

@@ -23,10 +23,6 @@ FEATURE copy_plain | USED | lib/ui/kept_page.dart, lib/core/backup_status.dart |
 FEATURE consistency | USED | lib/ui/app.dart | one seed colour builds the light and dark themes, one bottom bar | tested: test/ui/status_card_test.dart
 FEATURE input_safety | USED | lib/data/server_url.dart, lib/core/keep_engine.dart | the address is parsed and the key's permissions read before either is saved; album names are made safe folder names | tested: test/core/keep_engine_test.dart
 
-GAP_ROUND 1 | agents=1 | angles=device screens,copy,accessibility | found=3 | fixed=3 | report=docs/gap/gap-round-1.md
-GAP_ROUND 2 | agents=1 | angles=certificate,help,ledger | found=0 | fixed=0 | report=docs/gap/gap-round-2.md
+GAP_ROUND 1 | agents=3 | angles=failures and data safety,screens copy and demo,accessibility and settings | found=19 | fixed=19 | report=docs/gap/review-round-1.md
 
-GAP_ROUND 3 | agents=1 | angles=font scale,offline states,settings | found=1 | fixed=1 | report=docs/gap/gap-round-3.md
-GAP_ROUND 4 | agents=1 | angles=storage limit,file picker,accessibility | found=0 | fixed=0 | report=docs/gap/gap-round-4.md
-
-*Rounds 1 and 2 swept version 1.1, rounds 3 and 4 the 2.0 screens. Each round was one reviewer, under the three the standard asks for, so `webapp_features.py check` reports the four rounds on that count.*
+*Before this round, four single-reviewer passes ran (docs/gap/gap-round-1.md to gap-round-4.md). They are kept as history and are not counted, since a round needs three reviewers.*
