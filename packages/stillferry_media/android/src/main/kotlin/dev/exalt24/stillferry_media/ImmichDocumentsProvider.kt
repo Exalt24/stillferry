@@ -1,7 +1,10 @@
 package dev.exalt24.stillferry_media
 
 import android.content.ContentUris
+import android.content.Context
 import android.content.res.AssetFileDescriptor
+import android.graphics.Bitmap
+import android.util.Size
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.database.sqlite.SQLiteDatabase
@@ -221,6 +224,9 @@ class ImmichDocumentsProvider : DocumentsProvider() {
             .sortedBy { it.second.lowercase() }
     }
 
+    /** Album names as last listed, so a folder keeps its name while the server is away. */
+    private fun names() = context!!.getSharedPreferences("stillferry_albums", Context.MODE_PRIVATE)
+
     private fun asset(id: String): Asset = keptAsset(id) ?: try {
         parse(JSONObject(text(requireServer(), "/assets/$id")))
     } catch (e: IOException) {
@@ -284,9 +290,9 @@ class ImmichDocumentsProvider : DocumentsProvider() {
             documentId == ROOT_ID -> addFolder(cursor, ROOT_ID, "Stillferry")
             documentId.startsWith(ALBUM) -> {
                 val id = documentId.removePrefix(ALBUM)
-                val name = keptAlbums().firstOrNull { it.first == id }?.second ?: server()?.let { s ->
-                    runCatching { JSONObject(text(s, "/albums/$id")).optString("albumName") }.getOrNull()
-                }
+                val name = keptAlbums().firstOrNull { it.first == id }?.second
+                    ?: names().getString(id, null)
+                    ?: server()?.let { s -> runCatching { JSONObject(text(s, "/albums/$id")).optString("albumName") }.getOrNull() }
                 addFolder(cursor, documentId, name ?: "Album")
             }
             else -> addAsset(cursor, asset(documentId.removePrefix(ASSET)))
@@ -299,7 +305,9 @@ class ImmichDocumentsProvider : DocumentsProvider() {
         val server = server() ?: return cursor
         if (parentDocumentId == ROOT_ID) {
             val albums = try {
-                albums(server)
+                albums(server).also { found ->
+                    names().edit().clear().apply { for ((id, name) in found) putString(id, name) }.apply()
+                }
             } catch (e: Exception) {
                 cursor.error = "Your server is not reachable. These albums are on this phone."
                 keptAlbums()
@@ -380,7 +388,7 @@ class ImmichDocumentsProvider : DocumentsProvider() {
         val server = requireServer()
         val id = documentId.removePrefix(ASSET)
         val file = File(cacheDir(), "thumb-$id")
-        if (!file.exists()) {
+        if (!file.exists() && !thumbnailFromPhone(id, sizeHint, file)) {
             try {
                 val connection = open(server, "/assets/$id/thumbnail?size=thumbnail")
                 val part = File.createTempFile("part", null, cacheDir())
@@ -392,6 +400,21 @@ class ImmichDocumentsProvider : DocumentsProvider() {
         }
         val opened = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
         return AssetFileDescriptor(opened, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
+    }
+
+    /** A kept file has its picture on the phone already, with no server. */
+    private fun thumbnailFromPhone(assetId: String, size: Point, out: File): Boolean {
+        val kept = keptAsset(assetId)?.let { keptFile(it.checksum) } ?: return false
+        val uri = ContentUris.withAppendedId(
+            if (keptAsset(assetId)!!.mime.startsWith("video/")) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            else MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            kept,
+        )
+        return runCatching {
+            val wanted = Size(size.x.coerceAtLeast(96), size.y.coerceAtLeast(96))
+            val bitmap = context!!.contentResolver.loadThumbnail(uri, wanted, null)
+            out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        }.getOrDefault(false)
     }
 
     companion object {

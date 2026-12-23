@@ -54,7 +54,7 @@ class _CapDialogState extends State<CapDialog> {
         const Padding(
           padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
           child: Text(
-            'When kept files would take more than this, the oldest are left out.',
+            'When kept files would take more than this, the newest that fit are kept.',
           ),
         ),
         SimpleDialogOption(

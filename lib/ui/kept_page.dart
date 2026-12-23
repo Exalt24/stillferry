@@ -162,10 +162,11 @@ class _KeptCard extends StatelessWidget {
             onTap: () => openAlbum(context, keep, cache, albumOf(view)),
             title: Text(album.name),
             subtitle: Text(
-              '${view.onPhone} of ${view.total} on this phone, ${formatBytes(view.bytes)}\n'
-              'Folder: Pictures/Stillferry/${album.folder}',
+              '${view.onPhone} of ${view.total} on this phone, ${formatBytes(view.bytes)}'
+              // With everything saved in another album's folder there is no folder of its own.
+              '${view.total > 0 && view.inOtherFolder == view.total ? '' : '\nFolder: Pictures/Stillferry/${album.folder}'}',
             ),
-            isThreeLine: true,
+            isThreeLine: !(view.total > 0 && view.inOtherFolder == view.total),
             trailing: IconButton(
               key: ValueKey<String>('remove-${album.name}'),
               tooltip: 'Stop keeping',
@@ -189,7 +190,7 @@ class _KeptCard extends StatelessWidget {
           if (view.capped > 0)
             _problem(
               context,
-              '${itemCount(view.capped)} left out by the storage limit, oldest first.',
+              '${itemCount(view.capped)} left out by the storage limit. The newest that fit are kept.',
             ),
           if (album.problem == AlbumProblem.gone)
             _problem(

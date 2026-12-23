@@ -14,6 +14,8 @@
     python tools/keep_e2e.py verify "Last 3 months" --rule months:3
                                                         compare a rule's folder with the same server search
                                                         (rules: favourites, months:N, person:NAME)
+    ... --anywhere                                      look in every kept folder, since a file that an
+                                                        album and a rule both ask for is saved once
 
 Standard library plus Pillow and ffmpeg for the files. Uses server/.api-key.
 """
@@ -175,6 +177,12 @@ def on_phone(folder):
     return found
 
 
+def anywhere():
+    """[(folder/name, sha1)] of every file in every kept folder."""
+    out = adb("shell", "cd /sdcard/Pictures/Stillferry 2>/dev/null && find . -type f ! -name '.*' -exec sha1sum {} +")
+    return [(line.split("  ", 1)[1][2:], line.split("  ", 1)[0]) for line in out.splitlines() if "  " in line.strip()]
+
+
 def count(folder):
     out = adb("shell", "ls '/sdcard/Pictures/Stillferry/%s' 2>/dev/null" % folder)
     return len([n for n in out.splitlines() if n.strip()])
@@ -225,7 +233,7 @@ def cmd_verify(a):
     want = {}
     for item in server:
         want[base64.b64decode(item["checksum"]).hex()] = item["originalFileName"]
-    have = on_phone(a.folder or a.name)
+    have = dict(anywhere()) if a.anywhere else on_phone(a.folder or a.name)
     by_sum = {}
     for name, digest in have.items():
         by_sum.setdefault(digest, []).append(name)
@@ -236,7 +244,7 @@ def cmd_verify(a):
         "bytes_in_album": sum((i.get("exifInfo") or {}).get("fileSizeInByte") or 0 for i in server),
         "files_on_phone": len(have),
         "missing_on_phone": sorted(want[c] for c in want if c not in by_sum),
-        "unexpected_on_phone": sorted(n for c, names in by_sum.items() if c not in want for n in names),
+        "unexpected_on_phone": [] if a.anywhere else sorted(n for c, names in by_sum.items() if c not in want for n in names),
         "duplicates_on_phone": sorted(n for names in by_sum.values() if len(names) > 1 for n in names),
     }
     result["all_checksums_match"] = not (result["missing_on_phone"] or result["unexpected_on_phone"] or result["duplicates_on_phone"])
@@ -284,6 +292,7 @@ def main():
         if command in ("kill-at", "remove-from-album", "add-to-album", "recent", "favourite", "person"):
             p.add_argument("at", type=int)
         p.add_argument("--rule", default="")
+        p.add_argument("--anywhere", action="store_true")
         p.add_argument("--folder", default="")
         p.add_argument("--out", default="")
         p.add_argument("--timeout", type=int, default=300)
