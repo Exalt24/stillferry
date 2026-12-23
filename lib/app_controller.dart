@@ -132,6 +132,9 @@ class AppController extends ChangeNotifier {
   bool unreachable = false;
   bool verified = false;
   bool wifiOnly = true;
+
+  /// "Wi-Fi only" is on and the network in use is metered.
+  bool offWifi = false;
   bool paused = false;
 
   /// Stop was pressed, on the backup card or on the notification, and not resumed.
@@ -159,6 +162,7 @@ class AppController extends ChangeNotifier {
       paused: paused,
       stopped: stopped,
       wifiOnly: wifiOnly,
+      offWifi: offWifi,
       checking: checking,
       unreachable: unreachable,
       verified: verified,
@@ -408,8 +412,9 @@ class AppController extends ChangeNotifier {
     stopped =
         await settings.flag(SettingKeys.backupStopped) ||
         await media.stopPressed(uploads: true);
+    offWifi = wifiOnly && await media.isMetered();
     final sig =
-        '$since|${local.length}|${remote.length}|$queue|${local.where((a) => a.checksum != null).length}|$authFailed|$stopped|$state';
+        '$offWifi|$since|${local.length}|${remote.length}|$queue|${local.where((a) => a.checksum != null).length}|$authFailed|$stopped|$state';
     if (!force && sig == _signature) return;
     // A run that just ended may have crossed a refresh of ours, so ask the server again.
     final ended = backlog == BacklogState.running && state == BacklogState.idle;
@@ -509,6 +514,7 @@ class AppController extends ChangeNotifier {
     final probe = apiFor(config);
     var keepKept = true;
     var otherAccount = false;
+    var sameAccount = true;
     String? userId;
     try {
       await probe.serverVersion();
@@ -521,30 +527,31 @@ class AppController extends ChangeNotifier {
       final kept = await SqliteKeepStore(db).albums();
       final oldUrl = await settings.serverUrl();
       final oldUserId = await settings.userId();
+      final oldKey = await settings.apiKey();
       final changed =
-          oldUrl != null &&
-          (oldUrl != config.url || await settings.apiKey() != config.apiKey);
+          oldUrl != null && (oldUrl != config.url || oldKey != config.apiKey);
+      final named = oldUserId != null && userId != null;
+      // Without account ids, the same key or the kept albums listed again show it is the same one.
+      sameAccount = named
+          ? oldUserId == userId
+          : !changed || oldKey == config.apiKey;
+      if (!sameAccount && !named && kept.isNotEmpty) {
+        sameAccount = sameLibrary(
+          oldUserId: oldUserId,
+          newUserId: userId,
+          kept: kept,
+          seen: await probe.albums(),
+        );
+      }
       // Backup was chosen for one library. It is not carried to another without being asked.
-      otherAccount = oldUserId != null && userId != null
-          ? oldUserId != userId
-          : changed;
+      otherAccount = !sameAccount;
       if (backupOn && !otherAccount) {
         missing = missingPermissions(permissions, const ['asset.upload']);
         if (missing != null) return ConnectOutcome(error: missing);
       }
-      if (kept.isNotEmpty && changed) {
-        final same = sameLibrary(
-          oldUserId: oldUserId,
-          newUserId: userId,
-          kept: kept,
-          seen: oldUserId != null && userId != null
-              ? const []
-              : await probe.albums(),
-        );
-        if (!same) {
-          if (!startOver) return const ConnectOutcome(otherLibrary: true);
-          keepKept = false;
-        }
+      if (kept.isNotEmpty && changed && !sameAccount) {
+        if (!startOver) return const ConnectOutcome(otherLibrary: true);
+        keepKept = false;
       }
     } on ApiException catch (e) {
       if (e.kind == ApiFailure.certificate && certificate == null) {
@@ -556,7 +563,12 @@ class AppController extends ChangeNotifier {
       probe.close();
     }
     await media.stopBacklog();
-    await settings.saveServer(config, keepKept: keepKept, userId: userId);
+    await settings.saveServer(
+      config,
+      keepKept: keepKept,
+      userId: userId,
+      sameAccount: sameAccount,
+    );
     await media.rootsChanged();
     server = config;
     savedUrl = config.url;
@@ -638,6 +650,10 @@ class AppController extends ChangeNotifier {
     await _liftStop();
     await retryFailed();
     await _startRun();
+    // Android 10 to 13 ends the long run on mobile data, so it is queued for when Wi-Fi is there.
+    if (await PauseGate(settings, media).hold() == Hold.wifi) {
+      await enqueueSyncNow(wifiOnly: wifiOnly);
+    }
   }
 
   /// Starts the run that keeps going with the app closed, and the periodic check for new photos.
@@ -670,7 +686,8 @@ class AppController extends ChangeNotifier {
     _notify();
     if (server == null) return;
     await schedule();
-    if (backlog != BacklogState.idle) {
+    // Asked now: with backup off nothing has been keeping [backlog] up to date.
+    if (await media.backlogState() != BacklogState.idle) {
       // The network the run may use is fixed when it is started.
       await media.stopBacklog();
       await media.startBacklog(wifiOnly: value);
@@ -679,6 +696,7 @@ class AppController extends ChangeNotifier {
       await continueDownloads();
       await _sendNew();
     }
+    if (backupOn && gate == Gate.ready) await _reload(force: true);
   }
 
   /// Back up everything (null) or only what was taken on or after [day].
@@ -687,7 +705,9 @@ class AppController extends ChangeNotifier {
     since = await settings.since();
     await _setRangeChosen();
     await _reload(force: true);
-    if (server != null && backlog != BacklogState.idle) {
+    if (server != null &&
+        backupOn &&
+        await media.backlogState() != BacklogState.idle) {
       // The queue is made when a run starts, so it is started again to take in the new range.
       await media.stopBacklog();
       await media.startBacklog(wifiOnly: wifiOnly);

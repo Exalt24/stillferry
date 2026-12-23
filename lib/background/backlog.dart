@@ -25,9 +25,10 @@ const MethodChannel _backlogChannel = MethodChannel(
 Future<void> backlogMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
+  // It may have been a run for the downloads alone, so neither side is named.
   var result = const BacklogResult(
-    'Backup stopped',
-    'Something went wrong. Open Stillferry and try again.',
+    'Something went wrong',
+    'Open Stillferry and try again.',
   );
   // 'finished' must always be sent: the Android job stays "running" until it is.
   try {

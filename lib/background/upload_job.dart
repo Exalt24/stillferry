@@ -14,7 +14,7 @@ import '../data/settings.dart';
 import '../data/sync_service.dart';
 import 'keep_run.dart';
 
-/// Uploads stop while paused, after Stop on the backup card or on the notification, and on a metered
+/// Uploads stop when backup is switched off, while paused, after Stop on the backup card or on the notification, and on a metered
 /// network with "Wi-Fi only": the engine checks it before every batch and every photo.
 class PauseGate implements RunGate {
   PauseGate(this._settings, [this._media]);
@@ -23,6 +23,8 @@ class PauseGate implements RunGate {
   final MediaStoreClient? _media;
 
   Future<Hold> hold() async {
+    // Switched off while a background run was sending.
+    if (!await _settings.flag(SettingKeys.backupOn)) return Hold.off;
     if (await _settings.flag(SettingKeys.paused)) return Hold.paused;
     if (await _settings.flag(SettingKeys.backupStopped)) return Hold.stopped;
     final media = _media;

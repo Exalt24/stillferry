@@ -72,4 +72,39 @@ void main() {
     expect(listing, contains('which is the default, or everything'));
     expect(listing, isNot(contains('send new photos from this phone')));
   });
+
+  String read(String path) =>
+      File(path).readAsStringSync().replaceAll(RegExp(r'\s+'), ' ');
+
+  test('every page about removals names rules that stop matching', () {
+    for (final page in [
+      'README.md',
+      'docs/privacy.html',
+      'lib/ui/help_page.dart',
+    ]) {
+      expect(read(page), contains('stop matching'), reason: page);
+    }
+  });
+
+  test('the privacy page promises no notification for the periodic check', () {
+    final page = read('docs/privacy.html');
+    expect(page, contains('runs without a notification'));
+    expect(page, isNot(contains('removed later')));
+  });
+
+  test('the folders of tests the README names exist', () {
+    for (final m in RegExp(
+      r'`((?:test|integration_test|android|packages|server|tools)/[^` ]*/)`',
+    ).allMatches(read('README.md'))) {
+      expect(Directory(m.group(1)!).existsSync(), isTrue, reason: m.group(1));
+    }
+  });
+
+  test('the README names every core file that does I/O', () {
+    final readme = read('README.md');
+    for (final file in Directory('lib/core').listSync().whereType<File>()) {
+      if (!file.readAsStringSync().contains("import 'dart:io'")) continue;
+      expect(readme, contains(file.uri.pathSegments.last), reason: file.path);
+    }
+  });
 }

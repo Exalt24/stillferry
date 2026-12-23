@@ -240,7 +240,7 @@ class _FirstBackupDialogState extends State<FirstBackupDialog> {
         _choice(
           BackupRange.newOnly,
           'first-new',
-          'New photos only',
+          'New photos and videos only',
           'Taken from today on',
         ),
         _choice(

@@ -125,9 +125,21 @@ void main() {
     final before = server.fetches;
     await e.download();
     expect(server.fetches, before);
-    expect(await e.fetchAgain(), 1);
+    expect(await e.fetchAgain('A'), 1);
     await e.download();
     expect(server.fetches, before + 1);
+  });
+
+  test('asking again on one album leaves the others removed', () async {
+    final e = await kept('A', assets('a', 1));
+    await kept('B', assets('b', 1));
+    for (final f in phone.mine.values) {
+      f.trashed = true;
+    }
+    await e.check();
+    expect(await e.fetchAgain('A'), 1);
+    expect(store.fileRows['a0']!.state, KeptState.waiting);
+    expect(store.fileRows['b0']!.state, KeptState.lost);
   });
 
   test('a file restored from the trash counts again', () async {

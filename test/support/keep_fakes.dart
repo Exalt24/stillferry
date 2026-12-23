@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:stillferry/core/albums.dart';
 import 'package:stillferry/core/keep_engine.dart';
 import 'package:stillferry/core/upload_engine.dart';
@@ -38,6 +40,13 @@ class MemKeepStore implements KeepStore {
   @override
   Future<void> putFile(KeptFile file) async => fileRows[file.checksum] = file;
   @override
+  Future<bool> updateFile(KeptFile file) async {
+    if (!fileRows.containsKey(file.checksum)) return false;
+    fileRows[file.checksum] = file;
+    return true;
+  }
+
+  @override
   Future<void> deleteFile(String checksum) async => fileRows.remove(checksum);
 }
 
@@ -54,6 +63,9 @@ class FakeAlbums implements KeepRemote {
   bool damage = false;
   int fetches = 0;
   void Function()? onListing;
+
+  /// Runs while a file is coming in.
+  Future<void> Function()? onFetch;
 
   /// Private downloads by checksum.
   final Map<String, String> parts = <String, String>{};
@@ -83,6 +95,7 @@ class FakeAlbums implements KeepRemote {
     bool Function()? stopped,
   }) async {
     fetches++;
+    await onFetch?.call();
     final fault = fetchFault;
     if (fault != null) throw ApiException(fault, 'no');
     final path = 'part:${file.checksum}';
@@ -129,6 +142,9 @@ class FakePhone implements KeepDevice {
   /// The process dies right after the file entered the library.
   bool killAfterPublish = false;
 
+  /// Runs right after a file entered the library.
+  Future<void> Function()? onPublish;
+
   DeviceFile _view(FakeFile f) => DeviceFile(
     id: f.id,
     folder: f.folder,
@@ -152,7 +168,7 @@ class FakePhone implements KeepDevice {
 
   @override
   Future<String> sha1(String path) async => path.startsWith('part:')
-      ? server.parts[path]!
+      ? server.parts[path] ?? (throw const FileSystemException('gone'))
       : mine[int.parse(path.substring(5))]!.content;
 
   @override
@@ -164,6 +180,7 @@ class FakePhone implements KeepDevice {
       killAfterPublish = false;
       throw PhoneDied();
     }
+    await onPublish?.call();
     return _view(f);
   }
 

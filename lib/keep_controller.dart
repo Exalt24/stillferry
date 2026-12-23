@@ -194,6 +194,9 @@ class KeepController extends ChangeNotifier {
   String? albumsError;
   bool loadingAlbums = false;
 
+  /// How often the server has been asked for its albums, so the people are read again with them.
+  int loads = 0;
+
   List<KeptView> kept = const <KeptView>[];
   int bytes = 0;
   BacklogState running = BacklogState.idle;
@@ -265,11 +268,13 @@ class KeepController extends ChangeNotifier {
 
   /// Looks at the phone and asks the server here, without a notification; the long run is started only
   /// when that leaves something to download.
-  Future<void> _bringUpToDate() async {
+  /// Says why the server could not be asked, or that another run is at it.
+  Future<String?> _bringUpToDate() async {
     final api = app.api;
-    if (api == null) return;
+    if (api == null) return null;
+    String? problem;
     try {
-      await runKeep(
+      final report = await runKeep(
         app.db,
         media,
         app.settings,
@@ -277,16 +282,22 @@ class KeepController extends ChangeNotifier {
         owner: 'app',
         deadlineMs: DateTime.now().millisecondsSinceEpoch,
       );
+      if (report == null && (await store.albums()).isNotEmpty) {
+        problem = 'A download is running. Try again when it has finished.';
+      }
     } on ApiException catch (e) {
       albumsError = albumMessage(e);
+      problem = '$albumsError.';
     }
     await _carryOn();
+    return problem;
   }
 
   Future<void> loadAlbums() async {
     final api = app.api;
     if (api == null || loadingAlbums) return;
     loadingAlbums = true;
+    loads++;
     albumsError = null;
     _notify();
     try {
@@ -491,17 +502,24 @@ class KeepController extends ChangeNotifier {
   }
 
   /// Asks for the files again. A pause or a Stop still holds.
-  Future<void> downloadAgain() async {
-    await (await _engine()).fetchAgain();
+  Future<void> downloadAgain(String albumId) async {
+    await (await _engine()).fetchAgain(albumId);
     await reload();
     await _carryOn();
   }
 
-  /// "Check now" and "Try again": asks the server, and lifts neither a pause nor a Stop.
-  Future<void> checkNow() async {
+  /// "Check now" and "Try again": asks the server, and lifts neither a pause nor a Stop. Returns
+  /// what came of it, to be said on screen.
+  Future<String> checkNow() async {
     await app.settings.setFlag(SettingKeys.authFailed, false);
     app.authFailed = false;
-    await _bringUpToDate();
+    final problem = await _bringUpToDate();
+    if (problem != null) return problem;
+    if (keyRefused) return 'The server refused your key.';
+    if (kept.any((v) => v.album.problem == AlbumProblem.unreachable)) {
+      return 'Your server is not reachable.';
+    }
+    return kept.isEmpty ? 'Nothing is kept yet.' : 'Checked with your server.';
   }
 
   /// "Resume" and "Download now".

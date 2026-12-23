@@ -37,6 +37,15 @@ BACKLOGMAIN = "lib/background/backlog.dart"
 KEPTPAGE = "lib/ui/kept_page.dart"
 SETTINGSPAGE = "lib/ui/settings_page.dart"
 BACKUPPAGE = "lib/ui/backup_page.dart"
+SETTINGS = "lib/data/settings.dart"
+APPDB = "lib/data/app_db.dart"
+KEEPSTORE = "lib/data/keep_store.dart"
+VIEWER = "lib/ui/viewer_page.dart"
+ALBUMPAGE = "lib/ui/album_page.dart"
+ALBUMSPAGE = "lib/ui/albums_page.dart"
+SCRUBBER = "lib/ui/scrubber.dart"
+TIMELINE = "lib/ui/timeline_view.dart"
+HELP = "lib/ui/help_page.dart"
 
 # (id, file, what the guard does, old text, new text)
 MUTANTS = [
@@ -62,7 +71,7 @@ MUTANTS = [
     ("M10", ENGINE, "a refused key on the check call stops the run",
      "      if (e.kind == ApiFailure.auth) {\n        report.block = RunBlock.auth;\n        return true;\n      }\n", ""),
     ("M11", ENGINE, "a refused key on an upload is not charged as an attempt",
-     "          await store.put(leased.copyWith(status: UploadStatus.pending));\n          report.block = RunBlock.auth;",
+     "          await store.put(\n            leased.copyWith(status: UploadStatus.pending, leasedMs: 0),\n          );\n          report.block = RunBlock.auth;",
      "          await _fail(leased, e, report);\n          report.block = RunBlock.auth;"),
     ("M12", ENGINE, "a rejected file fails for good",
      "if (e.kind == ApiFailure.rejected) {", "if (false) {"),
@@ -153,7 +162,7 @@ MUTANTS = [
     ('K02', KEEP, 'a list shorter than the album count removes nothing',
      'final whole = listing.assets.length >= listing.count;', 'final whole = true;'),
     ('K03', KEEP, 'a large removal is held',
-     '} else if (removalAsks(gone.length, had.length)) {', '} else if (false) {'),
+     '} else if (unanswered.isNotEmpty || removalAsks(gone.length, had.length)) {', '} else if (false) {'),
     ('K04', KEEP, 'held items stay members until the answer',
      '      keepToo.addAll(gone);\n      held = {for (final a in gone) a.id};', '      held = {for (final a in gone) a.id};'),
     ('K05', KEEP, 'more than half the album asks',
@@ -171,7 +180,7 @@ MUTANTS = [
     ('K11', KEEP, 'an album removed during the answer stays removed',
      '    if (album == null) return;\n    final listing = answer;', '    final listing = answer;'),
     ('K12', KEEP, 'a removed file is marked, not fetched again',
-     '          await store.putFile(row.copyWith(state: KeptState.lost));', '          await store.putFile(row.copyWith(state: KeptState.waiting));'),
+     '          await store.updateFile(row.copyWith(state: KeptState.lost));', '          await store.updateFile(row.copyWith(state: KeptState.waiting));'),
     ('K13', KEEP, "a changed file is left as the person's",
      'state: same ? KeptState.done : KeptState.changed,', 'state: KeptState.done,'),
     ('K14', KEEP, 'a damaged download is not published',
@@ -258,7 +267,7 @@ MUTANTS = [
     ('M80', APP, 'nothing due starts no run',
      'if (!due) return;', ''),
     ('M81', CONTROLLER, 'download again lifts no pause',
-     '    await (await _engine()).fetchAgain();\n    await reload();\n    await _carryOn();', '    await (await _engine()).fetchAgain();\n    await resumeDownloads();'),
+     '    await (await _engine()).fetchAgain(albumId);\n    await reload();\n    await _carryOn();', '    await (await _engine()).fetchAgain(albumId);\n    await resumeDownloads();'),
     ('M82', CONTROLLER, 'a changed key reloads the albums',
      '      unawaited(loadAlbums());\n', ''),
     ('M83', STATUS, 'a stopped backup says so',
@@ -283,6 +292,71 @@ MUTANTS = [
      'final written = await device.list()\n', 'final written = await device.list(file.folder)\n'),
     ('K32', KEEPRUN, 'off the charger downloads wait',
      'return Hold.charger;', 'return Hold.none;'),
+    ('K33', KEEP, 'a held removal stays held until it is answered',
+     '} else if (unanswered.isNotEmpty || removalAsks', '} else if (removalAsks'),
+    ('K34', KEEP, 'a partial list does not drop the question',
+     '      held = unanswered;\n', ''),
+    ('K35', KEEP, 'download again is for one album',
+     'if (!over || !theirs.contains(row.checksum)) continue;', 'if (!over) continue;'),
+    ('K36', KEEP, 'a file dropped during its download is not published',
+     'if (!await _asked(file)) {', 'if (false) {'),
+    ('K37', KEEP, 'a file dropped just after publishing is taken back',
+     '          await device.delete(written.id);\n          await remote.discard(file.checksum);\n          continue;\n        }\n        await remote.discard',
+     '          await remote.discard(file.checksum);\n          continue;\n        }\n        await remote.discard'),
+    ('K38', KEEPSTORE, 'a row that is gone is not written back',
+     'return changed > 0;', 'return true;'),
+    ('M89', ENGINE, 'a cut off upload goes behind the others',
+     'return last != 0 ? last : b.takenMs', 'return b.takenMs'),
+    ('M90', ENGINE, 'a resumable upload keeps its place',
+     'i.leasedMs > 0 && i.uploadUrl == null;', 'i.leasedMs > 0;'),
+    ('M91', ENGINE, 'a refused key is not a cut off upload',
+     'leased.copyWith(status: UploadStatus.pending, leasedMs: 0),', 'leased.copyWith(status: UploadStatus.pending),'),
+    ('M92', JOB, 'backup switched off holds uploads',
+     'if (!await _settings.flag(SettingKeys.backupOn)) return Hold.off;', ''),
+    ('M93', BACKLOG, 'switched off is not called paused',
+     'Hold.off => const BacklogResult(', 'Hold.charger => const BacklogResult('),
+    ('M94', APPDB, 'what was sent is kept for the same account',
+     "where: keepSent ? 'status != ?' : null,\n            whereArgs: keepSent ? <Object>[UploadStatus.done.index] : null,", 'where: null,'),
+    ('M95', SETTINGS, 'another account forgets what was sent',
+     'await _db.forgetServer(keepSent: same);', 'await _db.forgetServer(keepSent: true);'),
+    ('M96', APP, 'the same key is the same account',
+     ': !changed || oldKey == config.apiKey;', ': !changed;'),
+    ('M97', APP, 'kept albums can prove the account',
+     'if (!sameAccount && !named && kept.isNotEmpty) {', 'if (false) {'),
+    ('M98', APP, 'mobile data is read for the card',
+     'offWifi = wifiOnly && await media.isMetered();', 'offWifi = false;'),
+    ('M99', APP, 'Back up now on mobile data is queued for Wi-Fi',
+     'if (await PauseGate(settings, media).hold() == Hold.wifi) {', 'if (false) {'),
+    ('M100', APP, 'the network choice asks for the run state',
+     'if (await media.backlogState() != BacklogState.idle) {\n      // The network', 'if (backlog != BacklogState.idle) {\n      // The network'),
+    ('M101', CONTROLLER, 'a busy run is said',
+     'if (report == null && (await store.albums()).isNotEmpty) {', 'if (false) {'),
+    ('M102', BACKLOGMAIN, 'a broken run names no side',
+     "'Something went wrong',", "'Backup stopped',"),
+    ('M103', SETTINGSPAGE, 'picked photos are not On',
+     "MediaPermission.limited =>\n                  'Only the photos you picked are checked. Tap to change.',", "MediaPermission.limited => 'On',"),
+    ('M104', SETTINGSPAGE, 'a refusal opens no settings',
+     'if (await media.permissionStatus() == MediaPermission.permanentlyDenied) {', 'if (await media.requestPermission() == MediaPermission.permanentlyDenied) {'),
+    ('M105', KEPTPAGE, 'aged out photos are not called lost',
+     'isDateRule(album.id)\n', 'false\n'),
+    ('M106', KEPTPAGE, 'Check now answers',
+     '..showSnackBar(SnackBar(content: Text(said)));', ';'),
+    ('M107', VIEWER, 'a zoomed photo holds the page',
+     'physics: _zoomed ? const NeverScrollableScrollPhysics() : null,', 'physics: null,'),
+    ('M108', VIEWER, 'an answered request is not an unreachable server',
+     "PreviewRefused(:final status) =>\n    'Your server sent", "PreviewRefused(:final status) when status < 0 =>\n    'Your server sent"),
+    ('M109', ALBUMSPAGE, 'refresh reads the people again',
+     'if (widget.keep.loads == _loads) return;', 'return;'),
+    ('M110', ALBUMPAGE, 'what keeping adds is worked out again',
+     '          _detail = null;\n        });\n        await _load();', '        });'),
+    ('M111', SCRUBBER, 'the scrubber is named',
+     "label: 'Timeline position',", "label: '',"),
+    ('M112', TIMELINE, 'a day is a heading',
+     'header: true,', 'header: false,'),
+    ('M113', HELP, 'the details can be hidden again',
+     "classList.toggle('hidden')", "classList.remove('hidden')"),
+    ('M114', BACKUPPAGE, 'the new only choice names videos',
+     "'New photos and videos only',", "'New photos only',"),
 ]
 
 

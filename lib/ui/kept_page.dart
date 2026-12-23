@@ -46,6 +46,15 @@ import 'thumbnail_cache.dart';
   };
 }
 
+/// "Check now" with a word on what came of it, since often nothing on screen changes.
+Future<void> checkAndSay(BuildContext context, KeepController keep) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final said = await keep.checkNow();
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(said)));
+}
+
 /// [keptNotice] as a banner, on the Kept tab and on an album that is still coming in.
 class KeptNotice extends StatelessWidget {
   const KeptNotice({super.key, required this.keep});
@@ -65,7 +74,7 @@ class KeptNotice extends StatelessWidget {
       action: action,
       onAction: action == 'Resume' || action == 'Download now'
           ? keep.resumeDownloads
-          : keep.checkNow,
+          : () => checkAndSay(context, keep),
     );
   }
 }
@@ -83,11 +92,13 @@ class KeptPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Kept'),
         actions: <Widget>[
-          IconButton(
-            key: const ValueKey<String>('check-now'),
-            tooltip: 'Check now',
-            icon: const Icon(Icons.sync),
-            onPressed: keep.checkNow,
+          Builder(
+            builder: (context) => IconButton(
+              key: const ValueKey<String>('check-now'),
+              tooltip: 'Check now',
+              icon: const Icon(Icons.sync),
+              onPressed: () => checkAndSay(context, keep),
+            ),
           ),
         ],
       ),
@@ -183,7 +194,9 @@ class _KeptCard extends StatelessWidget {
         title: const Text('Remove from this phone?'),
         scrollable: true,
         content: Text(
-          isRule(album.id)
+          isDateRule(album.id)
+              ? '$count no longer match this rule, which happens as they get older than the months it covers. It was not checked that your server still has them.'
+              : isRule(album.id)
               ? '$count no longer match this rule. Your server may not have them any more, so this phone may be the only place left.'
               : '$count left this album on your server and may have been deleted there. This phone may be the only place left with them.',
         ),
@@ -286,7 +299,7 @@ class _KeptCard extends StatelessWidget {
               <Widget>[
                 TextButton(
                   key: const ValueKey<String>('download-again'),
-                  onPressed: keep.downloadAgain,
+                  onPressed: () => keep.downloadAgain(album.id),
                   child: const Text('Download again'),
                 ),
               ],

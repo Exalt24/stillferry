@@ -16,7 +16,7 @@ Android app that keeps chosen albums from your own [Immich](https://immich.app) 
 - Opens kept albums inside the app without the server, photos and videos, including after a cold start in airplane mode.
 - Adds "Stillferry" to Android's file picker, so another app can attach a photo from any of your albums, kept or not. The other app gets the file and never the API key. It can be switched off in Settings.
 - Checks every file against the server's SHA-1, before and after it enters the media library. A large download continues where it stopped after a dropped network, a killed app or a reboot.
-- Stays current, checking about every 15 minutes and on "Check now": new items arrive, and items removed from the album leave the phone. A removal of more than 20 files or more than half the album asks first.
+- Stays current, checking about every 15 minutes and on "Check now": new items arrive, and items removed from the album, or that stop matching a rule (no longer a favourite, or older than its months), leave the phone. A removal of more than 20 files or more than half the album asks first.
 - Deletes only files it saved itself, that no other kept album needs and that you have not edited. If the server does not answer, sends part of a list or refuses the key, nothing is removed.
 - Saves a photo that is in two kept albums once. With photo access it also skips photos the phone already has. Keeping albums needs no photo permission.
 - Wi-Fi only (downloads and backup), only while charging, pause, and Stop on the progress notification.
@@ -87,7 +87,7 @@ flowchart LR
   Q -->|bulk-upload-check, /assets, /uploads| I
 ```
 
-The layers, the queue states and the cache options are written up in [docs/architecture.md](docs/architecture.md). The pure Dart core has no Flutter or I/O imports, so the keep engine and the queue are tested with in-memory stand-ins. The Immich calls the app makes, with the response shapes it relies on, are in [docs/vendor-contract/](docs/vendor-contract/).
+The layers, the queue states and the cache options are written up in [docs/architecture.md](docs/architecture.md). The pure Dart core has no Flutter imports, and its only I/O is the file hashing in `sha1.dart`, so the keep engine and the queue are tested with in-memory stand-ins. The Immich calls the app makes, with the response shapes it relies on, are in [docs/vendor-contract/](docs/vendor-contract/).
 
 ## Run it
 
@@ -125,16 +125,16 @@ flutter analyze
 flutter test
 ```
 
-The last run printed `All tests passed!` with 291 tests, no analyzer issues and a clean format check ([docs/test-runs/unit-tests.txt](docs/test-runs/unit-tests.txt)).
+The last run printed `All tests passed!` with 333 tests, no analyzer issues and a clean format check ([docs/test-runs/unit-tests.txt](docs/test-runs/unit-tests.txt)).
 
 Beyond the unit and widget tests:
 
 - `test/core/upload_property_test.dart` runs seeded random worlds (duplicate content, photos the server already holds, refused files, network faults, a flaky Wi-Fi gate, process kills) and requires the queue to converge with no photo uploaded twice.
 - `test/core/day_grouping_test.dart` and `test/ui/timeline_layout_test.dart` hold seeded property tests for the day grouping and for the scrubber layout against the real laid out scroll extent.
 - `test/core/keep_property_test.dart` runs 400 seeded random worlds for the sync: albums that change and vanish, a failing server, a person who edits and deletes, killed processes. Only unchanged files the app saved are ever deleted, a failed answer changes no album, and large removals wait.
-- `python tools/mutate.py` applies 119 one line mutants to the sources, one at a time, and requires the suite to fail on every one. The last pass caught all of them ([docs/test-runs/mutation.json](docs/test-runs/mutation.json)).
+- `python tools/mutate.py` applies 151 one line mutants to the sources, one at a time, and requires the suite to fail on every one. Each was caught when it was last run ([docs/test-runs/mutation.json](docs/test-runs/mutation.json)).
 - `integration_test/` holds the on-device runs: `flutter drive --profile` for the scroll timings, the isolate hashing test, and the database tests that need a real sqflite. `integration_test/keep_store_test.dart` checks the kept tables and what an upgrade from 1.1 does to the backup setting.
-- `packages/stillferry_media/android/src/androidTest/` holds an instrumented test of the file picker provider: the albums and files it lists, the exact bytes it returns, a refused self signed certificate until it is trusted, a refused key named as such, no original over mobile data while Wi-Fi only is on, and no key in anything it hands out. It needs a running server and passed 6 of 6 on Android 14.
+- `android/app/src/androidTest/` holds an instrumented test of the file picker provider: the albums and files it lists, the exact bytes it returns, a refused self signed certificate until it is trusted, a refused key named as such, no original over mobile data while Wi-Fi only is on, and no key in anything it hands out. It needs a running server and passed 6 of 6 on Android 14.
 - `integration_test/help_webview_test.dart` tests the help screen, a real Android WebView inside a Flutter route (`lib/ui/help_page.dart`). Run with `flutter test integration_test/help_webview_test.dart -d emulator-5554`, it reads the page title and heading back through the page's own JavaScript and clicks a button inside the page. Both tests passed on the emulator, and the same run against a page with the heading changed and the button handler removed failed both ([docs/test-runs/integration-webview-run.txt](docs/test-runs/integration-webview-run.txt)). The three database tests in `integration_test/db_connections_test.dart` passed in the same session. `integration_test/since_setting_test.dart` drives the backup start date setting on the emulator with the real database: the picker, the queue both background runs build, the card counts and the http consent error.
 
 ## Limits

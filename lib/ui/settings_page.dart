@@ -49,7 +49,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage>
     with WidgetsBindingObserver {
-  bool _seesPhotos = false;
+  MediaPermission? _photos;
 
   @override
   void initState() {
@@ -73,17 +73,18 @@ class _SettingsPageState extends State<SettingsPage>
   Future<void> _lookAtPermission() async {
     final p = await widget.controller.media.permissionStatus();
     if (!mounted) return;
-    setState(
-      () => _seesPhotos =
-          p == MediaPermission.granted || p == MediaPermission.limited,
-    );
+    setState(() => _photos = p);
   }
 
   /// Photo access is only for leaving out what the phone already has, so it is asked here.
   Future<void> _askPhotos() async {
-    final p = await widget.controller.media.requestPermission();
-    if (p == MediaPermission.permanentlyDenied) {
+    final media = widget.controller.media;
+    // Once Android shows no dialog any more, the phone settings are the only way. A refusal given
+    // just now is left alone.
+    if (await media.permissionStatus() == MediaPermission.permanentlyDenied) {
       await widget.controller.openSettings();
+    } else {
+      await media.requestPermission();
     }
     await _lookAtPermission();
   }
@@ -224,10 +225,13 @@ class _SettingsPageState extends State<SettingsPage>
               key: const ValueKey<String>('photo-access'),
               leading: const Icon(Icons.filter_none),
               title: const Text('Skip photos already on this phone'),
-              subtitle: Text(
-                _seesPhotos ? 'On' : 'Needs access to your photos',
-              ),
-              onTap: _seesPhotos ? null : _askPhotos,
+              subtitle: Text(switch (_photos) {
+                MediaPermission.granted => 'On',
+                MediaPermission.limited =>
+                  'Only the photos you picked are checked. Tap to change.',
+                _ => 'Needs access to your photos',
+              }),
+              onTap: _photos == MediaPermission.granted ? null : _askPhotos,
             ),
             ListTile(
               key: const ValueKey<String>('storage-cap'),
