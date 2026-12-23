@@ -177,32 +177,35 @@ void main() {
     expect(find.textContaining('get older'), findsNothing);
   });
 
-  test('age explains a removal only when every held item is older than the rule', () {
-    final old = asset('old'), fresh = asset('fresh');
-    final now = DateTime.fromMillisecondsSinceEpoch(
-      old.takenMs,
-      isUtc: true,
-    ).add(const Duration(days: 400));
-    final recent = AlbumAsset(
-      id: fresh.id,
-      checksum: fresh.checksum,
-      name: fresh.name,
-      mime: fresh.mime,
-      takenMs: now.millisecondsSinceEpoch,
-      size: fresh.size,
-    );
-    bool aged(Set<String> held) => keptViews(
-      [kept(monthsRule(1), held: held)],
-      {
-        monthsRule(1): [old, recent],
-      },
-      const [],
-      now: now,
-    ).single.agedOut;
-    expect(aged({old.id}), isTrue);
-    expect(aged({old.id, recent.id}), isFalse);
-    expect(aged(const {}), isFalse);
-  });
+  test(
+    'age explains a removal only when every held item is older than the rule',
+    () {
+      final old = asset('old'), fresh = asset('fresh');
+      final now = DateTime.fromMillisecondsSinceEpoch(
+        old.takenMs,
+        isUtc: true,
+      ).add(const Duration(days: 400));
+      final recent = AlbumAsset(
+        id: fresh.id,
+        checksum: fresh.checksum,
+        name: fresh.name,
+        mime: fresh.mime,
+        takenMs: now.millisecondsSinceEpoch,
+        size: fresh.size,
+      );
+      bool aged(Set<String> held) => keptViews(
+        [kept(monthsRule(1), held: held)],
+        {
+          monthsRule(1): [old, recent],
+        },
+        const [],
+        now: now,
+      ).single.agedOut;
+      expect(aged({old.id}), isTrue);
+      expect(aged({old.id, recent.id}), isFalse);
+      expect(aged(const {}), isFalse);
+    },
+  );
 
   testWidgets('new ones only names videos too', (tester) async {
     await tester.pumpWidget(host(const Scaffold(body: FirstBackupDialog())));
