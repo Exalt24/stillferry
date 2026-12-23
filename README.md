@@ -15,6 +15,7 @@ Android app that finishes backing up your photos and videos to your own [Immich]
 - Large files go in pieces through Immich's resumable upload (v4), so a dropped connection costs one 8 MB piece and not the whole video.
 - Says "all files on your server" only after the server has confirmed every checksum. Otherwise it lists each missing file with its reason.
 - Never sends a file the server already has, so it can run beside the official app. It never changes or deletes anything on the phone.
+- Back up everything, or only what was taken on or after a date you choose. The card and the list say how many older files are left out, and the "all safe" mark is not shown while any of them is missing from the server.
 - HTTPS by default. Plain HTTP only for home network and VPN addresses, after you allow it. A self signed certificate is accepted only after you have seen its fingerprint.
 
 It does not do albums, search, sharing, editing or two way sync. The Immich app does those.

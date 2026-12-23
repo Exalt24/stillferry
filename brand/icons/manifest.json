@@ -1,0 +1,108 @@
+{
+ "master": "stillferry-mark.svg",
+ "bg": "#1F4E79",
+ "fg": "#FFFFFF",
+ "name": "Stillferry",
+ "assets": {
+  "android-foreground.png": {
+   "bytes": 5890,
+   "width": 432,
+   "height": 432
+  },
+  "android-background.png": {
+   "bytes": 1295,
+   "width": 432,
+   "height": 432
+  },
+  "android-monochrome.png": {
+   "bytes": 5588,
+   "width": 432,
+   "height": 432
+  },
+  "play-store-icon.png": {
+   "bytes": 7962,
+   "width": 512,
+   "height": 512
+  },
+  "apple-app-icon-1024.png": {
+   "bytes": 18505,
+   "width": 1024,
+   "height": 1024
+  },
+  "apple-touch-icon.png": {
+   "bytes": 3025,
+   "width": 180,
+   "height": 180
+  },
+  "favicon-16.png": {
+   "bytes": 361,
+   "width": 16,
+   "height": 16
+  },
+  "favicon-32.png": {
+   "bytes": 611,
+   "width": 32,
+   "height": 32
+  },
+  "favicon-48.png": {
+   "bytes": 919,
+   "width": 48,
+   "height": 48
+  },
+  "pwa-192.png": {
+   "bytes": 2693,
+   "width": 192,
+   "height": 192
+  },
+  "pwa-512.png": {
+   "bytes": 7916,
+   "width": 512,
+   "height": 512
+  },
+  "pwa-maskable-512.png": {
+   "bytes": 6716,
+   "width": 512,
+   "height": 512
+  },
+  "win-44.png": {
+   "bytes": 726,
+   "width": 44,
+   "height": 44
+  },
+  "win-71.png": {
+   "bytes": 1101,
+   "width": 71,
+   "height": 71
+  },
+  "win-150.png": {
+   "bytes": 2252,
+   "width": 150,
+   "height": 150
+  },
+  "win-310x150.png": {
+   "bytes": 2384,
+   "width": 310,
+   "height": 150
+  },
+  "win-310.png": {
+   "bytes": 4531,
+   "width": 310,
+   "height": 310
+  },
+  "chrome-store-icon-128.png": {
+   "bytes": 1523,
+   "width": 128,
+   "height": 128
+  },
+  "github-social-preview.png": {
+   "bytes": 13073,
+   "width": 1280,
+   "height": 640
+  },
+  "og-image.png": {
+   "bytes": 13008,
+   "width": 1200,
+   "height": 630
+  }
+ }
+}

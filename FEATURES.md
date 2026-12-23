@@ -10,7 +10,7 @@ FEATURE error_state | USED | lib/core/backup_status.dart, lib/app_controller.dar
 FEATURE progress_cancel | USED | lib/ui/app.dart, lib/background/backlog_run.dart | done of total, elapsed time in the notification, Stop keeps what was sent | tested: test/background/backlog_run_test.dart
 FEATURE wait_feedback | USED | lib/core/backup_status.dart, lib/app_controller.dart | Reading, N of M read, Asking your server, Connecting | tested: test/core/backup_status_test.dart
 FEATURE export | NA | the files are the person's own originals, already on the phone and on their server
-FEATURE filter_sort | USED | lib/core/day_grouping.dart, lib/ui/not_backed_up_page.dart | newest first with day headers and a scrubber; a list of only the files not on the server | tested: test/core/day_grouping_test.dart
+FEATURE filter_sort | USED | lib/core/since.dart, lib/core/day_grouping.dart, lib/ui/not_backed_up_page.dart | back up everything or only from a chosen date, with the left out files counted and listed; newest first with day headers and a scrubber; a list of only the files not on the server | tested: test/core/since_test.dart
 FEATURE persistence | USED | lib/data/app_db.dart, lib/data/settings.dart | the queue, the server and both switches are kept in SQLite | tested: test/core/upload_engine_test.dart
 FEATURE first_run | USED | lib/ui/app.dart, lib/ui/help_page.dart | permission page says what and why, the card offers Connect, help lists the steps | tested: test/core/backup_status_test.dart
 FEATURE limits_stated | NA | the app sets no size or count limit; a file the server refuses is listed with that reason

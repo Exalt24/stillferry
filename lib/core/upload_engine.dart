@@ -376,7 +376,7 @@ class UploadEngine {
     final from = await cutoff();
     final left = [
       for (final i in await store.items())
-        i,
+        if (i.takenMs >= from) i,
     ];
     report.moreWork =
         report.block != RunBlock.none ||

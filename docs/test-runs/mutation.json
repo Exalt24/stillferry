@@ -510,6 +510,42 @@
       "first_failures": [
         "00:00 +24 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: an old waiting copy does not hold back a newer one with the same content [E]"
       ]
+    },
+    {
+      "id": "M50",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "left out rows are not counted as work still to do",
+      "status": "caught",
+      "seconds": 33,
+      "first_failures": [
+        "00:00 +21 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: rows queued before the date was set are not sent and do not count as work [E]",
+        "00:00 +21 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: a date set while a run is sending stops the older files [E]",
+        "00:30 +107 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: the backlog run counts only the chosen range and says what it left out [E]"
+      ]
+    },
+    {
+      "id": "M51",
+      "file": "lib/core/backup_status.dart",
+      "guard": "no all safe mark while files are left out",
+      "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +26 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: the card never claims all safe about left out files without saying so [E]"
+      ]
+    },
+    {
+      "id": "M52",
+      "file": "lib/core/since.dart",
+      "guard": "an older file the server has is not called left out",
+      "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +19 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: left out means older and not on the server [E]"
+      ]
     }
-  ]
+  ],
+  "total": 52,
+  "caught": 52,
+  "survived": [],
+  "invalid": []
 }
