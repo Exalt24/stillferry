@@ -63,6 +63,14 @@ bool isRule(String id) => id.startsWith('rule:');
 /// A rule by age: what leaves it has usually only grown older.
 bool isDateRule(String id) => id.startsWith(_monthsRule);
 
+/// The oldest capture time a date rule still covers at [now], else null.
+int? ruleCutoffMs(String id, DateTime now) => isDateRule(id)
+    ? monthsBefore(
+        now.toUtc(),
+        int.parse(id.substring(_monthsRule.length)),
+      ).millisecondsSinceEpoch
+    : null;
+
 /// The person a rule is about, else null.
 String? rulePerson(String id) =>
     id.startsWith(_personRule) ? id.substring(_personRule.length) : null;

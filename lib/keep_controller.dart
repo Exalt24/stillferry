@@ -26,9 +26,13 @@ class KeptView {
     this.capped = 0,
     this.inOtherFolder = 0,
     this.onlyCopy = 0,
+    this.agedOut = false,
   });
 
   final KeptAlbum album;
+
+  /// Every held item is older than the date rule covers, so age alone explains the question.
+  final bool agedOut;
   final int total;
   final int onPhone;
   final int waiting;
@@ -81,12 +85,23 @@ List<KeptItem> keptItems(
   ];
 }
 
+bool _agedOut(KeptAlbum album, List<AlbumAsset>? members, DateTime now) {
+  final cutoff = ruleCutoffMs(album.id, now);
+  if (cutoff == null || album.held.isEmpty) return false;
+  final old = {
+    for (final a in members ?? const <AlbumAsset>[])
+      if (a.takenMs < cutoff) a.id,
+  };
+  return old.containsAll(album.held);
+}
+
 /// Works out what each kept album holds. Pure, so the numbers on screen are tested.
 List<KeptView> keptViews(
   List<KeptAlbum> albums,
   Map<String, List<AlbumAsset>> members,
-  List<KeptFile> files,
-) {
+  List<KeptFile> files, {
+  DateTime? now,
+}) {
   final rows = <String, KeptFile>{for (final f in files) f.checksum: f};
   final users = <String, int>{};
   for (final album in albums) {
@@ -137,6 +152,7 @@ List<KeptView> keptViews(
           }
         }
         return KeptView(
+          agedOut: _agedOut(album, members[album.id], now ?? DateTime.now()),
           album: album,
           total: wanted.length,
           onPhone: onPhone,
@@ -515,11 +531,16 @@ class KeepController extends ChangeNotifier {
     app.authFailed = false;
     final problem = await _bringUpToDate();
     if (problem != null) return problem;
-    if (keyRefused) return 'The server refused your key.';
-    if (kept.any((v) => v.album.problem == AlbumProblem.unreachable)) {
+    if (await app.settings.flag(SettingKeys.authFailed)) {
+      return 'The server refused your key.';
+    }
+    final albums = await store.albums();
+    if (albums.any((a) => a.problem == AlbumProblem.unreachable)) {
       return 'Your server is not reachable.';
     }
-    return kept.isEmpty ? 'Nothing is kept yet.' : 'Checked with your server.';
+    return albums.isEmpty
+        ? 'Nothing is kept yet.'
+        : 'Checked with your server.';
   }
 
   /// "Resume" and "Download now".

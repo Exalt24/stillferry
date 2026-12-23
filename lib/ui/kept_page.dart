@@ -194,7 +194,7 @@ class _KeptCard extends StatelessWidget {
         title: const Text('Remove from this phone?'),
         scrollable: true,
         content: Text(
-          isDateRule(album.id)
+          view.agedOut
               ? '$count no longer match this rule, which happens as they get older than the months it covers. It was not checked that your server still has them.'
               : isRule(album.id)
               ? '$count no longer match this rule. Your server may not have them any more, so this phone may be the only place left.'

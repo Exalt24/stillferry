@@ -30,6 +30,7 @@ class BackupStatus {
 
 class BackupFacts {
   const BackupFacts({
+    this.sendable = true,
     this.files = 0,
     this.onServer = 0,
     this.failed = 0,
@@ -77,6 +78,9 @@ class BackupFacts {
   /// Progress text while files are being read and compared.
   final String? checking;
   final bool unreachable;
+
+  /// A run would find something to send: not only files it never sends again.
+  final bool sendable;
 
   /// The server has been asked since the app was opened.
   final bool verified;
@@ -130,7 +134,8 @@ BackupStatus statusFor(BackupFacts f) {
     );
   }
   // Said also with nothing queued: on Android 10 to 13 the long run ends at once on mobile data.
-  if (f.waiting || (f.offWifi && left > f.failed && f.checking == null)) {
+  if (f.waiting ||
+      (f.offWifi && f.sendable && left > f.failed && f.checking == null)) {
     return BackupStatus(
       f.wifiOnly ? 'Waiting for Wi-Fi' : 'Waiting for a network',
       '${f.onServer} of ${f.files}$from on your server.$note',

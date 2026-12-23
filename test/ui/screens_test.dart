@@ -149,13 +149,32 @@ void main() {
   ) async {
     final keep = FakeKeep()
       ..kept = [
-        KeptView(album: kept(monthsRule(1), held: {'x'}), total: 1, onPhone: 1),
+        KeptView(
+          album: kept(monthsRule(1), held: {'x'}),
+          total: 1,
+          onPhone: 1,
+          agedOut: true,
+        ),
       ];
     await tester.pumpWidget(host(KeptPage(keep: keep, cache: cache)));
     await tester.tap(key('held-remove'));
     await tester.pumpAndSettle();
     expect(find.textContaining('only place left'), findsNothing);
     expect(find.textContaining('get older'), findsOneWidget);
+  });
+
+  testWidgets('a date rule that lost newer photos warns of the only copy', (
+    tester,
+  ) async {
+    final keep = FakeKeep()
+      ..kept = [
+        KeptView(album: kept(monthsRule(1), held: {'x'}), total: 1, onPhone: 1),
+      ];
+    await tester.pumpWidget(host(KeptPage(keep: keep, cache: cache)));
+    await tester.tap(key('held-remove'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('only place left'), findsOneWidget);
+    expect(find.textContaining('get older'), findsNothing);
   });
 
   testWidgets('new ones only names videos too', (tester) async {

@@ -135,6 +135,7 @@ class AppController extends ChangeNotifier {
 
   /// "Wi-Fi only" is on and the network in use is metered.
   bool offWifi = false;
+  bool sendable = false;
   bool paused = false;
 
   /// Stop was pressed, on the backup card or on the notification, and not resumed.
@@ -163,6 +164,7 @@ class AppController extends ChangeNotifier {
       stopped: stopped,
       wifiOnly: wifiOnly,
       offWifi: offWifi,
+      sendable: sendable,
       checking: checking,
       unreachable: unreachable,
       verified: verified,
@@ -413,6 +415,7 @@ class AppController extends ChangeNotifier {
         await settings.flag(SettingKeys.backupStopped) ||
         await media.stopPressed(uploads: true);
     offWifi = wifiOnly && await media.isMetered();
+    sendable = offWifi && await _sendable();
     final sig =
         '$offWifi|$since|${local.length}|${remote.length}|$queue|${local.where((a) => a.checksum != null).length}|$authFailed|$stopped|$state';
     if (!force && sig == _signature) return;
