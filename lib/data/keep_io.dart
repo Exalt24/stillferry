@@ -82,8 +82,10 @@ class ImmichKeepRemote implements KeepRemote {
   }
 }
 
-/// Directory of kept files as it appears in a MediaStore path.
-const String keptPathMarker = '/Pictures/Stillferry/';
+/// Whether a MediaStore path is one of the kept files. On Android 10 the videos are under Movies.
+bool isKeptPath(String path) =>
+    path.contains('/Pictures/Stillferry/') ||
+    path.contains('/Movies/Stillferry/');
 
 class MediaKeepDevice implements KeepDevice {
   MediaKeepDevice(this.media, this.db);
@@ -114,10 +116,13 @@ class MediaKeepDevice implements KeepDevice {
   @override
   Future<String> sha1(String path) async {
     final result = (await hashFilesInIsolate([HashJob(0, path)])).single;
-    if (result.checksum.isEmpty) {
+    if (result.checksum.isNotEmpty) return result.checksum;
+    // Android 10 refuses the path, the media library does not.
+    final other = await media.sha1ByPath(path);
+    if (other == null) {
       throw FileSystemException(result.error ?? 'cannot read', path);
     }
-    return result.checksum;
+    return other;
   }
 
   @override

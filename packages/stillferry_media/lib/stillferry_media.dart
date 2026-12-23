@@ -146,6 +146,10 @@ class MediaStoreClient {
     return bytes;
   }
 
+  /// SHA-1 of a media file the app cannot open by its path, as on Android 10.
+  Future<String?> sha1ByPath(String path) =>
+      _channel.invokeMethod<String>('sha1', {'path': path});
+
   /// The files the app wrote under `Pictures/Stillferry/`, all of them or one folder's.
   Future<List<KeptMedia>> keptList([String? folder]) async {
     final raw = await _channel.invokeListMethod<Map<Object?, Object?>>(

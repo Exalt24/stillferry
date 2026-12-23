@@ -119,6 +119,10 @@ class StillferryMediaPlugin :
                 val id = (call.argument<Number>("id") ?: 0).toLong()
                 runAsync(result, false) { kept.stat(id) }
             }
+            "sha1" -> {
+                val path = call.argument<String>("path") ?: ""
+                runAsync(result, false) { kept.sha1(path) }
+            }
             "keptPublish" -> {
                 val source = call.argument<String>("source") ?: ""
                 val folder = call.argument<String>("folder") ?: ""

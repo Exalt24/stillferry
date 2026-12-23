@@ -179,8 +179,11 @@ def on_phone(folder):
 
 def anywhere():
     """[(folder/name, sha1)] of every file in every kept folder."""
-    out = adb("shell", "cd /sdcard/Pictures/Stillferry 2>/dev/null && find . -type f ! -name '.*' -exec sha1sum {} +")
-    return [(line.split("  ", 1)[1][2:], line.split("  ", 1)[0]) for line in out.splitlines() if "  " in line.strip()]
+    found = []
+    for root in ("Pictures", "Movies"):  # Android 10 keeps videos under Movies
+        out = adb("shell", "cd /sdcard/%s/Stillferry 2>/dev/null && find . -type f ! -name '.*' -exec sha1sum {} +" % root)
+        found += [(line.split("  ", 1)[1][2:], line.split("  ", 1)[0]) for line in out.splitlines() if "  " in line.strip()]
+    return found
 
 
 def count(folder):

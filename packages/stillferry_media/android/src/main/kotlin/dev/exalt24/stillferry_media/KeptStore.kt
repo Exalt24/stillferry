@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.StatFs
 import android.provider.MediaStore
 import java.io.File
+import java.security.MessageDigest
 
 /**
  * The files this app writes into `Pictures/Stillferry/<folder>/`, as ordinary media every app can see.
@@ -34,7 +35,7 @@ class KeptStore(private val context: Context) {
     private fun row(c: android.database.Cursor): Map<String, Any?> = mapOf(
         "id" to c.getLong(0),
         "name" to c.getString(1),
-        "folder" to (c.getString(2) ?: "").removePrefix(ROOT).trimEnd('/'),
+        "folder" to (c.getString(2) ?: "").removePrefix(ROOT).removePrefix(MOVIES).trimEnd('/'),
         "size" to c.getLong(3),
         "modifiedMs" to c.getLong(4) * 1000L,
         "path" to c.getString(5),
@@ -42,10 +43,10 @@ class KeptStore(private val context: Context) {
 
     /** Every published file under the app's directory that the app can see, without any permission: its own. */
     fun list(folder: String?): List<Map<String, Any?>> {
-        val where = if (folder == null) "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?" else "${MediaStore.MediaColumns.RELATIVE_PATH} = ?"
-        val arg = if (folder == null) "$ROOT%" else "$ROOT$folder/"
+        val one = if (folder == null) "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?" else "${MediaStore.MediaColumns.RELATIVE_PATH} = ?"
+        val args = listOf(ROOT, MOVIES).map { if (folder == null) "$it%" else "$it$folder/" }
         val out = ArrayList<Map<String, Any?>>()
-        resolver.query(files, columns, where, arrayOf(arg), null)?.use { c ->
+        resolver.query(files, columns, "$one OR $one", args.toTypedArray(), null)?.use { c ->
             while (c.moveToNext()) out.add(row(c))
         }
         return out
@@ -73,10 +74,10 @@ class KeptStore(private val context: Context) {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "$ROOT$folder/")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "${root(video)}$folder/")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        dropUnfinished(folder, name)
+        dropUnfinished("${root(video)}$folder/", name)
         val uri = resolver.insert(collection, values) ?: error("the media library refused $name")
         try {
             resolver.openOutputStream(uri, "w").use { out ->
@@ -95,13 +96,13 @@ class KeptStore(private val context: Context) {
     }
 
     /** A run killed while copying leaves a pending entry nobody sees. It is this app's and goes. */
-    private fun dropUnfinished(folder: String, name: String) {
+    private fun dropUnfinished(relative: String, name: String) {
         val args = Bundle().apply {
             putString(
                 ContentResolver.QUERY_ARG_SQL_SELECTION,
                 "${MediaStore.MediaColumns.RELATIVE_PATH} = ? AND ${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.IS_PENDING} = 1",
             )
-            putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf("$ROOT$folder/", name))
+            putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf(relative, name))
             if (Build.VERSION.SDK_INT >= 30) putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
         }
         @Suppress("DEPRECATION")
@@ -123,8 +124,9 @@ class KeptStore(private val context: Context) {
     fun move(id: Long, folder: String): Map<String, Any?>? {
         require(folder.isNotEmpty() && '/' !in folder && folder != "." && folder != "..") { "bad folder" }
         val found = stat(id) ?: return null
-        if ("/$ROOT" !in (found["path"] as String? ?: return null)) return null
-        val values = ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, "$ROOT$folder/") }
+        val path = found["path"] as String? ?: return null
+        if (!ours(path)) return null
+        val values = ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, "${root("/$MOVIES" in path)}$folder/") }
         return try {
             if (resolver.update(ContentUris.withAppendedId(files, id), values, null, null) > 0) stat(id) else null
         } catch (e: Exception) {
@@ -143,7 +145,7 @@ class KeptStore(private val context: Context) {
     fun delete(id: Long): Boolean {
         val found = stat(id) ?: return true
         val relative = (found["path"] as String?) ?: return false
-        if ("/$ROOT" !in relative) return false
+        if (!ours(relative)) return false
         return try {
             val gone = resolver.delete(ContentUris.withAppendedId(files, id), null, null) > 0
             // An emptied album folder goes too. `delete` refuses a folder that still holds anything.
@@ -157,7 +159,34 @@ class KeptStore(private val context: Context) {
 
     fun freeBytes(): Long = StatFs(context.filesDir.absolutePath).availableBytes
 
+    private fun ours(path: String) = "/$ROOT" in path || "/$MOVIES" in path
+
+    /** Android 10 takes no video under Pictures. */
+    private fun root(video: Boolean) = if (video && Build.VERSION.SDK_INT < 30) MOVIES else ROOT
+
+    /**
+     * SHA-1 of the media file at [path], read through the media library. Android 10 does not let an app
+     * open shared storage by path, only by the library's entry.
+     */
+    fun sha1(path: String): String {
+        val id = resolver.query(files, arrayOf(MediaStore.MediaColumns._ID), "${MediaStore.MediaColumns.DATA} = ?", arrayOf(path), null)
+            ?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+            ?: error("$path is not in the media library")
+        val digest = MessageDigest.getInstance("SHA-1")
+        resolver.openInputStream(ContentUris.withAppendedId(files, id)).use { input ->
+            requireNotNull(input) { "cannot open $path" }
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     companion object {
         const val ROOT = "Pictures/Stillferry/"
+        const val MOVIES = "Movies/Stillferry/"
     }
 }

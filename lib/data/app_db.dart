@@ -5,7 +5,7 @@ import 'package:stillferry_media/stillferry_media.dart';
 import '../core/models.dart';
 import '../core/upload_engine.dart';
 import 'busy_retry.dart';
-import 'keep_io.dart' show keptPathMarker;
+import 'keep_io.dart' show isKeptPath;
 
 /// The local SQLite file: device photos with their checksums, server photos, the upload queue and
 /// a few settings. The UI and the WorkManager job each open their own connection to the same file,
@@ -169,12 +169,11 @@ class AppDb {
   Future<void> _upsertScanned(List<MediaItem> items, int generation) async {
     final batch = db.batch();
     for (final m in items) {
+      // Two statements, not one upsert: Android 10 ships SQLite 3.22, and ON CONFLICT DO UPDATE
+      // needs 3.24.
       batch.rawInsert(
-        '''INSERT INTO local_assets(id, name, taken_ms, modified_ms, size, width, height, mime, path, seen_gen)
-           VALUES(?,?,?,?,?,?,?,?,?,?)
-           ON CONFLICT(id) DO UPDATE SET name=excluded.name, taken_ms=excluded.taken_ms, modified_ms=excluded.modified_ms,
-             size=excluded.size, width=excluded.width, height=excluded.height, mime=excluded.mime, path=excluded.path,
-             seen_gen=MAX(local_assets.seen_gen, excluded.seen_gen)''',
+        '''INSERT OR IGNORE INTO local_assets(id, name, taken_ms, modified_ms, size, width, height, mime, path, seen_gen)
+           VALUES(?,?,?,?,?,?,?,?,?,?)''',
         [
           m.id,
           m.name,
@@ -186,6 +185,22 @@ class AppDb {
           m.mime,
           m.path,
           generation,
+        ],
+      );
+      batch.rawUpdate(
+        '''UPDATE local_assets SET name=?, taken_ms=?, modified_ms=?, size=?, width=?, height=?, mime=?, path=?,
+             seen_gen=MAX(seen_gen, ?) WHERE id=?''',
+        [
+          m.name,
+          m.takenMs,
+          m.modifiedMs,
+          m.size,
+          m.width,
+          m.height,
+          m.mime,
+          m.path,
+          generation,
+          m.id,
         ],
       );
     }
@@ -215,7 +230,7 @@ class AppDb {
   /// What backup may send: everything but the albums kept from the server.
   Future<List<LocalAsset>> backupAssets() async => [
     for (final a in await localAssets())
-      if (!a.path.contains(keptPathMarker)) a,
+      if (!isKeptPath(a.path)) a,
   ];
 
   /// Photos with no checksum, or whose file changed since the checksum was taken.
