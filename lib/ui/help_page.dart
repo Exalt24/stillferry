@@ -26,9 +26,17 @@ const String helpHtml = '''
 <ol id="intro">
 <li>Connect your Immich server with its address and a key.</li>
 <li>Open an album and switch on "Keep on this phone".</li>
-<li>The files arrive in Pictures/Stillferry, where every app can use them.</li>
+<li>The files arrive in Pictures/Stillferry, where every app can use them. On Android 10, videos arrive in Movies/Stillferry.</li>
 <li>It looks for changes about every 15 minutes. Android can make it wait longer.</li>
 </ol>
+<h2>Without your server</h2>
+<p>Kept albums still open here, with their photos and videos.</p>
+<h2>Attach from another app</h2>
+<p>Choose "Attach" or "Choose file" in the other app, open the file picker and pick Stillferry. Every album is there, kept or not. You can switch this off in Settings.</p>
+<h2>Favourites, recent months and people</h2>
+<p>Under Albums, the Rules tab keeps your favourites, the last few months or one person. People need the person.read permission on your key.</p>
+<h2>Storage limit</h2>
+<p>In Settings you can cap the space kept files take. The newest that fit are kept.</p>
 <h2>What gets removed</h2>
 <p id="removals">Items removed from an album leave this phone too. A large removal asks you first.</p>
 <p>If your server does not answer, or refuses the key, nothing is removed.</p>

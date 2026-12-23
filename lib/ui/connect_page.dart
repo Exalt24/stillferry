@@ -147,7 +147,7 @@ class _ConnectPageState extends State<ConnectPage> {
             const SizedBox(height: 8),
             Text(
               // COPY-OK: the menu and permission names are Immich's, to be matched letter for letter
-              'Make one in Immich under Account Settings, API Keys, with: album.read, asset.read, asset.view, asset.download, server.about.',
+              'Make one in Immich under Account Settings, API Keys, with: album.read, asset.read, asset.view, asset.download, server.about. Add person.read to keep a person.',
               style: small,
             ),
             const SizedBox(height: 8),

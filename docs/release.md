@@ -7,4 +7,4 @@ The release build type signs with an upload key when `android/key.properties` ex
 3. `flutter build appbundle --release` writes `build/app/outputs/bundle/release/app-release.aab`.
 4. Check the signer with `keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab` against `keytool -list -v -keystore <the keystore>`; the SHA-256 fingerprints must match. The saved run is [test-runs/release-bundle.txt](test-runs/release-bundle.txt).
 
-Raise `version` in `pubspec.yaml` for every upload (the number after the plus sign is the Android version code). Version 1.0.0 was uploaded to a Play closed test ([play-closed-test.md](play-closed-test.md)). Version 1.1.0 has not been uploaded.
+Raise `version` in `pubspec.yaml` for every upload (the number after the plus sign is the Android version code). Version 1.0.0 was uploaded to a Play closed test ([play-closed-test.md](play-closed-test.md)). Versions 1.1.0 and 2.0.0 have not been uploaded to Play.

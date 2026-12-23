@@ -17,6 +17,10 @@ Notes on getting Stillferry onto Google Play as a closed test. Nothing here is a
 3. 2026-12-12: uploaded the app bundle to the Alpha track, release notes in plain words, and the photo permission declaration the upload asked for (the app reads the whole library for its timeline and background backup, which a picker cannot do).
 4. 2026-12-12: sent all 15 changes in Publishing overview to Google. The Console showed "Changes in review" with quick checks running (up to 14 minutes), then review (usually within 7 days, can take longer).
 
+## Version 2.0
+
+Not uploaded. The listing text for it is in [play/listing.md](play/listing.md).
+
 ## Join the test
 
 Testers first join the Google Group at https://groups.google.com/g/typeferry-testers, then open the opt-in link for this app. Play shows the link on the Testers tab once the release is live; it has the form `https://play.google.com/apps/testing/dev.exalt24.stillferry`.

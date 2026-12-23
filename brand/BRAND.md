@@ -10,7 +10,7 @@ Tagline: Keeps the Immich albums you choose on your Android phone, where every a
 
 Store line: Stillferry: offline albums for Immich. Say "unofficial" wherever Immich is named.
 
-The tagline describes version 2.0 (`docs/overhaul-plan.md`). Do not publish it before that version ships.
+The tagline describes version 2.0.
 
 ## Why the name stays
 
