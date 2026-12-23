@@ -99,6 +99,7 @@ void main() {
       await w.keptAlbum('A', ['aa']);
       final app = await started();
       final outcome = await connect(app, 'k2');
+      expect(outcome.ok, isTrue);
       expect(outcome.backupTurnedOff, isFalse);
       expect(app.backupOn, isTrue);
     });
@@ -168,6 +169,7 @@ void main() {
     await w.photo(1, 'one');
     w.phone.metered = true;
     final app = await started();
+    w.work.calls.clear();
     await app.backUpNow();
     await settle();
     expect(app.status.headline, 'Waiting for Wi-Fi');

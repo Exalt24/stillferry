@@ -116,9 +116,10 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a refused key on an upload is not charged as an attempt",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:01 +130 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a refused key stops the run and charges no attempt [E]"
+        "00:00 +30 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a refused key does not move a file to the back [E]",
+        "00:01 +150 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a refused key stops the run and charges no attempt [E]"
       ]
     },
     {
@@ -573,11 +574,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a large removal is held",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:00 +37 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an empty album asks before anything goes [E]",
-        "00:00 +40 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a large removal waits, and yes removes exactly what was asked [E]",
-        "00:00 +40 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: keeping the removed files leaves them for good [E]"
+        "00:00 +21 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because new photos arrived [E]",
+        "00:00 +22 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because some photos came back [E]",
+        "00:00 +22 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]"
       ]
     },
     {
@@ -674,10 +675,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a removed file is marked, not fetched again",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:00 +27 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a removed file is not fetched again until asked [E]",
-        "00:00 +27 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a file restored from the trash counts again [E]"
+        "00:00 +41 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a removed file is not fetched again until asked [E]",
+        "00:00 +41 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: asking again on one album leaves the others removed [E]",
+        "00:00 +41 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a file restored from the trash counts again [E]"
       ]
     },
     {
@@ -1136,9 +1138,9 @@
       "file": "lib/keep_controller.dart",
       "guard": "download again lifts no pause",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:09 +283 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause Download again leaves downloads paused [E]"
+        "00:09 +325 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause Download again leaves downloads paused [E]"
       ]
     },
     {
@@ -1267,10 +1269,335 @@
         "00:31 +266 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end off the charger it waits for the charger [E]",
         "00:33 +270 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end off the charger it waits for the charger [E]"
       ]
+    },
+    {
+      "id": "K33",
+      "file": "lib/core/keep_engine.dart",
+      "guard": "a held removal stays held until it is answered",
+      "status": "caught",
+      "seconds": 16,
+      "first_failures": [
+        "00:00 +22 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because new photos arrived [E]",
+        "00:00 +22 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because some photos came back [E]"
+      ]
+    },
+    {
+      "id": "K34",
+      "file": "lib/core/keep_engine.dart",
+      "guard": "a partial list does not drop the question",
+      "status": "caught",
+      "seconds": 16,
+      "first_failures": [
+        "00:00 +24 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]"
+      ]
+    },
+    {
+      "id": "K35",
+      "file": "lib/core/keep_engine.dart",
+      "guard": "download again is for one album",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:00 +42 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: asking again on one album leaves the others removed [E]"
+      ]
+    },
+    {
+      "id": "K36",
+      "file": "lib/core/keep_engine.dart",
+      "guard": "a file dropped during its download is not published",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:00 +25 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: stop keeping while a file is coming in during the download [E]"
+      ]
+    },
+    {
+      "id": "K37",
+      "file": "lib/core/keep_engine.dart",
+      "guard": "a file dropped just after publishing is taken back",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:00 +28 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: stop keeping while a file is coming in just after the file entered the library [E]"
+      ]
+    },
+    {
+      "id": "K38",
+      "file": "lib/data/keep_store.dart",
+      "guard": "a row that is gone is not written back",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:02 +202 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: a row that is gone is not written back [E]"
+      ]
+    },
+    {
+      "id": "M89",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a cut off upload goes behind the others",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:00 +29 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a cut off upload that can carry on keeps its place [E]",
+        "00:00 +31 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a video killed on every try does not block the older photos [E]"
+      ]
+    },
+    {
+      "id": "M90",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a resumable upload keeps its place",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:00 +30 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a cut off upload that can carry on keeps its place [E]"
+      ]
+    },
+    {
+      "id": "M91",
+      "file": "lib/core/upload_engine.dart",
+      "guard": "a refused key is not a cut off upload",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:00 +30 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a refused key does not move a file to the back [E]"
+      ]
+    },
+    {
+      "id": "M92",
+      "file": "lib/background/upload_job.dart",
+      "guard": "backup switched off holds uploads",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:02 +203 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: turning backup off ends an upload that is running [E]"
+      ]
+    },
+    {
+      "id": "M93",
+      "file": "lib/background/backlog_run.dart",
+      "guard": "switched off is not called paused",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:00 +32 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a run ended by switching backup off says so [E]"
+      ]
+    },
+    {
+      "id": "M94",
+      "file": "lib/data/app_db.dart",
+      "guard": "what was sent is kept for the same account",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:00 +13 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: what was sent is remembered with a new key for the same account [E]",
+        "00:00 +32 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: what was sent is remembered with a new address and the same key [E]"
+      ]
+    },
+    {
+      "id": "M95",
+      "file": "lib/data/settings.dart",
+      "guard": "another account forgets what was sent",
+      "status": "caught",
+      "seconds": 17,
+      "first_failures": [
+        "00:01 +94 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: what was sent is forgotten for another account [E]"
+      ]
+    },
+    {
+      "id": "M96",
+      "file": "lib/app_controller.dart",
+      "guard": "the same key is the same account",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:00 +22 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: what was sent is remembered with a new address and the same key [E]",
+        "00:01 +102 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: a key without user.read a new address with the same key leaves backup on [E]"
+      ]
+    },
+    {
+      "id": "M97",
+      "file": "lib/app_controller.dart",
+      "guard": "kept albums can prove the account",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:01 +142 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: a key without user.read a new key that shows the kept albums leaves backup on [E]"
+      ]
+    },
+    {
+      "id": "M98",
+      "file": "lib/app_controller.dart",
+      "guard": "mobile data is read for the card",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:03 +230 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: on mobile data with Wi-Fi only the card says it waits [E]"
+      ]
+    },
+    {
+      "id": "M99",
+      "file": "lib/app_controller.dart",
+      "guard": "Back up now on mobile data is queued for Wi-Fi",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:03 +237 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: on mobile data with Wi-Fi only the card says it waits [E]"
+      ]
+    },
+    {
+      "id": "M100",
+      "file": "lib/app_controller.dart",
+      "guard": "the network choice asks for the run state",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:04 +260 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: Wi-Fi only changed after backup is off starts no run [E]"
+      ]
+    },
+    {
+      "id": "M101",
+      "file": "lib/keep_controller.dart",
+      "guard": "a busy run is said",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:02 +185 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: Check now says what came of it [E]"
+      ]
+    },
+    {
+      "id": "M102",
+      "file": "lib/background/backlog.dart",
+      "guard": "a broken run names no side",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:02 +214 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: a run that broke does not speak of backup when it is off [E]"
+      ]
+    },
+    {
+      "id": "M103",
+      "file": "lib/ui/settings_page.dart",
+      "guard": "picked photos are not On",
+      "status": "caught",
+      "seconds": 16,
+      "first_failures": [
+        "00:04 +270 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: selected photos only does not read as on [E]"
+      ]
+    },
+    {
+      "id": "M104",
+      "file": "lib/ui/settings_page.dart",
+      "guard": "a refusal opens no settings",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:05 +279 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: declining photo access does not open the phone settings [E]"
+      ]
+    },
+    {
+      "id": "M105",
+      "file": "lib/ui/kept_page.dart",
+      "guard": "aged out photos are not called lost",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:04 +288 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: photos that aged out of a date rule are not called lost [E]"
+      ]
+    },
+    {
+      "id": "M106",
+      "file": "lib/ui/kept_page.dart",
+      "guard": "Check now answers",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:05 +290 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: Check now says that it ran [E]"
+      ]
+    },
+    {
+      "id": "M107",
+      "file": "lib/ui/viewer_page.dart",
+      "guard": "a zoomed photo holds the page",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:05 +295 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: a zoomed photo is panned, not swiped away [E]"
+      ]
+    },
+    {
+      "id": "M108",
+      "file": "lib/ui/viewer_page.dart",
+      "guard": "an answered request is not an unreachable server",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:05 +291 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: only a server that did not answer is called not reachable [E]"
+      ]
+    },
+    {
+      "id": "M109",
+      "file": "lib/ui/albums_page.dart",
+      "guard": "refresh reads the people again",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:05 +304 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: Refresh reads the people again [E]"
+      ]
+    },
+    {
+      "id": "M110",
+      "file": "lib/ui/album_page.dart",
+      "guard": "what keeping adds is worked out again",
+      "status": "caught",
+      "seconds": 16,
+      "first_failures": [
+        "00:05 +299 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: after stop keeping the page says what keeping adds [E]"
+      ]
+    },
+    {
+      "id": "M111",
+      "file": "lib/ui/scrubber.dart",
+      "guard": "the scrubber is named",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:06 +313 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: a screen reader can name and move the scrubber [E]"
+      ]
+    },
+    {
+      "id": "M112",
+      "file": "lib/ui/timeline_view.dart",
+      "guard": "a day is a heading",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:05 +312 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: a day is a heading with a count in items [E]"
+      ]
+    },
+    {
+      "id": "M113",
+      "file": "lib/ui/help_page.dart",
+      "guard": "the details can be hidden again",
+      "status": "caught",
+      "seconds": 14,
+      "first_failures": [
+        "00:05 +302 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: the help button hides the details it showed [E]"
+      ]
+    },
+    {
+      "id": "M114",
+      "file": "lib/ui/backup_page.dart",
+      "guard": "the new only choice names videos",
+      "status": "caught",
+      "seconds": 15,
+      "first_failures": [
+        "00:04 +288 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/gaps_test.dart: turning backup on asks, and new photos only is the default [E]",
+        "00:04 +288 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: new ones only names videos too [E]"
+      ]
     }
   ],
-  "total": 119,
-  "caught": 119,
+  "total": 151,
+  "caught": 151,
   "survived": [],
   "invalid": []
 }

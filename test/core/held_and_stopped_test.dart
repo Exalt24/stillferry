@@ -104,6 +104,8 @@ void main() {
       server.onFetch = () async => engine.remove('A');
       await engine.download();
       await nothingLeft();
+      // Not even for a moment in the library.
+      expect(phone.written, isEmpty);
     });
 
     test('when the download then fails', () async {
