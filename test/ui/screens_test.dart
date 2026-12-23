@@ -149,13 +149,59 @@ void main() {
   ) async {
     final keep = FakeKeep()
       ..kept = [
-        KeptView(album: kept(monthsRule(1), held: {'x'}), total: 1, onPhone: 1),
+        KeptView(
+          album: kept(monthsRule(1), held: {'x'}),
+          total: 1,
+          onPhone: 1,
+          agedOut: true,
+        ),
       ];
     await tester.pumpWidget(host(KeptPage(keep: keep, cache: cache)));
     await tester.tap(key('held-remove'));
     await tester.pumpAndSettle();
     expect(find.textContaining('only place left'), findsNothing);
     expect(find.textContaining('get older'), findsOneWidget);
+  });
+
+  testWidgets('a date rule that lost newer photos warns of the only copy', (
+    tester,
+  ) async {
+    final keep = FakeKeep()
+      ..kept = [
+        KeptView(album: kept(monthsRule(1), held: {'x'}), total: 1, onPhone: 1),
+      ];
+    await tester.pumpWidget(host(KeptPage(keep: keep, cache: cache)));
+    await tester.tap(key('held-remove'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('only place left'), findsOneWidget);
+    expect(find.textContaining('get older'), findsNothing);
+  });
+
+  test('age explains a removal only when every held item is older than the rule', () {
+    final old = asset('old'), fresh = asset('fresh');
+    final now = DateTime.fromMillisecondsSinceEpoch(
+      old.takenMs,
+      isUtc: true,
+    ).add(const Duration(days: 400));
+    final recent = AlbumAsset(
+      id: fresh.id,
+      checksum: fresh.checksum,
+      name: fresh.name,
+      mime: fresh.mime,
+      takenMs: now.millisecondsSinceEpoch,
+      size: fresh.size,
+    );
+    bool aged(Set<String> held) => keptViews(
+      [kept(monthsRule(1), held: held)],
+      {
+        monthsRule(1): [old, recent],
+      },
+      const [],
+      now: now,
+    ).single.agedOut;
+    expect(aged({old.id}), isTrue);
+    expect(aged({old.id, recent.id}), isFalse);
+    expect(aged(const {}), isFalse);
   });
 
   testWidgets('new ones only names videos too', (tester) async {

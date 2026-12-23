@@ -357,6 +357,10 @@ MUTANTS = [
      "classList.toggle('hidden')", "classList.remove('hidden')"),
     ('M114', BACKUPPAGE, 'the new only choice names videos',
      "'New photos and videos only',", "'New photos only',"),
+    ('R01', STATUS, 'waiting for Wi-Fi needs something to send',
+     'f.sendable && left > f.failed', 'left > f.failed'),
+    ('R02', CONTROLLER, 'age explains a question only when every held item is old',
+     'return old.containsAll(album.held);', 'return true;'),
 ]
 
 

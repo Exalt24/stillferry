@@ -568,12 +568,12 @@ class KeepEngine {
           state: state,
           clearMedia: state == KeptState.capped,
         );
-        await store.putFile(rows[c]!);
+        await store.updateFile(rows[c]!);
       } else if (row.state == KeptState.waiting ||
           row.state == KeptState.retry) {
         await remote.discard(c);
         rows[c] = row.copyWith(state: KeptState.capped, clearError: true);
-        await store.putFile(rows[c]!);
+        await store.updateFile(rows[c]!);
       }
     }
     for (final entry in wanted.entries) {
@@ -634,7 +634,7 @@ class KeepEngine {
           next = next.copyWith(folder: homes.first);
         }
       }
-      if (!identical(next, row)) await store.putFile(next);
+      if (!identical(next, row)) await store.updateFile(next);
     }
     return released;
   }

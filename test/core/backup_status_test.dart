@@ -49,6 +49,26 @@ void main() {
     }
   });
 
+  test('waiting for Wi-Fi is said only when something would be sent', () {
+    const facts = BackupFacts(
+      files: 3,
+      onServer: 2,
+      connected: true,
+      verified: true,
+      offWifi: true,
+    );
+    expect(statusFor(facts).headline, 'Waiting for Wi-Fi');
+    const nothing = BackupFacts(
+      files: 3,
+      onServer: 2,
+      connected: true,
+      verified: true,
+      offWifi: true,
+      sendable: false,
+    );
+    expect(statusFor(nothing).headline, isNot('Waiting for Wi-Fi'));
+  });
+
   test('each state offers the one thing to do', () {
     StatusAction action(BackupFacts f) => statusFor(f).action;
     expect(action(const BackupFacts(files: 1)), StatusAction.connect);
