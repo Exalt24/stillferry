@@ -1,0 +1,15 @@
+1
+00:00:00,000 --> 00:00:13,600
+Keep an Immich album on the phone
+
+2
+00:00:13,600 --> 00:00:21,300
+Or keep favourites, recent months or a person
+
+3
+00:00:21,300 --> 00:00:28,000
+Airplane mode: kept photos still open
+
+4
+00:00:28,000 --> 00:00:37,200
+Attach a server photo from another app

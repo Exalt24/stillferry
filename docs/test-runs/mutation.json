@@ -5,10 +5,10 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "queue keeps one entry per checksum",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +78 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum [E]",
-        "00:01 +101 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
+        "00:00 +89 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum [E]",
+        "00:00 +110 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
       ]
     },
     {
@@ -16,10 +16,10 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "photos the server already holds are never queued",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +78 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum [E]",
-        "00:00 +97 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
+        "00:00 +89 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum [E]",
+        "00:00 +110 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
       ]
     },
     {
@@ -27,11 +27,11 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "recovery after a kill takes in-flight entries back",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +92 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale returns in-flight photos to pending and charges nothing [E]",
-        "00:00 +92 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale with a lease leaves a fresh lease alone [E]",
-        "00:00 +92 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
+        "00:00 +105 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale returns in-flight photos to pending and charges nothing [E]",
+        "00:00 +105 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale with a lease leaves a fresh lease alone [E]",
+        "00:00 +105 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
       ]
     },
     {
@@ -41,9 +41,9 @@
       "status": "caught",
       "seconds": 5,
       "first_failures": [
-        "00:00 +92 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale returns in-flight photos to pending and charges nothing [E]",
-        "00:00 +92 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale with a lease leaves a fresh lease alone [E]",
-        "00:00 +92 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
+        "00:00 +105 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale returns in-flight photos to pending and charges nothing [E]",
+        "00:00 +105 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale with a lease leaves a fresh lease alone [E]",
+        "00:00 +105 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
       ]
     },
     {
@@ -51,11 +51,11 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a waiting photo is not retried before its time",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
         "00:00 +5 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/background/backlog_run_test.dart: timeouts are retried after the backoff until the tries run out [E]",
-        "00:00 +80 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a network failure waits with backoff and costs an attempt, then succeeds later [E]",
-        "00:00 +84 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a failed check puts the whole batch to wait [E]"
+        "00:00 +91 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a network failure waits with backoff and costs an attempt, then succeeds later [E]",
+        "00:00 +97 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a failed check puts the whole batch to wait [E]"
       ]
     },
     {
@@ -65,7 +65,7 @@
       "status": "caught",
       "seconds": 6,
       "first_failures": [
-        "00:00 +90 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run the deadline stops the run and says more work is left [E]"
+        "00:00 +103 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run the deadline stops the run and says more work is left [E]"
       ]
     },
     {
@@ -73,9 +73,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a closed gate stops the run before the next batch",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +88 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a closed gate stops the run before anything is sent and keeps the photos pending [E]"
+        "00:00 +99 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a closed gate stops the run before anything is sent and keeps the photos pending [E]"
       ]
     },
     {
@@ -83,9 +83,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a closed gate stops the run between photos",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +89 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a gate that closes between photos stops after the current one [E]"
+        "00:01 +102 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a gate that closes between photos stops after the current one [E]"
       ]
     },
     {
@@ -95,9 +95,9 @@
       "status": "caught",
       "seconds": 6,
       "first_failures": [
-        "00:00 +59 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: a date set while a run is sending stops the older files [E]",
-        "00:00 +79 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run sends newest photos first and checks in batches of the given size [E]",
-        "00:00 +85 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a verdict that is missing for a photo counts as a failure of that photo only [E]"
+        "00:00 +71 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: a date set while a run is sending stops the older files [E]",
+        "00:00 +90 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run sends newest photos first and checks in batches of the given size [E]",
+        "00:01 +98 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a verdict that is missing for a photo counts as a failure of that photo only [E]"
       ]
     },
     {
@@ -105,9 +105,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a refused key on the check call stops the run",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +85 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a refused key on the check call also stops the run without a charge [E]"
+        "00:00 +98 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a refused key on the check call also stops the run without a charge [E]"
       ]
     },
     {
@@ -115,9 +115,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a refused key on an upload is not charged as an attempt",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +84 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a refused key stops the run and charges no attempt [E]"
+        "00:00 +95 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a refused key stops the run and charges no attempt [E]"
       ]
     },
     {
@@ -127,9 +127,9 @@
       "status": "caught",
       "seconds": 6,
       "first_failures": [
-        "00:00 +82 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a rejected photo fails for good on the first try [E]",
-        "00:00 +95 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: files that change or were given up retryFailed puts only given up files back with fresh tries [E]",
-        "00:01 +125 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
+        "00:00 +93 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a rejected photo fails for good on the first try [E]",
+        "00:00 +108 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: files that change or were given up retryFailed puts only given up files back with fresh tries [E]",
+        "00:01 +124 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
       ]
     },
     {
@@ -137,9 +137,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a photo fails for good at the maximum attempt count",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +83 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run gives up after the maximum number of attempts [E]"
+        "00:00 +96 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run gives up after the maximum number of attempts [E]"
       ]
     },
     {
@@ -147,9 +147,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "the backoff stops growing at the cap",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +77 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: RetryPolicy is never below the base or above the cap, and never shrinks [E]"
+        "00:00 +88 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: RetryPolicy is never below the base or above the cap, and never shrinks [E]"
       ]
     },
     {
@@ -157,9 +157,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "the backoff doubles",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +76 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: RetryPolicy doubles with each failure and stops at the cap [E]"
+        "00:00 +89 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: RetryPolicy doubles with each failure and stops at the cap [E]"
       ]
     },
     {
@@ -167,10 +167,10 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a photo the server already had is marked as found, not uploaded",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +79 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run uploads what the server wants and settles what it already holds [E]",
-        "00:00 +93 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
+        "00:00 +90 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run uploads what the server wants and settles what it already holds [E]",
+        "00:00 +106 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
       ]
     },
     {
@@ -178,9 +178,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a photo found on the server is reported as settled",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +91 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run reports settled photos through the callback [E]"
+        "00:00 +104 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run reports settled photos through the callback [E]"
       ]
     },
     {
@@ -188,7 +188,7 @@
       "file": "lib/core/day_grouping.dart",
       "guard": "days run newest first",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
         "00:00 +10 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay puts photos of one calendar day together, newest day first [E]",
         "00:00 +10 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay splits at local midnight, not at UTC midnight [E]",
@@ -200,7 +200,7 @@
       "file": "lib/core/day_grouping.dart",
       "guard": "photos inside a day run newest first",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
         "00:00 +10 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay puts photos of one calendar day together, newest day first [E]",
         "00:00 +13 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order [E]"
@@ -211,10 +211,10 @@
       "file": "lib/core/day_grouping.dart",
       "guard": "the key breaks ties so input order never matters",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
         "00:00 +12 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay breaks ties by key so input order never matters [E]",
-        "00:00 +45 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order [E]"
+        "00:00 +40 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order [E]"
       ]
     },
     {
@@ -222,11 +222,11 @@
       "file": "lib/core/day_grouping.dart",
       "guard": "a server photo with a device twin is not listed twice",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +63 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline marks a photo the server has as both and a missing one as local only [E]",
-        "00:00 +65 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline two device files with the same content share one server photo and both show as both [E]",
-        "00:00 +65 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline property: states agree with the checksum sets [E]"
+        "00:00 +48 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline marks a photo the server has as both and a missing one as local only [E]",
+        "00:00 +50 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline two device files with the same content share one server photo and both show as both [E]",
+        "00:00 +52 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline property: states agree with the checksum sets [E]"
       ]
     },
     {
@@ -234,11 +234,11 @@
       "file": "lib/core/day_grouping.dart",
       "guard": "a device photo the server holds shows as both",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +54 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline marks a photo the server has as both and a missing one as local only [E]",
-        "00:00 +60 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline two device files with the same content share one server photo and both show as both [E]",
-        "00:00 +64 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline property: states agree with the checksum sets [E]"
+        "00:00 +48 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline marks a photo the server has as both and a missing one as local only [E]",
+        "00:00 +49 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline two device files with the same content share one server photo and both show as both [E]",
+        "00:00 +49 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline property: states agree with the checksum sets [E]"
       ]
     },
     {
@@ -248,8 +248,8 @@
       "status": "caught",
       "seconds": 6,
       "first_failures": [
-        "00:01 +132 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout section starts add up header and grid heights [E]",
-        "00:02 +139 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout property: the computed extent matches the real laid out scroll extent [E]"
+        "00:02 +169 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout section starts add up header and grid heights [E]",
+        "00:02 +183 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout property: the computed extent matches the real laid out scroll extent [E]"
       ]
     },
     {
@@ -259,7 +259,7 @@
       "status": "caught",
       "seconds": 6,
       "first_failures": [
-        "00:02 +133 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout sectionAt picks the group that covers an offset, first and last included [E]"
+        "00:02 +170 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout sectionAt picks the group that covers an offset, first and last included [E]"
       ]
     },
     {
@@ -269,7 +269,7 @@
       "status": "caught",
       "seconds": 6,
       "first_failures": [
-        "00:01 +131 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: offset and fraction are inverses on the track and clamp outside it [E]"
+        "00:02 +168 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: offset and fraction are inverses on the track and clamp outside it [E]"
       ]
     },
     {
@@ -279,7 +279,7 @@
       "status": "caught",
       "seconds": 6,
       "first_failures": [
-        "00:00 +68 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/thumbnail_cache_test.dart: holds no more bytes than its budget and drops the least recently used first [E]"
+        "00:00 +81 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/thumbnail_cache_test.dart: holds no more bytes than its budget and drops the least recently used first [E]"
       ]
     },
     {
@@ -289,7 +289,7 @@
       "status": "caught",
       "seconds": 6,
       "first_failures": [
-        "00:00 +73 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/thumbnail_cache_test.dart: limits concurrent loads, loads the newest queued request first, and drops cancelled queued ones [E]"
+        "00:00 +84 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/thumbnail_cache_test.dart: limits concurrent loads, loads the newest queued request first, and drops cancelled queued ones [E]"
       ]
     },
     {
@@ -297,9 +297,9 @@
       "file": "lib/ui/thumbnail_cache.dart",
       "guard": "a used entry moves to the fresh end of the cache",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +58 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/thumbnail_cache_test.dart: holds no more bytes than its budget and drops the least recently used first [E]"
+        "00:00 +81 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/thumbnail_cache_test.dart: holds no more bytes than its budget and drops the least recently used first [E]"
       ]
     },
     {
@@ -307,9 +307,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "a 403 is an auth failure like a 401",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:01 +102 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: status codes map to what the queue should do [E]"
+        "00:01 +130 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: status codes map to what the queue should do [E]"
       ]
     },
     {
@@ -317,9 +317,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "a request timeout and a 429 are retryable",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +102 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: status codes map to what the queue should do [E]"
+        "00:01 +130 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: status codes map to what the queue should do [E]"
       ]
     },
     {
@@ -327,10 +327,11 @@
       "file": "lib/data/immich_http.dart",
       "guard": "single digit bytes are padded in the hex checksum",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:01 +111 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: listRemote turns base64 checksums to hex and follows nextPage [E]",
-        "00:01 +111 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: listRemote hexFromBase64 pads single digit bytes [E]"
+        "00:01 +112 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/albums_http_test.dart: every page of an album is read and hidden or trashed items are left out [E]",
+        "00:01 +138 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: listRemote turns base64 checksums to hex and follows nextPage [E]",
+        "00:01 +138 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: listRemote hexFromBase64 pads single digit bytes [E]"
       ]
     },
     {
@@ -338,9 +339,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "a 200 on upload means the server already had the photo",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:01 +108 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: upload a 200 means the server already had it [E]"
+        "00:01 +137 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: upload a 200 means the server already had it [E]"
       ]
     },
     {
@@ -348,9 +349,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "the checksum header goes with every upload",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:01 +107 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: upload sends the file and dates as multipart with the checksum header [E]"
+        "00:01 +136 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: upload sends the file and dates as multipart with the checksum header [E]"
       ]
     },
     {
@@ -358,9 +359,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "accept means accept",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:01 +104 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: checkBulk posts ids and checksums with the key and reads accept and reject [E]"
+        "00:01 +132 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: checkBulk posts ids and checksums with the key and reads accept and reject [E]"
       ]
     },
     {
@@ -368,11 +369,11 @@
       "file": "lib/core/sha1.dart",
       "guard": "the last short chunk is cut to its real length",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +47 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/sha1_test.dart: SHA-1 of a file matches the published vector: abc [E]",
-        "00:00 +47 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/sha1_test.dart: SHA-1 of a file matches the published vector: fox [E]",
-        "00:00 +58 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/sha1_test.dart: SHA-1 of a file matches the published vector: million a [E]"
+        "00:00 +78 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/sha1_test.dart: SHA-1 of a file matches the published vector: abc [E]",
+        "00:00 +78 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/sha1_test.dart: SHA-1 of a file matches the published vector: fox [E]",
+        "00:00 +84 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/sha1_test.dart: SHA-1 of a file matches the published vector: million a [E]"
       ]
     },
     {
@@ -380,9 +381,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "an edited file is queued again",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +95 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: files that change or were given up an edited file gets a new queue entry and is sent again [E]"
+        "00:00 +108 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: files that change or were given up an edited file gets a new queue entry and is sent again [E]"
       ]
     },
     {
@@ -390,9 +391,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "the address of a half sent file is stored",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +97 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: the address of a half sent file is kept for the next try [E]"
+        "00:00 +110 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: the address of a half sent file is kept for the next try [E]"
       ]
     },
     {
@@ -400,9 +401,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "a dropped upload continues where the server stopped",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:01 +120 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/resumable_upload_test.dart: after a dropped connection the next try sends only what is missing [E]"
+        "00:01 +144 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/resumable_upload_test.dart: after a dropped connection the next try sends only what is missing [E]"
       ]
     },
     {
@@ -410,10 +411,10 @@
       "file": "lib/data/immich_http.dart",
       "guard": "an interim 1xx answer is not the answer",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:01 +113 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/resumable_upload_test.dart: a chunked answer is complete at its last chunk, without the close [E]",
-        "00:01 +122 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/data/resumable_upload_test.dart: wire formats an interim 104 answer is skipped [E]"
+        "00:01 +142 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/resumable_upload_test.dart: a chunked answer is complete at its last chunk, without the close [E]",
+        "00:01 +147 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/data/resumable_upload_test.dart: wire formats an interim 104 answer is skipped [E]"
       ]
     },
     {
@@ -421,9 +422,9 @@
       "file": "lib/data/server_url.dart",
       "guard": "plain http is refused outside a home network",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:01 +117 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/server_url_test.dart: plain http is refused outside a home network [E]"
+        "00:01 +158 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/server_url_test.dart: plain http is refused outside a home network [E]"
       ]
     },
     {
@@ -431,7 +432,7 @@
       "file": "lib/core/backup_status.dart",
       "guard": "all safe needs a check against the server",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
         "00:00 +7 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/backup_status_test.dart: all safe is said only when connected, checked and nothing is left [E]"
       ]
@@ -449,9 +450,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "an empty list is never sent to the check",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 7,
       "first_failures": [
-        "00:01 +106 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: checkBulk never sends an empty list, also when probing the key [E]"
+        "00:01 +134 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: checkBulk never sends an empty list, also when probing the key [E]"
       ]
     },
     {
@@ -459,7 +460,7 @@
       "file": "lib/main.dart",
       "guard": "the background entry point is part of the release build",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
         "00:00 +6 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/background/entry_points_test.dart: every vm:entry-point library is reachable from main.dart [E]"
       ]
@@ -469,9 +470,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "a chunked answer is complete at its last chunk",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +110 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/resumable_upload_test.dart: a chunked answer is complete at its last chunk, without the close [E]"
+        "00:01 +142 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/resumable_upload_test.dart: a chunked answer is complete at its last chunk, without the close [E]"
       ]
     },
     {
@@ -479,9 +480,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a file older than the start date is not queued",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +52 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: only files from the date on are queued and sent, the day included [E]"
+        "00:00 +69 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: only files from the date on are queued and sent, the day included [E]"
       ]
     },
     {
@@ -497,9 +498,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a date set during a run holds back the rest of the batch",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +59 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: a date set while a run is sending stops the older files [E]"
+        "00:00 +71 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: a date set while a run is sending stops the older files [E]"
       ]
     },
     {
@@ -507,9 +508,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "an old waiting copy does not stand in for a newer one",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +61 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: an old waiting copy does not hold back a newer one with the same content [E]"
+        "00:00 +73 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: an old waiting copy does not hold back a newer one with the same content [E]"
       ]
     },
     {
@@ -519,9 +520,9 @@
       "status": "caught",
       "seconds": 33,
       "first_failures": [
-        "00:00 +56 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: rows queued before the date was set are not sent and do not count as work [E]",
-        "00:00 +57 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: a date set while a run is sending stops the older files [E]",
-        "00:30 +140 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: the backlog run counts only the chosen range and says what it left out [E]"
+        "00:00 +70 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: rows queued before the date was set are not sent and do not count as work [E]",
+        "00:00 +70 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: a date set while a run is sending stops the older files [E]",
+        "00:30 +183 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: the backlog run counts only the chosen range and says what it left out [E]"
       ]
     },
     {
@@ -529,9 +530,9 @@
       "file": "lib/core/backup_status.dart",
       "guard": "no all safe mark while files are left out",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +62 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: the card never claims all safe about left out files without saying so [E]"
+        "00:00 +75 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: the card never claims all safe about left out files without saying so [E]"
       ]
     },
     {
@@ -539,9 +540,9 @@
       "file": "lib/core/since.dart",
       "guard": "an older file the server has is not called left out",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +51 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: left out means older and not on the server [E]"
+        "00:00 +68 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: left out means older and not on the server [E]"
       ]
     },
     {
@@ -549,9 +550,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a refused key stops the sync instead of marking the album",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 7,
       "first_failures": [
-        "00:00 +28 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a refused key stops the sync and removes nothing [E]"
+        "00:00 +29 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a refused key stops the sync and removes nothing [E]"
       ]
     },
     {
@@ -559,9 +560,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a list shorter than the album count removes nothing",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +31 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a list shorter than the album count removes nothing [E]"
+        "00:00 +32 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a list shorter than the album count removes nothing [E]"
       ]
     },
     {
@@ -569,11 +570,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a large removal is held",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +29 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an empty album asks before anything goes [E]",
-        "00:00 +32 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a large removal waits, and yes removes exactly what was asked [E]",
-        "00:00 +32 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: keeping the removed files leaves them for good [E]"
+        "00:00 +30 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an empty album asks before anything goes [E]",
+        "00:00 +33 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a large removal waits, and yes removes exactly what was asked [E]",
+        "00:00 +33 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: keeping the removed files leaves them for good [E]"
       ]
     },
     {
@@ -581,11 +582,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "held items stay members until the answer",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +29 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an empty album asks before anything goes [E]",
-        "00:00 +32 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a large removal waits, and yes removes exactly what was asked [E]",
-        "00:00 +32 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: keeping the removed files leaves them for good [E]"
+        "00:00 +30 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an empty album asks before anything goes [E]",
+        "00:00 +33 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a large removal waits, and yes removes exactly what was asked [E]",
+        "00:00 +33 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: keeping the removed files leaves them for good [E]"
       ]
     },
     {
@@ -595,8 +596,9 @@
       "status": "caught",
       "seconds": 6,
       "first_failures": [
-        "00:00 +29 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an empty album asks before anything goes [E]",
-        "00:00 +31 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: the line for asking is more than 20 or more than half [E]"
+        "00:00 +30 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an empty album asks before anything goes [E]",
+        "00:00 +32 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: the line for asking is more than 20 or more than half [E]",
+        "00:00 +57 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a rule that answers with nothing asks before removing [E]"
       ]
     },
     {
@@ -604,9 +606,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "more than twenty asks",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +32 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: the line for asking is more than 20 or more than half [E]"
+        "00:00 +33 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: the line for asking is more than 20 or more than half [E]"
       ]
     },
     {
@@ -614,9 +616,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a yes covers only what was asked about",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +36 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a yes for ids that were never asked about removes nothing [E]"
+        "00:00 +37 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a yes for ids that were never asked about removes nothing [E]"
       ]
     },
     {
@@ -624,10 +626,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "an edited file is not deleted",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +18 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an edit no check has seen yet is still not deleted [E]",
-        "00:00 +45 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
+        "00:00 +19 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an edit no check has seen yet is still not deleted [E]",
+        "00:00 +42 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
       ]
     },
     {
@@ -635,11 +637,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a file another album wants is not released",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
         "00:00 +15 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a photo in two kept albums is saved once and stays for the other [E]",
-        "00:00 +18 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a removed file is not fetched again until asked [E]",
-        "00:00 +19 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: additions arrive and a small removal is applied [E]"
+        "00:00 +15 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an edited file is not moved to the other album folder [E]",
+        "00:00 +18 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a removed file is not fetched again until asked [E]"
       ]
     },
     {
@@ -647,7 +649,7 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "an edited file is not moved",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
         "00:00 +16 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an edited file is not moved to the other album folder [E]"
       ]
@@ -657,11 +659,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "an album removed during the answer stays removed",
       "status": "caught",
-      "seconds": 11,
+      "seconds": 19,
       "first_failures": [
         "00:00 +6 -1: loading C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart [E]",
         "00:00 +19 -2: loading C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart [E]",
-        "00:04 +100 -3: loading C:/Projects/Professional/Projects/Apps/stillferry/test/ui/status_card_test.dart [E]"
+        "00:03 +19 -3: loading C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart [E]"
       ]
     },
     {
@@ -669,10 +671,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a removed file is marked, not fetched again",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +19 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a removed file is not fetched again until asked [E]",
-        "00:00 +19 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a file restored from the trash counts again [E]"
+        "00:00 +20 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a removed file is not fetched again until asked [E]",
+        "00:00 +20 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a file restored from the trash counts again [E]"
       ]
     },
     {
@@ -680,10 +682,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a changed file is left as the person's",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +17 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an edited file is left alone when its album goes [E]",
-        "00:00 +45 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
+        "00:00 +18 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an edited file is left alone when its album goes [E]",
+        "00:00 +46 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
       ]
     },
     {
@@ -691,7 +693,7 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a damaged download is not published",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
         "00:00 +41 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a damaged download is not published [E]"
       ]
@@ -701,10 +703,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a file already written is taken back",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +38 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a kill after writing takes the file back instead of writing it twice [E]",
-        "00:00 +38 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: keeping an album again takes its files back [E]"
+        "00:00 +39 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a kill after writing takes the file back instead of writing it twice [E]",
+        "00:00 +39 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: keeping an album again takes its files back [E]"
       ]
     },
     {
@@ -712,9 +714,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "no room stops the run",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +42 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a short phone stops the run without spending a try [E]"
+        "00:00 +43 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a short phone stops the run without spending a try [E]"
       ]
     },
     {
@@ -722,9 +724,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a photo the phone has is not downloaded",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +16 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a photo the phone already has is not downloaded [E]"
+        "00:00 +17 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a photo the phone already has is not downloaded [E]",
+        "00:00 +66 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
       ]
     },
     {
@@ -732,10 +735,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "removed files that are kept are never deleted later",
       "status": "caught",
-      "seconds": 5,
+      "seconds": 6,
       "first_failures": [
-        "00:00 +34 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: keeping the removed files leaves them for good [E]",
-        "00:01 +119 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
+        "00:00 +35 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: keeping the removed files leaves them for good [E]",
+        "00:00 +69 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
       ]
     },
     {
@@ -743,14 +746,91 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a closed gate downloads nothing",
       "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +45 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a closed gate downloads nothing [E]"
+      ]
+    },
+    {
+      "id": "K21",
+      "file": "lib/core/keep_engine.dart",
+      "guard": "the storage limit leaves out what does not fit",
+      "status": "caught",
+      "seconds": 8,
+      "first_failures": [
+        "00:00 +47 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]",
+        "00:00 +52 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: under a limit the newest come and the oldest are left out [E]",
+        "00:00 +52 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a lower limit frees the oldest, a higher one brings them back [E]"
+      ]
+    },
+    {
+      "id": "K22",
+      "file": "lib/core/keep_engine.dart",
+      "guard": "the newest files get the room under a limit",
+      "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +52 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: under a limit the newest come and the oldest are left out [E]",
+        "00:00 +52 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a lower limit frees the oldest, a higher one brings them back [E]",
+        "00:00 +52 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a newer item pushes the oldest out [E]"
+      ]
+    },
+    {
+      "id": "K23",
+      "file": "lib/core/keep_engine.dart",
+      "guard": "a limit never deletes an edited file",
+      "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +55 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]",
+        "00:00 +55 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a limit never deletes a file the person edited [E]"
+      ]
+    },
+    {
+      "id": "K24",
+      "file": "lib/core/keep_engine.dart",
+      "guard": "what is asked for again still has to fit the limit",
+      "status": "caught",
       "seconds": 5,
       "first_failures": [
-        "00:00 +44 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a closed gate downloads nothing [E]"
+        "00:00 +47 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
+      ]
+    },
+    {
+      "id": "K25",
+      "file": "lib/core/keep_engine.dart",
+      "guard": "a file goes in a real album's folder before a rule's",
+      "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +58 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a file an album and a rule both ask for lives in the album [E]"
+      ]
+    },
+    {
+      "id": "K26",
+      "file": "lib/core/keep_engine.dart",
+      "guard": "a file comes back when the limit has room again",
+      "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +47 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]",
+        "00:00 +53 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a lower limit frees the oldest, a higher one brings them back [E]",
+        "00:00 +55 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: removing an album gives its room to what was left out [E]"
+      ]
+    },
+    {
+      "id": "K27",
+      "file": "lib/core/keep_engine.dart",
+      "guard": "a waiting file over the limit is not downloaded",
+      "status": "caught",
+      "seconds": 6,
+      "first_failures": [
+        "00:00 +47 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
       ]
     }
   ],
-  "total": 71,
-  "caught": 71,
+  "total": 78,
+  "caught": 78,
   "survived": [],
   "invalid": []
 }

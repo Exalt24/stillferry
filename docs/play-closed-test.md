@@ -30,4 +30,4 @@ Testers first join the Google Group at https://groups.google.com/g/typeferry-tes
 - Google's review of the 15 changes. When it clears, the release is live on the Alpha track.
 - Production access needs at least 12 testers opted in for 14 days in a row.
 - The Console asks every developer to declare trader status by February 2027. It does not block this test.
-- The app has no privacy policy link inside the app itself. Play asks for one in the app as well as on the listing, so a review note about it is possible.
+- The app has no privacy policy link inside the app itself. Play asks for one in the app as well as on the listing, so a review note about it is possible. Version 2.0 has a "Privacy policy" row in Settings.

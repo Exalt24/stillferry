@@ -5,7 +5,10 @@ import '../core/sizes.dart';
 
 /// Asks for the most the kept files may take. Answers in bytes, 0 for no limit, null when dismissed.
 class CapDialog extends StatefulWidget {
-  const CapDialog({super.key});
+  const CapDialog({super.key, this.current});
+
+  /// The limit in force, which the list marks. Null for none.
+  final int? current;
 
   static const List<int> choices = <int>[
     500000000,
@@ -46,8 +49,25 @@ class _CapDialogState extends State<CapDialog> {
     }
   }
 
+  Widget _choice(String label, int bytes) {
+    final on = bytes == (widget.current ?? 0);
+    return SimpleDialogOption(
+      onPressed: () => Navigator.of(context).pop(bytes),
+      child: Semantics(
+        selected: on,
+        child: Row(
+          children: <Widget>[
+            Expanded(child: Text(label)),
+            if (on) const Icon(Icons.radio_button_checked, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final current = widget.current;
     return SimpleDialog(
       title: const Text('Storage limit'),
       children: <Widget>[
@@ -57,15 +77,12 @@ class _CapDialogState extends State<CapDialog> {
             'When kept files would take more than this, the newest that fit are kept.',
           ),
         ),
-        SimpleDialogOption(
-          onPressed: () => Navigator.of(context).pop(0),
-          child: const Text('No limit'),
-        ),
+        _choice('No limit', 0),
         for (final bytes in CapDialog.choices)
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(context).pop(bytes),
-            child: Text(formatBytes(bytes)),
-          ),
+          _choice(formatBytes(bytes), bytes),
+        // A typed limit is not in the list above, so it gets its own marked line.
+        if (current != null && !CapDialog.choices.contains(current))
+          _choice(formatBytes(current), current),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
           child: TextField(

@@ -89,7 +89,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final keep = widget.keep;
     final chosen = await showDialog<int>(
       context: context,
-      builder: (context) => const CapDialog(),
+      builder: (context) => CapDialog(current: keep.cap),
     );
     if (chosen == null || !mounted) return;
     final limit = chosen == 0 ? null : chosen;

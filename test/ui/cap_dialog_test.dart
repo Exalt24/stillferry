@@ -10,6 +10,31 @@ void main() {
     }
   });
 
+  testWidgets('the limit in force is the one marked', (tester) async {
+    Future<void> show(int? current) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CapDialog(key: UniqueKey(), current: current),
+        ),
+      );
+    }
+
+    Finder markedBeside(String label) => find.descendant(
+      of: find.widgetWithText(SimpleDialogOption, label),
+      matching: find.byIcon(Icons.radio_button_checked),
+    );
+
+    for (final c in <int?, String>{
+      null: 'No limit',
+      500000000: '500 MB',
+      40000000: '40 MB',
+    }.entries) {
+      await show(c.key);
+      expect(markedBeside(c.value), findsOneWidget, reason: c.value);
+      expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+    }
+  });
+
   Future<List<int?>> open(WidgetTester tester) async {
     final answers = <int?>[];
     await tester.pumpWidget(
