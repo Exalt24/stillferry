@@ -98,6 +98,7 @@ void main() {
     await tester.pumpAndSettle();
     final connect = find.byKey(const ValueKey<String>('connect-button'));
     await tester.ensureVisible(connect);
+    await tester.pumpAndSettle();
     await tester.tap(connect);
     await tester.pumpAndSettle();
     final error = find.byKey(const ValueKey<String>('connect-error'));
@@ -105,6 +106,7 @@ void main() {
     expect(tester.widget<Text>(error).data, contains('box above'));
     expect(tester.getTopLeft(box).dy, lessThan(tester.getTopLeft(error).dy));
     await tester.ensureVisible(box);
+    await tester.pumpAndSettle();
     await tester.tap(box);
     await tester.pumpAndSettle();
     expect(error, findsNothing);

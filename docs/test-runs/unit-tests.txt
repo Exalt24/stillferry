@@ -1,9 +1,9 @@
 dart format --output=none --set-exit-if-changed .
-Formatted 50 files (0 changed) in 0.58 seconds.
+Formatted 53 files (0 changed) in 0.13 seconds.
 exit 0
 flutter analyze
 Analyzing stillferry...                                         
-No issues found! (ran in 3.0s)
+No issues found! (ran in 2.3s)
 exit 0
 flutter test
 00:00 +0: loading C:/Projects/Professional/Projects/Apps/stillferry/test/background/backlog_run_test.dart
@@ -48,25 +48,25 @@ flutter test
 00:00 +38: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
 00:00 +39: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
 00:00 +40: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
-00:00 +41: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
-00:00 +42: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
-00:00 +43: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
-00:00 +44: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
-00:00 +45: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
-00:00 +46: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
-00:00 +47: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
-00:00 +48: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order
-00:00 +49: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +50: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +51: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +52: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +53: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +54: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +55: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +56: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +57: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +58: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +59: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:00 +41: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: RetryPolicy is never below the base or above the cap, and never shrinks
+00:00 +42: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline marks a photo the server has as both and a missing one as local only
+00:00 +43: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum
+00:00 +44: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum
+00:00 +45: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum
+00:00 +46: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline property: states agree with the checksum sets
+00:00 +47: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline property: states agree with the checksum sets
+00:00 +48: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline property: states agree with the checksum sets
+00:00 +49: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline property: states agree with the checksum sets
+00:00 +50: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline property: states agree with the checksum sets
+00:00 +51: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: mergeTimeline property: states agree with the checksum sets
+00:00 +52: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a refused key stops the run and charges no attempt
+00:00 +53: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a refused key on the check call also stops the run without a charge
+00:00 +54: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a failed check puts the whole batch to wait
+00:00 +55: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a verdict that is missing for a photo counts as a failure of that photo only
+00:00 +56: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a closed gate stops the run before anything is sent and keeps the photos pending
+00:00 +57: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a gate that closes between photos stops after the current one
+00:00 +58: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run the deadline stops the run and says more work is left
+00:00 +59: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run reports settled photos through the callback
 00:00 +60: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
 00:00 +61: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
 00:00 +62: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
@@ -90,24 +90,37 @@ flutter test
 00:00 +80: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
 00:00 +81: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
 00:00 +82: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +83: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +84: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +85: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:00 +86: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +83: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +84: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +85: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +86: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
 00:01 +87: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
 00:01 +88: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
 00:01 +89: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
 00:01 +90: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
-00:01 +91: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/status_card_test.dart: the card shows one action and the list link
-00:01 +92: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout property: the computed extent matches the real laid out scroll extent
-00:01 +93: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout property: the computed extent matches the real laid out scroll extent
-00:01 +94: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout property: the computed extent matches the real laid out scroll extent
-00:01 +95: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout property: the computed extent matches the real laid out scroll extent
-00:01 +96: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout property: the computed extent matches the real laid out scroll extent
-00:01 +97: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: the header of the day being read stays pinned at the top while scrolling
-00:01 +98: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: each tile shows the badge of where its photo lives
-00:01 +99: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: dragging the scrubber thumb to the bottom scrolls to the last day, with a label while held
-00:02 +100: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: the scrubber label names the day under the thumb at mid track
-00:02 +101: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: monthDayLabel is month, day, year
-00:02 +102: All tests passed!
+00:01 +91: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +92: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +93: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +94: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +95: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +96: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +97: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +98: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +99: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +100: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +101: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +102: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +103: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:01 +104: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +105: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +106: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +107: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload
+00:02 +108: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout property: the computed extent matches the real laid out scroll extent
+00:02 +109: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout property: the computed extent matches the real laid out scroll extent
+00:02 +110: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout property: the computed extent matches the real laid out scroll extent
+00:03 +111: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_layout_test.dart: TimelineLayout property: the computed extent matches the real laid out scroll extent
+00:03 +112: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: dragging the scrubber thumb to the bottom scrolls to the last day, with a label while held
+00:03 +113: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: the scrubber label names the day under the thumb at mid track
+00:03 +114: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/timeline_view_test.dart: monthDayLabel is month, day, year
+00:03 +115: All tests passed!
 exit 0
