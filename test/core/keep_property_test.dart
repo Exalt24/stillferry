@@ -26,8 +26,15 @@ Future<void> _world(int seed) async {
   final server = FakeAlbums();
   final phone = FakePhone(server);
   final clock = FakeClock();
-  const albumIds = <String>['A', 'B', 'C'];
-  final pool = <AlbumAsset>[for (var i = 0; i < 80; i++) asset('c$i')];
+  // One of them is a rule, which is kept like an album and takes second place for a folder.
+  const albumIds = <String>['A', 'B', favouritesRule];
+  final pool = <AlbumAsset>[
+    for (var i = 0; i < 80; i++)
+      asset('c$i', size: 50 + i % 7 * 40, takenMs: i * 10),
+  ];
+  // Half the worlds have a storage limit, which changes as they go.
+  final limits = seed.isEven;
+  int? limit;
   List<AlbumAsset> some() => (List<AlbumAsset>.of(
     pool,
   )..shuffle(rng)).take(rng.nextInt(rng.nextBool() ? 6 : 50)).toList();
@@ -41,6 +48,7 @@ Future<void> _world(int seed) async {
     nowMs: clock.call,
     spareBytes: 0,
     policy: const RetryPolicy(baseMs: 10, maxAttempts: 1000),
+    cap: () async => limit,
   );
 
   Future<void> syncStep() async {
@@ -67,7 +75,10 @@ Future<void> _world(int seed) async {
           reason: 'seed $seed: a failed answer changed an album',
         );
       }
-      expect(phone.deleted.length, before, reason: 'seed $seed');
+      // Under a limit the settling may move room from older files to newer ones.
+      if (limit == null) {
+        expect(phone.deleted.length, before, reason: 'seed $seed');
+      }
     } else {
       for (final entry in had.entries) {
         final now = {for (final a in await store.members(entry.key)) a.id};
@@ -86,7 +97,7 @@ Future<void> _world(int seed) async {
   for (var step = 0; step < 60; step++) {
     clock.now += rng.nextInt(100);
     final id = albumIds[rng.nextInt(albumIds.length)];
-    switch (rng.nextInt(12)) {
+    switch (rng.nextInt(limits ? 13 : 12)) {
       case 0:
         final list = server.albums[id];
         if (list != null) {
@@ -152,6 +163,15 @@ Future<void> _world(int seed) async {
         phone.others = rng.nextInt(3) == 0
             ? {for (final a in some().take(5)) a.checksum}
             : <String>{};
+      case 12:
+        limit = rng.nextInt(4) == 0 ? null : rng.nextInt(3000);
+        await engine().settle();
+        final held = store.fileRows.values
+            .where((f) => f.state == KeptState.done)
+            .fold<int>(0, (n, f) => n + f.size);
+        if (limit != null) {
+          expect(held, lessThanOrEqualTo(limit), reason: 'seed $seed: limit');
+        }
     }
     expect(phone.deletedEdited, 0, reason: 'seed $seed: deleted an edit');
     expect(
@@ -176,7 +196,12 @@ Future<void> _world(int seed) async {
   for (final row in store.fileRows.values) {
     expect(
       row.state,
-      anyOf(KeptState.done, KeptState.elsewhere, KeptState.changed),
+      anyOf(<Object>[
+        KeptState.done,
+        KeptState.elsewhere,
+        KeptState.changed,
+        if (limit != null) KeptState.capped,
+      ]),
       reason: 'seed $seed: ${row.checksum}',
     );
     if (row.state == KeptState.done) {
@@ -184,6 +209,21 @@ Future<void> _world(int seed) async {
         phone.mine[row.mediaId]?.content,
         row.checksum,
         reason: 'seed $seed: ${row.checksum} is not on the phone',
+      );
+    }
+  }
+  final most = limit;
+  if (most != null) {
+    final held = store.fileRows.values
+        .where((f) => f.state == KeptState.done)
+        .fold<int>(0, (n, f) => n + f.size);
+    expect(held, lessThanOrEqualTo(most), reason: 'seed $seed: over the limit');
+    for (final row in store.fileRows.values) {
+      if (row.state != KeptState.capped) continue;
+      expect(
+        held + row.size,
+        greaterThan(most),
+        reason: 'seed $seed: ${row.checksum} was left out though it fits',
       );
     }
   }

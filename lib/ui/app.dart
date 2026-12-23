@@ -127,7 +127,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             index: _tab,
             children: <Widget>[
               AlbumsPage(keep: _keep, cache: _cache),
-              KeptPage(keep: _keep),
+              KeptPage(keep: _keep, cache: _cache),
               SettingsPage(controller: c, keep: _keep, cache: _cache),
             ],
           ),

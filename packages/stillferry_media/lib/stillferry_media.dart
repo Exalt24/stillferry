@@ -209,6 +209,20 @@ class MediaStoreClient {
   Future<void> clearStopPressed() =>
       _channel.invokeMethod<void>('clearStopPressed');
 
+  /// The network in use is mobile data or another one Android counts as metered.
+  Future<bool> isMetered() async =>
+      (await _channel.invokeMethod<bool>('isMetered')) ?? false;
+
+  /// One of the media library's pictures, turned the right way up and no larger than [maxPx].
+  Future<Uint8List> photo(int id, int maxPx) async =>
+      (await _channel.invokeMethod<Uint8List>('photo', <String, Object?>{
+        'id': id,
+        'size': maxPx,
+      }))!;
+
+  /// Tells the system file picker that what Stillferry offers it has changed.
+  Future<void> rootsChanged() => _channel.invokeMethod<void>('rootsChanged');
+
   Future<bool> isCharging() async =>
       (await _channel.invokeMethod<bool>('isCharging')) ?? false;
 

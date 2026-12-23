@@ -5,6 +5,8 @@
 /// wrote it, no kept album needs it any more and its bytes still are what was written.
 library;
 
+import 'dart:async';
+
 import 'albums.dart';
 import 'upload_engine.dart';
 
@@ -16,7 +18,17 @@ import 'upload_engine.dart';
 ///     elsewhere                  (the phone already has these bytes outside Stillferry)
 ///     done -> lost               (somebody removed it from the phone: not fetched again unasked)
 ///     done -> changed            (somebody edited it: left alone)
-enum KeptState { waiting, retry, done, failed, elsewhere, lost, changed }
+///     capped                     (the storage limit leaves it out: newest files come first)
+enum KeptState {
+  waiting,
+  retry,
+  done,
+  failed,
+  elsewhere,
+  lost,
+  changed,
+  capped,
+}
 
 enum AlbumProblem { none, gone, unreachable, incomplete }
 
@@ -263,6 +275,8 @@ class KeepEngine {
     this.policy = const RetryPolicy(),
     this.spareBytes = 200 * 1024 * 1024,
     this.onProgress,
+    this.cap,
+    this.watch = const Duration(seconds: 2),
   });
 
   final KeepStore store;
@@ -274,6 +288,13 @@ class KeepEngine {
 
   /// Room that stays free on the phone.
   final int spareBytes;
+
+  /// The most the kept files may take, or null for no limit.
+  final Future<int?> Function()? cap;
+
+  /// How often the gate is asked while one file is coming in, so a pause or a lost Wi-Fi stops a
+  /// large video in the middle.
+  final Duration watch;
 
   /// The file being fetched, how many are left after the finished ones, and the bytes of this one.
   final void Function(KeptFile file, int done, int total, int received)?
@@ -296,11 +317,80 @@ class KeepEngine {
       add += a.size;
       if (a.size > largest) largest = a.size;
     }
+    // Under a storage limit no more than the limit ever comes in.
+    final limit = await cap?.call();
+    final most = limit == null || add < limit ? add : limit;
     return (
       add: add,
-      need: add == 0 ? 0 : add + largest + spareBytes,
+      need: add == 0
+          ? 0
+          : most + (largest < most ? largest : most) + spareBytes,
       free: await device.freeBytes(),
     );
+  }
+
+  /// What a storage limit of [limit] bytes would take off the phone now.
+  Future<({int files, int bytes})> capPreview(int limit) async {
+    final rows = await store.files();
+    final over = _overLimit(
+      await _wanted(),
+      {for (final f in rows) f.checksum: f},
+      await device.otherChecksums(),
+      limit,
+    );
+    var files = 0;
+    var bytes = 0;
+    for (final f in rows) {
+      if (f.state != KeptState.done || !over.contains(f.checksum)) continue;
+      files++;
+      bytes += f.size;
+    }
+    return (files: files, bytes: bytes);
+  }
+
+  /// What the kept albums and rules ask for, each content once.
+  Future<Map<String, AlbumAsset>> _wanted() async {
+    final wanted = <String, AlbumAsset>{};
+    for (final album in await store.albums()) {
+      for (final a in await store.members(album.id)) {
+        wanted.putIfAbsent(a.checksum, () => a);
+      }
+    }
+    return wanted;
+  }
+
+  /// The contents a limit leaves out: files are counted newest first, and each that no longer fits
+  /// is left out. Only files this app would write count, so a photo the phone already has, an edited
+  /// one and one given up on take no room.
+  static Set<String> _overLimit(
+    Map<String, AlbumAsset> wanted,
+    Map<String, KeptFile> rows,
+    Set<String> others,
+    int? limit,
+  ) {
+    if (limit == null) return const <String>{};
+    final newestFirst = wanted.values.toList()
+      ..sort((a, b) {
+        final byTime = b.takenMs.compareTo(a.takenMs);
+        return byTime != 0 ? byTime : a.checksum.compareTo(b.checksum);
+      });
+    var used = 0;
+    final over = <String>{};
+    for (final a in newestFirst) {
+      final state = rows[a.checksum]?.state;
+      if (state == KeptState.changed ||
+          state == KeptState.lost ||
+          state == KeptState.failed ||
+          (others.contains(a.checksum) && state != KeptState.done)) {
+        continue;
+      }
+      if (used + a.size > limit) {
+        over.add(a.checksum);
+      } else {
+        used += a.size;
+      }
+    }
+    return over;
   }
 
   Future<KeptAlbum> keep(Album album, List<AlbumAsset> assets) async {
@@ -330,10 +420,16 @@ class KeepEngine {
   }
 
   /// Brings the file rows in line with what the kept albums ask for: adds what is new, moves what
-  /// lives in a folder of an album that no longer wants it, releases what nobody wants.
+  /// lives in a folder of an album that no longer wants it, releases what nobody wants and what the
+  /// storage limit leaves out.
   Future<Released> settle() async {
+    // A file two of them ask for lives in an album's folder before a rule's, so a rule never leaves
+    // a real album's folder short.
     final albums = await store.albums()
-      ..sort((a, b) => a.addedMs.compareTo(b.addedMs));
+      ..sort((a, b) {
+        final byKind = (isRule(a.id) ? 1 : 0) - (isRule(b.id) ? 1 : 0);
+        return byKind != 0 ? byKind : a.addedMs.compareTo(b.addedMs);
+      });
     final wanted = <String, AlbumAsset>{};
     final folders = <String, List<String>>{};
     for (final album in albums) {
@@ -346,10 +442,33 @@ class KeepEngine {
       for (final f in await store.files()) f.checksum: f,
     };
     final released = Released();
+    final ruleFolders = <String>{
+      for (final album in albums)
+        if (isRule(album.id)) album.folder,
+    };
     for (final row in rows.values) {
       if (!wanted.containsKey(row.checksum)) await _release(row, released);
     }
     final others = await device.otherChecksums();
+    final over = _overLimit(wanted, rows, others, await cap?.call());
+    // Room is made before anything new is asked for.
+    for (final c in over) {
+      final row = rows[c];
+      if (row == null) continue;
+      if (row.state == KeptState.done) {
+        final state = await _evict(row, released);
+        rows[c] = row.copyWith(
+          state: state,
+          clearMedia: state == KeptState.capped,
+        );
+        await store.putFile(rows[c]!);
+      } else if (row.state == KeptState.waiting ||
+          row.state == KeptState.retry) {
+        await remote.discard(c);
+        rows[c] = row.copyWith(state: KeptState.capped, clearError: true);
+        await store.putFile(rows[c]!);
+      }
+    }
     for (final entry in wanted.entries) {
       final homes = folders[entry.key]!;
       final a = entry.value;
@@ -366,6 +485,8 @@ class KeepEngine {
             folder: homes.first,
             state: others.contains(a.checksum)
                 ? KeptState.elsewhere
+                : over.contains(a.checksum)
+                ? KeptState.capped
                 : KeptState.waiting,
           ),
         );
@@ -376,11 +497,22 @@ class KeepEngine {
       if (next.assetId != a.id) next = next.copyWith(assetId: a.id);
       final onPhone = others.contains(entry.key);
       if (next.state == KeptState.elsewhere && !onPhone) {
-        next = next.copyWith(state: KeptState.waiting);
-      } else if (next.state == KeptState.waiting && onPhone) {
+        next = next.copyWith(
+          state: over.contains(entry.key)
+              ? KeptState.capped
+              : KeptState.waiting,
+        );
+      } else if ((next.state == KeptState.waiting ||
+              next.state == KeptState.capped) &&
+          onPhone) {
         next = next.copyWith(state: KeptState.elsewhere);
+      } else if (next.state == KeptState.capped && !over.contains(entry.key)) {
+        next = next.copyWith(state: KeptState.waiting, attempts: 0);
       }
-      if (!homes.contains(next.folder)) {
+      final inRuleFolder =
+          ruleFolders.contains(next.folder) &&
+          !ruleFolders.contains(homes.first);
+      if (!homes.contains(next.folder) || inRuleFolder) {
         final id = next.mediaId;
         if (next.state == KeptState.done && id != null) {
           final file = await device.stat(id);
@@ -398,6 +530,20 @@ class KeepEngine {
       if (!identical(next, row)) await store.putFile(next);
     }
     return released;
+  }
+
+  /// Takes a file off the phone because the storage limit leaves it out. Returns what its row is now:
+  /// only an unchanged file of this app's is deleted.
+  Future<KeptState> _evict(KeptFile row, Released out) async {
+    final id = row.mediaId;
+    if (id == null) return KeptState.capped;
+    final file = await device.stat(id);
+    if (file == null || file.trashed) return KeptState.lost;
+    if (await device.sha1(file.path) != row.checksum) return KeptState.changed;
+    if (!await device.delete(id)) return KeptState.done;
+    out.deleted++;
+    out.bytes += file.size;
+    return KeptState.capped;
   }
 
   Future<void> _release(KeptFile row, Released out) async {
@@ -463,6 +609,8 @@ class KeepEngine {
       );
       n++;
     }
+    // What is asked for again still has to fit the storage limit.
+    if (n > 0 && await cap?.call() != null) await settle();
     return n;
   }
 
@@ -520,7 +668,7 @@ class KeepEngine {
     await store.setMembers(album.id, [...now.values, ...keepToo]);
     await store.putAlbum(
       album.copyWith(
-        name: listing.name,
+        name: listing.name.isEmpty ? null : listing.name,
         shared: listing.shared,
         checkedMs: nowMs(),
         problem: whole ? AlbumProblem.none : AlbumProblem.incomplete,
@@ -597,11 +745,24 @@ class KeepEngine {
         }
         final total = done + due.length;
         onProgress?.call(file, done, total, 0);
-        final part = await remote.fetch(
-          file,
-          onBytes: (n) => onProgress?.call(file, done, total, n),
-          stopped: overdue,
-        );
+        var halted = false;
+        final watching = Timer.periodic(watch, (_) async {
+          if (!await gate.allowed()) halted = true;
+        });
+        final String part;
+        try {
+          part = await remote.fetch(
+            file,
+            onBytes: (n) => onProgress?.call(file, done, total, n),
+            stopped: () => halted || overdue(),
+          );
+        } finally {
+          watching.cancel();
+        }
+        if (halted) {
+          report.block = KeepBlock.gate;
+          break;
+        }
         if (overdue()) break;
         if (await device.sha1(part) != file.checksum) {
           await remote.discard(file.checksum);

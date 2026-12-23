@@ -14,14 +14,25 @@ import '../data/settings.dart';
 import '../data/sync_service.dart';
 import 'keep_run.dart';
 
-/// Lets the user pause uploads: the engine checks it before every batch and every photo.
+/// Lets the user pause uploads, and holds them off mobile data with "Wi-Fi only": the engine checks
+/// it before every batch and every photo.
 class PauseGate implements RunGate {
-  PauseGate(this._settings);
+  PauseGate(this._settings, [this._media]);
 
   final AppSettings _settings;
+  final MediaStoreClient? _media;
 
   @override
-  Future<bool> allowed() async => !await _settings.flag(SettingKeys.paused);
+  Future<bool> allowed() async {
+    if (await _settings.flag(SettingKeys.paused)) return false;
+    final media = _media;
+    if (media != null &&
+        await _settings.flag(SettingKeys.wifiOnly, fallback: true) &&
+        await media.isMetered()) {
+      return false;
+    }
+    return true;
+  }
 }
 
 bool isVideoName(String name) => RegExp(
@@ -43,11 +54,12 @@ UploadEngine engineFor(
   int Function() clock, {
   Future<void> Function(UploadItem item)? onSettled,
   void Function(UploadItem item, int sent, int total)? onProgress,
+  MediaStoreClient? media,
 }) => UploadEngine(
   store: SqliteUploadStore(db),
   api: api,
   nowMs: clock,
-  gate: PauseGate(settings),
+  gate: PauseGate(settings, media),
   cutoffMs: settings.cutoffMs,
   onProgress: onProgress,
   onSettled: (item) async {
@@ -139,7 +151,7 @@ Future<bool> runUploadJob({
         : !kept.moreWork || kept.block != KeepBlock.none;
     if (!await settings.flag(SettingKeys.backupOn)) return keptDone;
     final finished = await withRunLock(store, 'worker', () async {
-      final engine = engineFor(db, api, settings, now);
+      final engine = engineFor(db, api, settings, now, media: store);
       await prepareQueue(SyncService(db: db, media: store), api, engine);
       final report = await engine.run(deadlineMs: deadline);
       await db.putSetting(SettingKeys.lastRun, report.toString());

@@ -5,6 +5,7 @@ import '../core/keep_engine.dart';
 import '../core/sizes.dart';
 import '../keep_controller.dart';
 import 'album_page.dart';
+import 'thumbnail_cache.dart';
 
 /// What holds the downloads up, in a sentence and the button that deals with it.
 ({String text, String? action})? keptNotice(KeepController k) {
@@ -22,6 +23,7 @@ import 'album_page.dart';
   if (waiting == 0) return null;
   if (k.stopped) return (text: 'Downloads stopped.', action: 'Resume');
   if (!k.charging) return (text: 'Waiting for the charger.', action: null);
+  if (k.offWifi) return (text: 'Waiting for Wi-Fi.', action: null);
   return switch (k.running) {
     BacklogState.running => (
       text: '${itemCount(waiting)} left to download. You can close the app.',
@@ -37,9 +39,10 @@ import 'album_page.dart';
 
 /// Space used and where each kept album stands.
 class KeptPage extends StatelessWidget {
-  const KeptPage({super.key, required this.keep});
+  const KeptPage({super.key, required this.keep, required this.cache});
 
   final KeepController keep;
+  final ThumbnailCache cache;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +79,11 @@ class KeptPage extends StatelessWidget {
               ListTile(
                 key: const ValueKey<String>('kept-total'),
                 leading: const Icon(Icons.sd_storage_outlined),
-                title: Text('${formatBytes(keep.bytes)} used'),
+                title: Text(
+                  keep.cap == null
+                      ? '${formatBytes(keep.bytes)} used'
+                      : '${formatBytes(keep.bytes)} used of ${formatBytes(keep.cap!)}',
+                ),
               ),
               if (notice != null)
                 Material(
@@ -97,7 +104,8 @@ class KeptPage extends StatelessWidget {
                           ),
                   ),
                 ),
-              for (final v in keep.kept) _KeptCard(keep: keep, view: v),
+              for (final v in keep.kept)
+                _KeptCard(keep: keep, cache: cache, view: v),
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
@@ -114,9 +122,14 @@ class KeptPage extends StatelessWidget {
 }
 
 class _KeptCard extends StatelessWidget {
-  const _KeptCard({required this.keep, required this.view});
+  const _KeptCard({
+    required this.keep,
+    required this.cache,
+    required this.view,
+  });
 
   final KeepController keep;
+  final ThumbnailCache cache;
   final KeptView view;
 
   Widget _problem(
@@ -146,6 +159,7 @@ class _KeptCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           ListTile(
+            onTap: () => openAlbum(context, keep, cache, albumOf(view)),
             title: Text(album.name),
             subtitle: Text(
               '${view.onPhone} of ${view.total} on this phone, ${formatBytes(view.bytes)}\n'
@@ -166,6 +180,16 @@ class _KeptCard extends StatelessWidget {
           if (view.waiting > 0)
             LinearProgressIndicator(
               value: view.total == 0 ? null : view.onPhone / view.total,
+            ),
+          if (view.inOtherFolder > 0)
+            _problem(
+              context,
+              '${itemCount(view.inOtherFolder)} also in another kept album, saved once in that folder.',
+            ),
+          if (view.capped > 0)
+            _problem(
+              context,
+              '${itemCount(view.capped)} left out by the storage limit, oldest first.',
             ),
           if (album.problem == AlbumProblem.gone)
             _problem(

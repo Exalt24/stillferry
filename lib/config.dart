@@ -43,6 +43,12 @@ class SettingKeys {
   static const String backupOn = 'backup_on';
   static const String keepPaused = 'keep_paused';
   static const String chargingOnly = 'charging_only';
+
+  /// The most the kept files may take, in bytes. Absent means no limit.
+  static const String storageCap = 'storage_cap';
+
+  /// '1' while the server's albums are hidden from the system file picker.
+  static const String attachOff = 'attach_off';
   static const String lastRun = 'last_run';
   static const String authFailed = 'auth_failed';
   static const String certificate = 'cert_sha256';

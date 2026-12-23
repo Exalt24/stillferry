@@ -58,6 +58,13 @@ class AppSettings {
 
   Future<int> cutoffMs() async => cutoffMsOf(await since());
 
+  Future<int?> storageCap() async =>
+      int.tryParse(await _db.setting(SettingKeys.storageCap) ?? '');
+
+  Future<void> setStorageCap(int? bytes) => bytes == null
+      ? _db.deleteSetting(SettingKeys.storageCap)
+      : _db.putSetting(SettingKeys.storageCap, '$bytes');
+
   Future<bool> flag(String key, {bool fallback = false}) async {
     final v = await _db.setting(key);
     return v == null ? fallback : v == '1';

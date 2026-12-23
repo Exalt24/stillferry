@@ -6,6 +6,7 @@ import 'package:stillferry/keep_controller.dart';
 import 'package:stillferry/ui/album_page.dart';
 import 'package:stillferry/ui/app.dart';
 import 'package:stillferry/ui/kept_page.dart';
+import 'package:stillferry/ui/thumbnail_cache.dart';
 import 'package:stillferry_media/stillferry_media.dart';
 
 import '../support/keep_fakes.dart';
@@ -26,6 +27,10 @@ class FakeKeep extends ChangeNotifier implements KeepController {
   bool charging = true;
   @override
   bool keyRefused = false;
+  @override
+  bool offWifi = false;
+  @override
+  int? cap;
 
   final List<String> calls = <String>[];
 
@@ -73,6 +78,11 @@ Widget host(Widget child, {double textScale = 1}) => MaterialApp(
   ),
 );
 
+final ThumbnailCache cache = ThumbnailCache(
+  source: DeviceAndServerThumbnails(media: MediaStoreClient()),
+  options: CacheOptions.bounded,
+);
+
 void main() {
   test('removing an album frees only what no other kept album needs', () {
     final views = keptViews(
@@ -114,6 +124,16 @@ void main() {
     expect(say(), 'Downloads are paused.');
     keep.keyRefused = true;
     expect(say(), 'The server refused your key.');
+    keep
+      ..keyRefused = false
+      ..paused = false
+      ..stopped = false
+      ..charging = true
+      ..offWifi = true;
+    expect(say(), 'Waiting for Wi-Fi.');
+    keep
+      ..offWifi = false
+      ..keyRefused = true;
     keep.kept = [KeptView(album: kept('A', problem: AlbumProblem.unreachable))];
     keep
       ..keyRefused = false
@@ -137,7 +157,7 @@ void main() {
         ),
         KeptView(album: kept('B', problem: AlbumProblem.gone)),
       ];
-    await tester.pumpWidget(host(KeptPage(keep: keep)));
+    await tester.pumpWidget(host(KeptPage(keep: keep, cache: cache)));
     expect(find.text('1.5 KB used'), findsOneWidget);
     expect(
       find.text('2 items left this album on your server.'),
@@ -156,7 +176,7 @@ void main() {
       ..kept = [
         KeptView(album: kept('A'), total: 1, onPhone: 1, frees: 2000000),
       ];
-    await tester.pumpWidget(host(KeptPage(keep: keep)));
+    await tester.pumpWidget(host(KeptPage(keep: keep, cache: cache)));
     await tester.tap(find.byTooltip('Stop keeping'));
     await tester.pumpAndSettle();
     expect(find.textContaining('2.0 MB is freed'), findsOneWidget);
@@ -171,7 +191,7 @@ void main() {
   });
 
   testWidgets('nothing kept says what to do', (tester) async {
-    await tester.pumpWidget(host(KeptPage(keep: FakeKeep())));
+    await tester.pumpWidget(host(KeptPage(keep: FakeKeep(), cache: cache)));
     expect(find.textContaining('Nothing kept yet'), findsOneWidget);
   });
 
@@ -190,7 +210,9 @@ void main() {
           lost: 1,
         ),
       ];
-    await tester.pumpWidget(host(KeptPage(keep: keep), textScale: 2));
+    await tester.pumpWidget(
+      host(KeptPage(keep: keep, cache: cache), textScale: 2),
+    );
     expect(tester.takeException(), isNull);
   });
 

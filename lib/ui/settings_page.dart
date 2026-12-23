@@ -3,8 +3,10 @@ import 'package:stillferry_media/stillferry_media.dart';
 
 import '../app_controller.dart';
 import '../config.dart';
+import '../core/sizes.dart';
 import '../keep_controller.dart';
 import 'backup_page.dart';
+import 'cap_dialog.dart';
 import 'connect_page.dart';
 import 'help_page.dart';
 import 'thumbnail_cache.dart';
@@ -83,6 +85,44 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _chooseCap() async {
+    final keep = widget.keep;
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (context) => const CapDialog(),
+    );
+    if (chosen == null || !mounted) return;
+    final limit = chosen == 0 ? null : chosen;
+    if (limit != null) {
+      final lost = await keep.capPreview(limit);
+      if (!mounted) return;
+      if (lost.files > 0) {
+        final yes = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Remove older files?'),
+            content: Text(
+              '${itemCount(lost.files)}, ${formatBytes(lost.bytes)}, leave this phone. They stay on your server.',
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                key: const ValueKey<String>('cap-confirm'),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('Remove'),
+              ),
+            ],
+          ),
+        );
+        if (yes != true) return;
+      }
+    }
+    await keep.setCap(limit);
+  }
+
   Future<void> _openPrivacy() async {
     final opened = await widget.controller.media.openUrl(privacyPolicyUrl);
     if (!opened && mounted) {
@@ -147,6 +187,27 @@ class _SettingsPageState extends State<SettingsPage> {
                 _seesPhotos ? 'On' : 'Needs access to your photos',
               ),
               onTap: _seesPhotos ? null : _askPhotos,
+            ),
+            ListTile(
+              key: const ValueKey<String>('storage-cap'),
+              leading: const Icon(Icons.data_usage),
+              title: const Text('Storage limit'),
+              subtitle: Text(
+                k.cap == null
+                    ? 'None'
+                    : '${formatBytes(k.cap!)}, newest files first',
+              ),
+              onTap: _chooseCap,
+            ),
+            _heading('Other apps'),
+            SwitchListTile(
+              key: const ValueKey<String>('attach-switch'),
+              title: const Text('Attach from Immich'),
+              subtitle: const Text(
+                'Your albums show in the file picker of other apps',
+              ),
+              value: k.attach,
+              onChanged: k.setAttach,
             ),
             _heading('Upload'),
             ListTile(

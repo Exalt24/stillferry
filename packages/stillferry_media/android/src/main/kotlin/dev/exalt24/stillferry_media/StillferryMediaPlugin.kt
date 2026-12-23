@@ -9,7 +9,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.net.ConnectivityManager
 import android.os.BatteryManager
+import android.provider.DocumentsContract
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -140,6 +143,16 @@ class StillferryMediaPlugin :
                 result.success(null)
             }
             "isCharging" -> result.success(context.getSystemService(BatteryManager::class.java).isCharging)
+            "isMetered" -> result.success(context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered)
+            "photo" -> {
+                val id = (call.argument<Number>("id") ?: 0).toLong()
+                val px = call.argument<Int>("size") ?: 2048
+                runAsync(result, false) { photo(id, px) }
+            }
+            "rootsChanged" -> {
+                context.contentResolver.notifyChange(DocumentsContract.buildRootsUri(context.packageName + ".documents"), null)
+                result.success(null)
+            }
             "requestNotifications" -> requestNotifications(result)
             "startBacklog" -> try {
                 result.success(Backlog.start(context, call.argument<Boolean>("wifiOnly") ?: true))
@@ -357,6 +370,23 @@ class StillferryMediaPlugin :
         try {
             val bytes = ByteArrayOutputStream(px * px / 4)
             bitmap.compress(Bitmap.CompressFormat.JPEG, 80, bytes)
+            return bytes.toByteArray()
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    /** The whole picture for looking at, decoded through the content address so no file path is needed. */
+    private fun photo(id: Long, max: Int): ByteArray {
+        val source = ImageDecoder.createSource(context.contentResolver, mediaUri(id))
+        val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+            val longest = maxOf(info.size.width, info.size.height)
+            if (longest > max) decoder.setTargetSize(info.size.width * max / longest, info.size.height * max / longest)
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+        try {
+            val bytes = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 92, bytes)
             return bytes.toByteArray()
         } finally {
             bitmap.recycle()

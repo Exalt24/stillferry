@@ -49,6 +49,67 @@ class AlbumAsset {
   bool get video => mime.startsWith('video/');
 }
 
+/// A keep rule is kept the way an album is, under an id of its own: favourites, the last N months, or
+/// one person the server knows.
+const String favouritesRule = 'rule:favorites';
+const String _monthsRule = 'rule:months:';
+const String _personRule = 'rule:person:';
+
+String monthsRule(int months) => '$_monthsRule$months';
+String personRule(String personId) => '$_personRule$personId';
+
+bool isRule(String id) => id.startsWith('rule:');
+
+/// The person a rule is about, else null.
+String? rulePerson(String id) =>
+    id.startsWith(_personRule) ? id.substring(_personRule.length) : null;
+
+/// What a rule is called on screen and as a folder. A person's rule is named by the server.
+String ruleName(String id) {
+  if (id == favouritesRule) return 'Favourites';
+  if (!id.startsWith(_monthsRule)) return '';
+  final n = int.parse(id.substring(_monthsRule.length));
+  return n == 1 ? 'Last month' : 'Last $n months';
+}
+
+/// The same day [months] months earlier, or that month's last day when it is shorter.
+DateTime monthsBefore(DateTime now, int months) {
+  final last = DateTime.utc(now.year, now.month - months + 1, 0).day;
+  return DateTime.utc(
+    now.year,
+    now.month - months,
+    now.day < last ? now.day : last,
+  );
+}
+
+/// The part of Immich's search that asks for what an album or a rule holds.
+Map<String, Object> searchFilter(String id, DateTime now) {
+  if (id == favouritesRule) return <String, Object>{'isFavorite': true};
+  if (id.startsWith(_monthsRule)) {
+    final months = int.parse(id.substring(_monthsRule.length));
+    return <String, Object>{
+      'takenAfter': monthsBefore(now.toUtc(), months).toIso8601String(),
+    };
+  }
+  final person = rulePerson(id);
+  if (person != null) {
+    return <String, Object>{
+      'personIds': <String>[person],
+    };
+  }
+  return <String, Object>{
+    'albumIds': <String>[id],
+  };
+}
+
+/// Somebody the server recognises in photos.
+class Person {
+  const Person({required this.id, required this.name});
+
+  final String id;
+  final String name;
+}
+
 const Map<String, String> _mimeByExtension = <String, String>{
   'jpg': 'image/jpeg',
   'jpeg': 'image/jpeg',

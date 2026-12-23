@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/albums.dart';
 import '../core/models.dart';
 import '../core/sizes.dart';
+import '../core/upload_engine.dart';
 import '../keep_controller.dart';
 import 'album_page.dart';
 import 'thumb.dart';
@@ -17,7 +18,16 @@ TimelineItem serverPicture(String assetId) => TimelineItem(
   remoteId: assetId,
 );
 
-/// The person's albums and the ones shared with them.
+/// A picture already on the phone, by its media library id.
+TimelineItem devicePicture(int mediaId) => TimelineItem(
+  key: 'L$mediaId',
+  takenMs: 0,
+  name: '',
+  state: SyncState.both,
+  localId: mediaId,
+);
+
+/// The person's albums, the ones shared with them, and the keep rules.
 class AlbumsPage extends StatelessWidget {
   const AlbumsPage({super.key, required this.keep, required this.cache});
 
@@ -27,7 +37,7 @@ class AlbumsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Albums'),
@@ -43,6 +53,7 @@ class AlbumsPage extends StatelessWidget {
             tabs: <Widget>[
               Tab(text: 'Yours'),
               Tab(text: 'Shared'),
+              Tab(text: 'Rules'),
             ],
           ),
         ),
@@ -65,8 +76,9 @@ class AlbumsPage extends StatelessWidget {
                     ],
                   ),
                 Expanded(
+                  // With no answer from the server yet, what is on the phone is still there to see.
                   child: all == null
-                      ? const SizedBox.shrink()
+                      ? _OnThisPhone(page: this)
                       : TabBarView(
                           children: <Widget>[
                             _AlbumList(
@@ -85,6 +97,7 @@ class AlbumsPage extends StatelessWidget {
                               ],
                               empty: 'Nobody has shared an album with you.',
                             ),
+                            RulesList(keep: keep, cache: cache),
                           ],
                         ),
                 ),
@@ -93,6 +106,42 @@ class AlbumsPage extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+class _OnThisPhone extends StatelessWidget {
+  const _OnThisPhone({required this.page});
+
+  final AlbumsPage page;
+
+  @override
+  Widget build(BuildContext context) {
+    final kept = page.keep.kept;
+    if (kept.isEmpty) return const SizedBox.shrink();
+    return ListView(
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Semantics(
+            header: true,
+            child: Text(
+              'On this phone',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+        ),
+        for (final v in kept)
+          ListTile(
+            key: ValueKey<String>('offline-${v.album.name}'),
+            leading: const Icon(Icons.offline_pin),
+            title: Text(v.album.name),
+            subtitle: Text(
+              '${v.onPhone} of ${itemCount(v.total)}, ${formatBytes(v.bytes)}',
+            ),
+            onTap: () => openAlbum(context, page.keep, page.cache, albumOf(v)),
+          ),
+      ],
     );
   }
 }
@@ -145,18 +194,126 @@ class _AlbumList extends StatelessWidget {
                   trailing: view == null
                       ? null
                       : const Icon(Icons.offline_pin, semanticLabel: 'Kept'),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AlbumPage(
-                        keep: page.keep,
-                        cache: page.cache,
-                        album: album,
-                      ),
-                    ),
-                  ),
+                  onTap: () => openAlbum(context, page.keep, page.cache, album),
                 );
               },
             ),
+    );
+  }
+}
+
+/// Keep rules: what is kept by what it is, not by which album it is in.
+class RulesList extends StatefulWidget {
+  const RulesList({super.key, required this.keep, required this.cache});
+
+  final KeepController keep;
+  final ThumbnailCache cache;
+
+  static const List<int> months = <int>[1, 3, 6, 12];
+
+  @override
+  State<RulesList> createState() => _RulesListState();
+}
+
+class _RulesListState extends State<RulesList>
+    with AutomaticKeepAliveClientMixin {
+  List<Person>? _people;
+  String? _error;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final people = await widget.keep.people();
+      if (mounted) setState(() => _people = people);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(
+        () => _error = e.status == 403
+            ? 'This key is missing person.read, so people cannot be listed.'
+            : KeepController.albumMessage(e),
+      );
+    }
+  }
+
+  Widget _rule(String id, String name, IconData icon) {
+    final view = widget.keep.viewOf(id);
+    return ListTile(
+      key: ValueKey<String>('rule-$name'),
+      leading: Icon(icon),
+      title: Text(name),
+      subtitle: view == null
+          ? null
+          : Text(
+              '${itemCount(view.total)}, ${formatBytes(view.bytes)} on this phone',
+            ),
+      trailing: view == null
+          ? null
+          : const Icon(Icons.offline_pin, semanticLabel: 'Kept'),
+      onTap: () => openAlbum(
+        context,
+        widget.keep,
+        widget.cache,
+        Album(
+          id: id,
+          name: view?.album.name ?? name,
+          count: view?.total ?? 0,
+          owned: true,
+          shared: false,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final people = _people;
+    final error = _error;
+    return ListView(
+      children: <Widget>[
+        _rule(favouritesRule, ruleName(favouritesRule), Icons.favorite_outline),
+        for (final n in RulesList.months)
+          _rule(monthsRule(n), ruleName(monthsRule(n)), Icons.date_range),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Semantics(
+            header: true,
+            child: Text(
+              'People',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+        ),
+        if (error != null)
+          ListTile(
+            title: Text(error),
+            trailing: TextButton(
+              onPressed: _load,
+              child: const Text('Try again'),
+            ),
+          )
+        else if (people == null)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: LinearProgressIndicator(),
+          )
+        else if (people.isEmpty)
+          const ListTile(
+            title: Text('Name people in Immich and they show up here.'),
+          )
+        else
+          for (final p in people)
+            _rule(personRule(p.id), p.name, Icons.person_outline),
+      ],
     );
   }
 }

@@ -6,8 +6,10 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:stillferry_media/stillferry_media.dart';
 
+import '../core/albums.dart';
 import '../core/keep_engine.dart';
 import '../core/sha1.dart';
+import '../core/upload_engine.dart';
 import 'app_db.dart';
 import 'immich_http.dart';
 
@@ -24,6 +26,27 @@ class ImmichKeepRemote implements KeepRemote {
 
   @override
   Future<AlbumListing> listing(String albumId) async {
+    if (isRule(albumId)) {
+      var name = ruleName(albumId);
+      final person = rulePerson(albumId);
+      if (person != null) {
+        try {
+          name = await api.personName(person);
+        } on ApiException catch (e) {
+          // A key without person.read still searches: the name it was kept under stays.
+          if (e.status != 403) rethrow;
+        }
+      }
+      // A search has no count of its own. Every page is read or the call throws, and an empty
+      // answer is held by the large removal guard.
+      final assets = await api.albumAssets(albumId);
+      return AlbumListing(
+        name: name,
+        shared: false,
+        count: assets.length,
+        assets: assets,
+      );
+    }
     // The count first: an item added in between only makes the list longer than it.
     final album = await api.album(albumId);
     return AlbumListing(

@@ -24,6 +24,8 @@ class KeptView {
     this.lost = 0,
     this.bytes = 0,
     this.frees = 0,
+    this.capped = 0,
+    this.inOtherFolder = 0,
   });
 
   final KeptAlbum album;
@@ -40,6 +42,38 @@ class KeptView {
 
   /// What stopping to keep it would free: files no other kept album needs.
   final int frees;
+
+  /// Left out by the storage limit.
+  final int capped;
+
+  /// Saved once, in the folder of another kept album that asked for them too.
+  final int inOtherFolder;
+}
+
+/// One thing in an album as the screens show it: with [mediaId] it is on the phone.
+class KeptItem {
+  const KeptItem(this.asset, [this.mediaId]);
+
+  final AlbumAsset asset;
+  final int? mediaId;
+}
+
+/// What a kept album holds, matched to the files on the phone. [local] gives the media library ids of
+/// photos the phone already had, by checksum.
+List<KeptItem> keptItems(
+  List<AlbumAsset> members,
+  List<KeptFile> files,
+  Map<String, int> local,
+) {
+  final rows = <String, KeptFile>{for (final f in files) f.checksum: f};
+  return [
+    for (final a in members)
+      KeptItem(a, switch (rows[a.checksum]?.state) {
+        KeptState.done || KeptState.changed => rows[a.checksum]!.mediaId,
+        KeptState.elsewhere => local[a.checksum],
+        _ => null,
+      }),
+  ];
 }
 
 /// Works out what each kept album holds. Pure, so the numbers on screen are tested.
@@ -61,7 +95,7 @@ List<KeptView> keptViews(
     for (final album in albums)
       () {
         var onPhone = 0, waiting = 0, failed = 0, lost = 0;
-        var bytes = 0, frees = 0;
+        var bytes = 0, frees = 0, capped = 0, other = 0;
         final wanted = {
           for (final a in members[album.id] ?? const <AlbumAsset>[]) a.checksum,
         };
@@ -72,6 +106,9 @@ List<KeptView> keptViews(
               onPhone++;
               bytes += f!.size;
               if (users[c] == 1) frees += f.size;
+              if (f.folder != album.folder) other++;
+            case KeptState.capped:
+              capped++;
             case KeptState.elsewhere:
             case KeptState.changed:
               onPhone++;
@@ -94,6 +131,8 @@ List<KeptView> keptViews(
           lost: lost,
           bytes: bytes,
           frees: frees,
+          capped: capped,
+          inOtherFolder: other,
         );
       }(),
   ];
@@ -141,6 +180,15 @@ class KeepController extends ChangeNotifier {
   bool chargingOnly = false;
   bool charging = true;
   bool keyRefused = false;
+
+  /// "Wi-Fi only" is on and the network in use is metered.
+  bool offWifi = false;
+
+  /// The storage limit in bytes, or null for none.
+  int? cap;
+
+  /// The server's albums are offered in the system file picker.
+  bool attach = true;
 
   Timer? _poll;
   bool _reloading = false;
@@ -224,10 +272,16 @@ class KeepController extends ChangeNotifier {
       final chargingNow = await app.settings.flag(SettingKeys.chargingOnly);
       final plugged = !chargingNow || await media.isCharging();
       final refused = await app.settings.flag(SettingKeys.authFailed);
+      final metered =
+          await app.settings.flag(SettingKeys.wifiOnly, fallback: true) &&
+          await media.isMetered();
+      final capNow = await app.settings.storageCap();
+      final attachNow = !await app.settings.flag(SettingKeys.attachOff);
       final signature = [
         for (final v in views)
           '${v.album.id} ${v.album.name} ${v.total} ${v.onPhone} ${v.waiting} ${v.failed} '
-              '${v.lost} ${v.bytes} ${v.frees} ${v.album.held.length} ${v.album.problem.name}',
+              '${v.lost} ${v.bytes} ${v.frees} ${v.capped} ${v.inOtherFolder} '
+              '${v.album.held.length} ${v.album.problem.name}',
         total,
         state,
         pausedNow,
@@ -235,6 +289,9 @@ class KeepController extends ChangeNotifier {
         chargingNow,
         plugged,
         refused,
+        metered,
+        capNow,
+        attachNow,
       ].join('|');
       if (signature == _signature) return;
       _signature = signature;
@@ -246,6 +303,9 @@ class KeepController extends ChangeNotifier {
       chargingOnly = chargingNow;
       charging = plugged;
       keyRefused = refused;
+      offWifi = metered;
+      cap = capNow;
+      attach = attachNow;
       _notify();
     } finally {
       _reloading = false;
@@ -268,6 +328,39 @@ class KeepController extends ChangeNotifier {
       need: cost.need,
       free: cost.free,
     );
+  }
+
+  /// The files of a kept album or rule, from what the phone knows. Needs no server.
+  Future<List<KeptItem>> items(String albumId) async {
+    final members = await store.members(albumId);
+    final files = await store.files();
+    final local = files.any((f) => f.state == KeptState.elsewhere)
+        ? <String, int>{
+            for (final a in await app.db.localAssets())
+              if (a.checksum != null) a.checksum!: a.id,
+          }
+        : const <String, int>{};
+    return keptItems(members, files, local);
+  }
+
+  /// The people a rule can follow. Throws [ApiException].
+  Future<List<Person>> people() => app.api!.people();
+
+  /// What a storage limit of [limit] bytes would take off the phone.
+  Future<({int files, int bytes})> capPreview(int limit) async =>
+      (await _engine()).capPreview(limit);
+
+  Future<void> setCap(int? bytes) async {
+    await app.settings.setStorageCap(bytes);
+    await (await _engine()).settle();
+    await reload();
+    if (kept.isNotEmpty) await _run();
+  }
+
+  Future<void> setAttach(bool value) async {
+    await app.settings.setFlag(SettingKeys.attachOff, !value);
+    await media.rootsChanged();
+    await reload();
   }
 
   Future<void> _run() async {
@@ -296,6 +389,8 @@ class KeepController extends ChangeNotifier {
     final released = await (await _engine()).remove(albumId);
     await app.schedule();
     await reload();
+    // Under a storage limit the room freed here goes to files that were left out.
+    if (kept.any((v) => v.waiting > 0)) await _run();
     return released;
   }
 

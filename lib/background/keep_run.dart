@@ -18,7 +18,9 @@ import '../data/settings.dart';
 import '../data/sync_service.dart';
 import 'upload_job.dart';
 
-/// Downloads stop while paused, after the notification's Stop, and off the charger when asked to.
+/// Downloads stop while paused, after the notification's Stop, on a metered network with "Wi-Fi only"
+/// (the long run on Android 10 to 13 has no network condition of its own), and off the charger when
+/// asked to.
 class KeepGate implements RunGate {
   KeepGate(this.settings, this.media);
 
@@ -29,6 +31,10 @@ class KeepGate implements RunGate {
   Future<bool> allowed() async {
     if (await settings.flag(SettingKeys.keepPaused)) return false;
     if (await media.stopPressed()) return false;
+    if (await settings.flag(SettingKeys.wifiOnly, fallback: true) &&
+        await media.isMetered()) {
+      return false;
+    }
     if (await settings.flag(SettingKeys.chargingOnly)) {
       return media.isCharging();
     }
@@ -53,6 +59,7 @@ Future<KeepEngine> keepEngineFor(
   nowMs: () => DateTime.now().millisecondsSinceEpoch,
   gate: KeepGate(settings, media),
   onProgress: onProgress,
+  cap: settings.storageCap,
 );
 
 /// Null when nothing is kept or another keep run holds the lock.

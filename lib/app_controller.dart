@@ -419,6 +419,7 @@ class AppController extends ChangeNotifier {
     }
     await media.stopBacklog();
     await settings.saveServer(config);
+    await media.rootsChanged();
     server = config;
     savedUrl = config.url;
     _rebuildApi();
@@ -557,6 +558,7 @@ class AppController extends ChangeNotifier {
     await media.stopBacklog();
     await Workmanager().cancelAll();
     await settings.signOut();
+    await media.rootsChanged();
     server = null;
     _rebuildApi();
     verified = false;

@@ -96,6 +96,14 @@ Future<BacklogResult> _both(AppDb db, MediaStoreClient media) async {
     kept = await keep() ?? kept;
     return backup;
   }
+  if (kept?.block == KeepBlock.gate &&
+      await settings.flag(SettingKeys.wifiOnly, fallback: true) &&
+      await media.isMetered()) {
+    return const BacklogResult(
+      'Waiting for Wi-Fi',
+      'Downloads carry on when this phone is on Wi-Fi.',
+    );
+  }
   return switch (kept?.block) {
     KeepBlock.auth => const BacklogResult(
       'Downloads stopped',
@@ -140,6 +148,7 @@ Future<BacklogResult> _run(
     clock,
     onSettled: (_) => run.settled(),
     onProgress: (item, sent, total) => run.progress(item, sent, total),
+    media: media,
   );
   final sync = SyncService(db: db, media: media);
   run = BacklogRun(

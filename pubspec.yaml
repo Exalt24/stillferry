@@ -44,6 +44,7 @@ dependencies:
   stillferry_media:
     path: packages/stillferry_media
   webview_flutter: ^4.14.1
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:

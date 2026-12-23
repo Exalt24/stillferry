@@ -664,12 +664,46 @@ class ImmichHttpApi implements ImmichApi {
     );
   }
 
-  /// Every photo and video of one album, trashed ones left out. Any failed page throws, so a short
+  /// The people with a name, in the server's order. Needs `person.read`.
+  Future<List<Person>> people() async {
+    final out = <Person>[];
+    for (var page = 1; ; page++) {
+      final json = await _getJson('/people?page=$page&size=500');
+      if (json is! Map<String, Object?> || json['people'] is! List<Object?>) {
+        throw const ApiException(ApiFailure.notImmich, 'no people list');
+      }
+      for (final raw in json['people']! as List<Object?>) {
+        final m = raw! as Map<String, Object?>;
+        final name = (m['name'] ?? '') as String;
+        if (name.isNotEmpty) {
+          out.add(Person(id: m['id']! as String, name: name));
+        }
+      }
+      if (json['hasNextPage'] != true) return out;
+    }
+  }
+
+  /// A person's name now. Throws [ApiFailure.rejected] when the server no longer knows them.
+  Future<String> personName(String id) async {
+    final json = await _getJson('/people/$id');
+    if (json is! Map<String, Object?>) {
+      throw const ApiException(ApiFailure.notImmich, 'no person');
+    }
+    return (json['name'] ?? '') as String;
+  }
+
+  /// A larger picture of a server file, for looking at one that is not on the phone.
+  Uri previewUrl(String remoteId) =>
+      Uri.parse('$baseUrl/api/assets/$remoteId/thumbnail?size=preview');
+
+  /// Every photo and video of one album or keep rule, trashed ones left out. Any failed page throws, so a short
   /// list is never mistaken for an album that lost files.
   Future<List<AlbumAsset>> albumAssets(
     String albumId, {
     int pageSize = 1000,
+    DateTime? now,
   }) async {
+    final filter = searchFilter(albumId, now ?? DateTime.now());
     final out = <String, AlbumAsset>{};
     Map<String, Object?> next = <String, Object?>{'page': 1};
     while (true) {
@@ -682,7 +716,7 @@ class ImmichHttpApi implements ImmichApi {
           },
           body: jsonEncode(<String, Object?>{
             ...next,
-            'albumIds': <String>[albumId],
+            ...filter,
             'size': pageSize,
             'withExif': true,
           }),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/albums.dart';
@@ -7,17 +9,44 @@ import '../keep_controller.dart';
 import 'albums_page.dart';
 import 'thumb.dart';
 import 'thumbnail_cache.dart';
+import 'viewer_page.dart';
+
+/// A kept album or rule as an album, so it opens without asking the server.
+Album albumOf(KeptView view) => Album(
+  id: view.album.id,
+  name: view.album.name,
+  count: view.total,
+  owned: view.album.owned,
+  shared: view.album.shared,
+);
+
+void openAlbum(
+  BuildContext context,
+  KeepController keep,
+  ThumbnailCache cache,
+  Album album,
+) => unawaited(
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => AlbumPage(keep: keep, cache: cache, album: album),
+    ),
+  ),
+);
 
 /// Asks before files leave the phone. True when the person said yes.
 Future<bool> confirmStopKeeping(BuildContext context, KeptView view) async {
   final yes = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Stop keeping this album?'),
+      title: Text(
+        isRule(view.album.id)
+            ? 'Stop keeping these?'
+            : 'Stop keeping this album?',
+      ),
       content: Text(
         view.frees == 0
             ? 'No files are removed from this phone.'
-            : '${formatBytes(view.frees)} is freed on this phone. The album stays on your server.',
+            : '${formatBytes(view.frees)} is freed on this phone. Your server keeps them.',
       ),
       actions: <Widget>[
         TextButton(
@@ -35,7 +64,8 @@ Future<bool> confirmStopKeeping(BuildContext context, KeptView view) async {
   return yes ?? false;
 }
 
-/// One album: what it holds, what keeping it takes, and the switch.
+/// One album or rule: what it holds, what keeping it takes, and the switch. A kept one is shown from
+/// what the phone knows, so it opens with no server.
 class AlbumPage extends StatefulWidget {
   const AlbumPage({
     super.key,
@@ -54,13 +84,31 @@ class AlbumPage extends StatefulWidget {
 
 class _AlbumPageState extends State<AlbumPage> {
   AlbumDetail? _detail;
+  List<KeptItem>? _local;
   String? _error;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
+    widget.keep.addListener(_readLocal);
+    _readLocal();
     _load();
+  }
+
+  @override
+  void dispose() {
+    widget.keep.removeListener(_readLocal);
+    super.dispose();
+  }
+
+  Future<void> _readLocal() async {
+    if (widget.keep.viewOf(widget.album.id) == null) {
+      if (_local != null && mounted) setState(() => _local = null);
+      return;
+    }
+    final items = await widget.keep.items(widget.album.id);
+    if (mounted) setState(() => _local = items);
   }
 
   Future<void> _load() async {
@@ -103,6 +151,20 @@ class _AlbumPageState extends State<AlbumPage> {
     }
   }
 
+  String _state(KeptView? view, AlbumDetail? detail) {
+    if (view != null) {
+      return '${view.onPhone} of ${view.total} on this phone, ${formatBytes(view.bytes)}';
+    }
+    final d = detail!;
+    if (!d.fits) {
+      return 'Needs ${formatBytes(d.need)}, only ${formatBytes(d.free)} is free.';
+    }
+    final cap = widget.keep.cap;
+    return cap != null && d.add > cap
+        ? 'Your ${formatBytes(cap)} limit keeps the newest only.'
+        : 'Adds ${formatBytes(d.add)}. ${formatBytes(d.free)} is free.';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -115,7 +177,15 @@ class _AlbumPageState extends State<AlbumPage> {
             final detail = _detail;
             final error = _error;
             final view = widget.keep.viewOf(widget.album.id);
-            if (error != null && view == null) {
+            final items = view != null
+                ? _local
+                : detail == null
+                ? null
+                : [for (final a in detail.assets) KeptItem(a)];
+            if (items == null) {
+              if (error == null) {
+                return const Center(child: CircularProgressIndicator());
+              }
               return Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -129,35 +199,36 @@ class _AlbumPageState extends State<AlbumPage> {
                 ),
               );
             }
-            if (detail == null) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final String state;
-            if (view != null) {
-              state =
-                  '${view.onPhone} of ${view.total} on this phone, ${formatBytes(view.bytes)}';
-            } else if (detail.fits) {
-              state =
-                  'Adds ${formatBytes(detail.add)}. ${formatBytes(detail.free)} is free.';
-            } else {
-              state =
-                  'Needs ${formatBytes(detail.need)}, only ${formatBytes(detail.free)} is free.';
-            }
+            final size = items.fold<int>(0, (sum, i) => sum + i.asset.size);
             return CustomScrollView(
               slivers: <Widget>[
                 SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
+                      if (error != null)
+                        Material(
+                          color: theme.colorScheme.tertiaryContainer,
+                          child: ListTile(
+                            title: Semantics(
+                              liveRegion: true,
+                              child: Text('$error.'),
+                            ),
+                            trailing: TextButton(
+                              onPressed: _load,
+                              child: const Text('Try again'),
+                            ),
+                          ),
+                        ),
                       SwitchListTile(
                         key: const ValueKey<String>('keep-switch'),
                         title: const Text('Keep on this phone'),
                         subtitle: Text(
-                          '${itemCount(detail.assets.length)}, ${formatBytes(detail.size)}\n$state',
+                          '${itemCount(items.length)}, ${formatBytes(size)}\n${_state(view, detail)}',
                         ),
                         isThreeLine: true,
                         value: view != null,
-                        onChanged: _busy || (view == null && !detail.fits)
+                        onChanged: _busy || (view == null && !detail!.fits)
                             ? null
                             : _switch,
                       ),
@@ -174,12 +245,14 @@ class _AlbumPageState extends State<AlbumPage> {
                     ],
                   ),
                 ),
-                if (detail.assets.isEmpty)
-                  const SliverToBoxAdapter(
+                if (items.isEmpty)
+                  SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.all(32),
+                      padding: const EdgeInsets.all(32),
                       child: Text(
-                        'This album is empty.',
+                        isRule(widget.album.id)
+                            ? 'Nothing on your server matches this yet.'
+                            : 'This album is empty.',
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -190,31 +263,47 @@ class _AlbumPageState extends State<AlbumPage> {
                     mainAxisSpacing: 2,
                     crossAxisSpacing: 2,
                   ),
-                  itemCount: detail.assets.length,
+                  itemCount: items.length,
                   itemBuilder: (context, i) {
-                    final a = detail.assets[i];
+                    final item = items[i];
+                    final a = item.asset;
                     return Semantics(
                       label: a.name,
                       image: true,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: <Widget>[
-                          AssetThumb(
-                            key: ValueKey<String>(a.id),
-                            item: serverPicture(a.id),
-                            cache: widget.cache,
-                            px: 256,
-                          ),
-                          if (a.video)
-                            const Align(
-                              alignment: Alignment.topRight,
-                              child: Icon(
-                                Icons.play_circle_fill,
-                                color: Colors.white,
-                                semanticLabel: 'Video',
-                              ),
+                      button: true,
+                      child: InkWell(
+                        key: ValueKey<String>('cell-${a.name}'),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ViewerPage(
+                              keep: widget.keep,
+                              items: items,
+                              start: i,
                             ),
-                        ],
+                          ),
+                        ),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: <Widget>[
+                            AssetThumb(
+                              key: ValueKey<String>('${a.id}-${item.mediaId}'),
+                              item: item.mediaId == null
+                                  ? serverPicture(a.id)
+                                  : devicePicture(item.mediaId!),
+                              cache: widget.cache,
+                              px: 256,
+                            ),
+                            if (a.video)
+                              const Align(
+                                alignment: Alignment.topRight,
+                                child: Icon(
+                                  Icons.play_circle_fill,
+                                  color: Colors.white,
+                                  semanticLabel: 'Video',
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     );
                   },
