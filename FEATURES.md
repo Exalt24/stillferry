@@ -23,4 +23,5 @@ FEATURE copy_plain | USED | lib/core/backup_status.dart | plain sentences, store
 FEATURE consistency | USED | lib/ui/app.dart | one seed colour builds the light and dark themes | tested: test/ui/status_card_test.dart
 FEATURE input_safety | USED | lib/data/server_url.dart, lib/data/immich_http.dart | the address is parsed and the key tried against the server before either is saved | tested: test/data/server_url_test.dart
 
-GAP_ROUND 1 | agents=1 | angles=device screens,copy,accessibility | found=2 | fixed=2 | report=docs/gap/gap-round-1.md
+GAP_ROUND 1 | agents=1 | angles=device screens,copy,accessibility | found=3 | fixed=3 | report=docs/gap/gap-round-1.md
+GAP_ROUND 2 | agents=1 | angles=certificate,help,ledger | found=0 | fixed=0 | report=docs/gap/gap-round-2.md

@@ -41,7 +41,7 @@ The periodic WorkManager task (`lib/background/upload_job.dart`) picks up new ph
 
 A file up to 16 MB goes in one `POST /api/assets`. A larger one uses the resumable upload Immich added in v4 (`/api/uploads`): the file is created with its SHA-1 and length, then sent in 8 MB pieces. The upload's address is stored with the queue entry, so the next run asks the server how much it holds and sends only the rest. A server without that address (v3) gets the single request.
 
-Immich answers the create call with an interim `104` before the `201`. `dart:io` takes the 104 for the answer, so that one request is written on a plain socket (`postSkippingInterim` in `lib/data/immich_http.dart`).
+Immich answers the create call with an interim `104` before the `201`. `dart:io` takes the 104 for the answer, so that one request is written on a plain socket (`postSkippingInterim` in `lib/data/immich_http.dart`). The `201` is chunked with no length, so it is read to its last chunk and not to the end of the connection.
 
 No upload has a limit on its total time. It is abandoned only when no bytes have moved for 60 seconds.
 

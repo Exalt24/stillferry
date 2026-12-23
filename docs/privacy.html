@@ -11,7 +11,7 @@
 <p>After you press Connect, the app sends your photos and videos, their file names, their dates and a checksum of each file to the Immich server whose address you entered, together with the API key you entered so that the server accepts them. The files are sent as they are, including what the camera wrote inside them, such as where a photo was taken. The server is yours: you or someone you chose runs it, and what it stores and for how long is decided there, not by this app.</p>
 <p>The app uses HTTPS by default. A server on your home network or VPN can be reached over plain HTTP only if you tick the box that allows it; then others on that network could read what is sent. A certificate your phone does not trust is used only after you have seen its fingerprint and accepted it. The app never sends your files anywhere else.</p>
 <h2>What stays on your phone</h2>
-<ul><li>The server address, the API key, your settings and the list of files with their backup state are stored in the app's private storage, which is left out of Android's cloud backup. Android removes it when you uninstall the app. Signing out in the app deletes the API key and the file list.</li><li>Thumbnails are drawn from the phone's own media library and kept in memory while you scroll.</li></ul>
+<ul><li>The server address, the API key, your settings and the list of files with their backup state are stored in the app's private storage, which is left out of Android's cloud backup. Android removes it when you uninstall the app. Signing out in the app deletes the API key, the upload queue and what the app knew about the files on your server.</li><li>Thumbnails are drawn from the phone's own media library and kept in memory while you scroll.</li></ul>
 <h2>Permissions the app asks for, and why</h2>
 <ul>
 <li><strong>Photos and videos (or storage on Android 12 and older):</strong> to list them, show them in the timeline and back them up. This is the main purpose of the app. If you refuse, the app reads nothing.</li>
@@ -19,7 +19,7 @@
 <li><strong>Notifications:</strong> to show the progress of a backup that runs while the app is closed, with a button to stop it.</li>
 <li><strong>Network and background work (network state, foreground service, data transfer job, wake lock):</strong> to reach your server, to wait for Wi-Fi if you choose that, and to keep a backup going with the screen off.</li>
 </ul>
-<p>A backup continues in the background and new files are sent about every 15 minutes, through Android's own job system. It stops when everything is on the server, when you press Stop or Pause, or when you sign out.</p>
+<p>A backup continues in the background, and the app looks for new files about every 15 minutes through Android's own job system, which can make it wait longer. It stops when everything is on the server, when you press Stop or Pause, or when you sign out.</p>
 <h2 id="deleting-your-data">Deleting your data</h2>
 <p>Photos on your server are deleted in the Immich web or mobile app, or by whoever runs that server. Everything the app keeps on your phone is removed by uninstalling it or by clearing its storage in Android's settings. The app never deletes the photos on your phone.</p>
 <h2>Children</h2>

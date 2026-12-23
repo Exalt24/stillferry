@@ -119,6 +119,8 @@ MUTANTS = [
      "    if (requests.isEmpty) return const <CheckVerdict>[];\n", ""),
     ("M44", "lib/main.dart", "the background entry point is part of the release build",
      "export 'background/backlog.dart' show backlogMain;\n", ""),
+    ("M45", HTTP, "a chunked answer is complete at its last chunk",
+     "headers['transfer-encoding']?.toLowerCase() == 'chunked';", "false;"),
 ]
 
 

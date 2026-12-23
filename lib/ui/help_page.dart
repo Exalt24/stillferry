@@ -33,7 +33,7 @@ const String helpHtml = '''
 <h2>Beside the Immich app</h2>
 <p>You can keep both. A file your server already has is never sent twice.</p>
 <button id="more-button" aria-expanded="false" aria-controls="more" onclick="document.getElementById('more').classList.remove('hidden'); this.textContent = 'Hide details'; this.setAttribute('data-open', 'yes'); this.setAttribute('aria-expanded', 'true');">Show details</button>
-<p id="more" class="hidden">Each file is matched by its checksum. Stillferry never deletes or changes anything on this phone. A file you delete on the server is not sent again unless you sign out or change server.</p>
+<p id="more" class="hidden">Each file is matched by its checksum. Stillferry never deletes or changes anything on this phone. A file you delete on the server is not sent again unless you sign out, or connect with another address or key.</p>
 </body>
 </html>
 ''';

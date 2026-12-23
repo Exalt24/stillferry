@@ -1,4 +1,4 @@
-/// The server address as typed, tidied: whether it is usable and whether it travels unencrypted.
+/// The server address as typed, tidied and validated: whether it is usable and whether it travels unencrypted.
 class ServerUrl {
   const ServerUrl._(this.url, {this.problem, this.unencrypted = false});
 

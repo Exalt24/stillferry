@@ -21,7 +21,19 @@ It does not do albums, search, sharing, editing or two way sync. The Immich app 
 
 ## Measured results
 
-Every figure comes from a file in `docs/test-runs/`. All runs are on an Android emulator with generated files. The kill, scroll, memory, hashing and main thread numbers below were measured with version 1.0 against Immich v3.4.2: scroll and hashing on an Android 14 x86_64 emulator with software rendering, 2200 photos and a profile build; the upload run with 240 photos and a debug build.
+Every figure comes from a file in `docs/test-runs/`. All runs are on an Android emulator with generated files.
+
+**Version 1.1, app left and screen off** ([device-runs.md](docs/test-runs/device-runs.md), Immich v4.0.1, battery unplugged, deep doze forced, upload capped at 200 KB/s)
+
+| Run | On the server when the app was left | All 600 photos there after about | Checksums |
+|---|---|---|---|
+| Android 14, 118.7 MB | 13 | 12 minutes | all 600 match |
+| Android 14, 184.5 MB | 52 | 18 minutes | all 600 match |
+| Android 13, 184.5 MB | 0 | 19 minutes | all 600 match |
+
+The same file records a 68 MB video that survived dropped connections, an app crash and a force stop, location kept byte for byte, no duplicates beside the official Immich app 4.0.1 in either order, and a backup over https with a self signed certificate.
+
+**Version 1.0.** The kill, scroll, memory, hashing and main thread numbers below were measured with version 1.0 against Immich v3.4.2: scroll and hashing on an Android 14 x86_64 emulator with software rendering, 2200 photos and a profile build; the upload run with 240 photos and a debug build.
 
 **Upload that survives a kill** (`tools/e2e.py`, Immich v3.4.2 on `10.0.2.2`)
 
@@ -53,6 +65,17 @@ Every figure comes from a file in `docs/test-runs/`. All runs are on an Android 
 | Total time | 3894 ms | 6100 ms |
 
 ## What broke
+
+Found by running 1.1 on an emulator against a real server; the unit tests had passed with all of them.
+
+- **Connect failed on every real Immich v4 server.** The key probe sent an empty checksum list, which the server answers with a 500.
+- **The long run never started in a release build.** Nothing imported the background entry point, so the compiler left it out. `lib/main.dart` now exports it, and a test fails without that line.
+- **Large uploads over https only ever timed out** behind a test https proxy. The server's answer is chunked with no length, and the app waited for the connection to close.
+- **A photo read again was listed as sent before**, after the location permission changed its bytes. The list now matches the queue by checksum too.
+- **The "Fix" button for hidden location opened a settings page with no location switch.** It now asks Android for the permission again.
+- Smaller ones: the connect error sat under the key field whatever it was about, the http box came pre-ticked for an https server, and the certificate fingerprint wrapped in the middle of a byte.
+
+Found earlier, with version 1.0:
 
 - **The upload job closed the screen's database.** sqflite hands every caller in the process the same native connection. When the WorkManager job closed its handle at the end of a run, the screen threw `database_closed` on its next poll. Each side now opens its own connection (`singleInstance: false` in `lib/data/app_db.dart`). `integration_test/db_connections_test.dart` fails with `database_closed` on the old default and passes now ([db-connections.txt](docs/test-runs/db-connections.txt)).
 - **Two connections stalled each other.** sqflite's Android side runs every statement of every connection on one shared worker thread. A `BEGIN IMMEDIATE` waiting for the other side's write lock then blocked the very statement that would release it, until the busy timeout ended. The same test runs 30 concurrent replaces of 200 rows. With one thread the future had not completed after 40 s. With four threads it completes in 9360 ms ([db-connections.txt](docs/test-runs/db-connections.txt)). Writes also retry while the lock is busy (`lib/data/busy_retry.dart`, `test/data/busy_retry_test.dart`).
@@ -112,27 +135,28 @@ flutter analyze
 flutter test
 ```
 
-The last run printed `All tests passed!` with 99 tests, no analyzer issues and a clean format check ([docs/test-runs/unit-tests.txt](docs/test-runs/unit-tests.txt)).
+The last run printed `All tests passed!` with 102 tests, no analyzer issues and a clean format check ([docs/test-runs/unit-tests.txt](docs/test-runs/unit-tests.txt)).
 
 Beyond the unit and widget tests:
 
 - `test/core/upload_property_test.dart` runs seeded random worlds (duplicate content, photos the server already holds, refused files, network faults, a flaky Wi-Fi gate, process kills) and requires the queue to converge with no photo uploaded twice.
 - `test/core/day_grouping_test.dart` and `test/ui/timeline_layout_test.dart` hold seeded property tests for the day grouping and for the scrubber layout against the real laid out scroll extent.
-- `python tools/mutate.py` applies 42 one line mutants to the sources, one at a time, and requires the suite to fail on every one. The last pass caught all of them ([docs/test-runs/mutation.json](docs/test-runs/mutation.json)).
+- `python tools/mutate.py` applies 45 one line mutants to the sources, one at a time, and requires the suite to fail on every one. The last pass caught all of them ([docs/test-runs/mutation.json](docs/test-runs/mutation.json)).
 - `integration_test/` holds the on-device runs: `flutter drive --profile` for the scroll timings, the isolate hashing test, and the database tests that need a real sqflite.
 - `integration_test/help_webview_test.dart` tests the help screen, a real Android WebView inside a Flutter route (`lib/ui/help_page.dart`). Run with `flutter test integration_test/help_webview_test.dart -d emulator-5554`, it reads the page title and heading back through the page's own JavaScript and clicks a button inside the page. Both tests passed on the emulator, and the same run against a page with the heading changed and the button handler removed failed both ([docs/test-runs/integration-webview-run.txt](docs/test-runs/integration-webview-run.txt)). The three database tests in `integration_test/db_connections_test.dart` passed in the same session.
 
 ## Limits
 
 - Android 10 and later only. There is no iOS app.
-- Emulator only. No real phone has run it, so battery, heat and a manufacturer's background restrictions (the usual cause of stopped backups) are untested.
+- Emulator only. No real phone has run it, so battery, heat and a manufacturer's background restrictions (the usual cause of stopped backups) are untested. Doze was forced with `adb`, on emulators with Android 13 and 14.
+- Upgrading from 1.0 leaves the copies 1.0 made without a location, and adds full copies beside them.
 - Immich v4.0.1 for this version; version 1.0 was run against v3.4.2. On a v3 server large files go in one request and start over after a drop.
 - Generated files only: JPEGs and H.264 MP4s. HEIC, RAW, motion photos and a real camera roll are outside the runs.
 - One direction. No albums, no shared libraries, no delete or edit sync, and server only photos are shown as thumbnails and are not downloaded.
-- Android starts the long run only while the app is on screen. New photos taken later are picked up by a periodic job, about every 15 minutes at best.
-- A Stop from Android's own task manager, or force stopping the app, ends the run until you open the app again.
+- Android starts the long run only while the app is on screen. New photos taken later are picked up by a periodic job, about every 15 minutes at best, and Android can delay it.
+- A Stop from Android's own task manager, or force stopping the app, ends the run until you open the app and press Back up now.
 - The sign in is an API key typed by hand.
-- Not published on a store. The release bundle is signed with a local upload key ([docs/release.md](docs/release.md)); a fresh clone without that key signs with the debug key.
+- No public store listing. Version 1.0 was sent to a Google Play closed test; 1.1 has not been uploaded anywhere. The release bundle is signed with a local upload key ([docs/release.md](docs/release.md)); a fresh clone without that key signs with the debug key.
 
 ## Stack
 
