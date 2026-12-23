@@ -429,6 +429,40 @@
       "first_failures": [
         "00:00 +7 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/backup_status_test.dart: all safe is said only when connected, checked and nothing is left [E]"
       ]
+    },
+    {
+      "id": "M42",
+      "file": "lib/background/backlog_run.dart",
+      "guard": "a silent server is given up on in the end",
+      "status": "caught",
+      "seconds": 730,
+      "first_failures": []
+    },
+    {
+      "id": "M43",
+      "file": "lib/data/immich_http.dart",
+      "guard": "an empty list is never sent to the check",
+      "status": "caught",
+      "seconds": 7,
+      "first_failures": [
+        "00:01 +61 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: checkBulk never sends an empty list, also when probing the key [E]"
+      ]
+    },
+    {
+      "id": "M44",
+      "file": "lib/main.dart",
+      "guard": "the background entry point is part of the release build",
+      "status": "caught",
+      "seconds": 7,
+      "first_failures": [
+        "00:00 +6 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/background/entry_points_test.dart: every vm:entry-point library is reachable from main.dart [E]"
+      ]
     }
+  ],
+  "total": 44,
+  "caught": 43,
+  "survived": [],
+  "invalid": [
+    "M31"
   ]
 }
