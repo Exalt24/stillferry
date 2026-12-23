@@ -85,6 +85,30 @@ void main() {
     expect(await settings.since(), isNull);
     expect(controller.counts.leftOut, 0);
 
+    // The http consent error sits under the box it points at, and goes once the box is ticked.
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('server-url')),
+      '192.168.1.5:2283',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('server-key')),
+      'key',
+    );
+    await tester.pumpAndSettle();
+    final connect = find.byKey(const ValueKey<String>('connect-button'));
+    await tester.ensureVisible(connect);
+    await tester.tap(connect);
+    await tester.pumpAndSettle();
+    final error = find.byKey(const ValueKey<String>('connect-error'));
+    final box = find.byKey(const ValueKey<String>('http-consent'));
+    expect(tester.widget<Text>(error).data, contains('box above'));
+    expect(tester.getTopLeft(box).dy, lessThan(tester.getTopLeft(error).dy));
+    await tester.ensureVisible(box);
+    await tester.tap(box);
+    await tester.pumpAndSettle();
+    expect(error, findsNothing);
+
     await db.close();
     await deleteDatabase(path);
   });

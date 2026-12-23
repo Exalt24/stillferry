@@ -326,7 +326,7 @@ class AppController extends ChangeNotifier {
     }
     if (address.unencrypted && !allowUnencrypted) {
       return const ConnectOutcome(
-        error: 'Tick the box below to use http on your home network',
+        error: 'Tick the box above to use http on your home network',
       );
     }
     if (key.trim().isEmpty) {

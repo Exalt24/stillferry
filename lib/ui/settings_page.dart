@@ -172,7 +172,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 autocorrect: false,
                 enableSuggestions: false,
                 textInputAction: TextInputAction.next,
-                onChanged: (_) => setState(() {}),
+                // What was wrong with the last address says nothing about the one being typed.
+                onChanged: (_) => setState(() => _error = null),
                 decoration: const InputDecoration(
                   labelText: 'Server address',
                   hintText: 'https://photos.example.com',
@@ -206,19 +207,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 'Make one in Immich under Account Settings, API Keys, with: asset.read, asset.view, asset.upload, server.about.',
                 style: small,
               ),
-              if (unencrypted)
-                CheckboxListTile(
-                  key: const ValueKey<String>('http-consent'),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: const Text('Allow http on my home network'),
-                  subtitle: const Text(
-                    'Others on this network could read the key and photos.',
-                  ),
-                  value: _allowUnencrypted,
-                  onChanged: (v) =>
-                      setState(() => _allowUnencrypted = v ?? false),
-                ),
               const SizedBox(height: 8),
               // Above Connect, because connecting starts the first backup.
               ListTile(
@@ -233,7 +221,22 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 onTap: _chooseRange,
               ),
-              const SizedBox(height: 8),
+              if (unencrypted)
+                CheckboxListTile(
+                  key: const ValueKey<String>('http-consent'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Allow http on my home network'),
+                  subtitle: const Text(
+                    'Others on this network could read the key and photos.',
+                  ),
+                  value: _allowUnencrypted,
+                  onChanged: (v) => setState(() {
+                    _allowUnencrypted = v ?? false;
+                    _error = null;
+                  }),
+                ),
+              const SizedBox(height: 16),
               // Beside the button, since it can be about the address, the key or the box above.
               if (_error != null)
                 Padding(
