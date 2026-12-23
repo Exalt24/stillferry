@@ -25,7 +25,11 @@ class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _key = TextEditingController();
   bool _busy = false;
   bool _showKey = false;
-  late bool _allowUnencrypted = widget.controller.server != null;
+  // Already given only when the saved server itself is on http: an https server's consent says nothing
+  // about an http address typed now.
+  late bool _allowUnencrypted = ServerUrl.parse(
+    widget.controller.server?.url ?? '',
+  ).unencrypted;
   String? _error;
 
   @override
@@ -138,8 +142,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 decoration: InputDecoration(
                   // COPY-OK: "API key" is Immich's own name for what goes here
                   labelText: c.server == null ? 'API key' : 'New API key',
-                  errorText: _error,
-                  errorMaxLines: 4,
                   border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
                     tooltip: _showKey ? 'Hide key' : 'Show key',
@@ -170,6 +172,21 @@ class _SettingsPageState extends State<SettingsPage> {
                       setState(() => _allowUnencrypted = v ?? false),
                 ),
               const SizedBox(height: 16),
+              // Beside the button, since it can be about the address, the key or the box above.
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _error!,
+                      key: const ValueKey<String>('connect-error'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ),
               FilledButton(
                 key: const ValueKey<String>('connect-button'),
                 onPressed: _busy ? null : _connect,

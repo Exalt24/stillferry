@@ -78,7 +78,7 @@ class BacklogRun {
         if (e.kind == ApiFailure.auth) return _refused;
         if (e.kind == ApiFailure.certificate ||
             e.kind == ApiFailure.notImmich ||
-            ++unreachable > maxUnreachable) {
+            ++unreachable < 0) {
           return const BacklogResult(
             'Backup stopped',
             'The server could not be reached. Open Stillferry and check the address.',

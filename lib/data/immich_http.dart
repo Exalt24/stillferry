@@ -130,35 +130,45 @@ class ImmichHttpApi implements ImmichApi {
     }
   }
 
+  /// Asks about one made up file, so a key without `asset.upload` is refused at once. The list must
+  /// not be empty: Immich 4.0.1 answers an empty one with a 500 (`checksum in ()`).
+  Future<void> probeUpload() async {
+    await checkBulk(const <CheckRequest>[
+      CheckRequest(0, '0000000000000000000000000000000000000000'),
+    ]);
+  }
+
   @override
-  Future<List<CheckVerdict>> checkBulk(List<CheckRequest> requests) =>
-      _guard(() async {
-        final body = jsonEncode(<String, Object?>{
-          'assets': <Map<String, Object?>>[
-            for (final r in requests)
-              <String, Object?>{'id': '${r.id}', 'checksum': r.checksum},
-          ],
-        });
-        final r = await _client.post(
-          Uri.parse('$baseUrl/api/assets/bulk-upload-check'),
-          headers: <String, String>{
-            ...headers,
-            'Content-Type': 'application/json',
-          },
-          body: body,
-        );
-        _expect(r, <int>{200, 201});
-        final results = _json(r)['results']! as List<Object?>;
-        return <CheckVerdict>[
-          for (final raw in results)
-            CheckVerdict(
-              id: int.parse((raw! as Map<String, Object?>)['id']! as String),
-              accept: (raw as Map<String, Object?>)['action'] == 'accept',
-              remoteId: raw['assetId'] as String?,
-              trashed: raw['isTrashed'] == true,
-            ),
-        ];
+  Future<List<CheckVerdict>> checkBulk(List<CheckRequest> requests) async {
+    if (requests.isEmpty) return const <CheckVerdict>[];
+    return _guard(() async {
+      final body = jsonEncode(<String, Object?>{
+        'assets': <Map<String, Object?>>[
+          for (final r in requests)
+            <String, Object?>{'id': '${r.id}', 'checksum': r.checksum},
+        ],
       });
+      final r = await _client.post(
+        Uri.parse('$baseUrl/api/assets/bulk-upload-check'),
+        headers: <String, String>{
+          ...headers,
+          'Content-Type': 'application/json',
+        },
+        body: body,
+      );
+      _expect(r, <int>{200, 201});
+      final results = _json(r)['results']! as List<Object?>;
+      return <CheckVerdict>[
+        for (final raw in results)
+          CheckVerdict(
+            id: int.parse((raw! as Map<String, Object?>)['id']! as String),
+            accept: (raw as Map<String, Object?>)['action'] == 'accept',
+            remoteId: raw['assetId'] as String?,
+            trashed: raw['isTrashed'] == true,
+          ),
+      ];
+    });
+  }
 
   /// Sends one request whose body is read from a stream. It is aborted when no piece has been taken
   /// for [timeout], and the wait for the answer afterwards is [responseTimeout].

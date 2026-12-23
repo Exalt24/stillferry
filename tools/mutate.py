@@ -115,6 +115,10 @@ MUTANTS = [
      "if (!f.verified) {", "if (false) {"),
     ("M42", BACKLOG, "a silent server is given up on in the end",
      "++unreachable > maxUnreachable", "++unreachable < 0"),
+    ("M43", HTTP, "an empty list is never sent to the check",
+     "    if (requests.isEmpty) return const <CheckVerdict>[];\n", ""),
+    ("M44", "lib/main.dart", "the background entry point is part of the release build",
+     "export 'background/backlog.dart' show backlogMain;\n", ""),
 ]
 
 

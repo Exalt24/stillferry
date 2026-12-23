@@ -240,11 +240,12 @@ class StillferryMediaPlugin :
     private fun timedPage(offset: Int, limit: Int): List<Map<String, Any?>> {
         val started = SystemClock.elapsedRealtime()
         Trace.beginSection("stillferry.media.page")
+        var rows = -1
         try {
-            return page(offset, limit)
+            return page(offset, limit).also { rows = it.size }
         } finally {
             Trace.endSection()
-            Log.i(TAG, "page offset=$offset limit=$limit thread=${Thread.currentThread().name} tookMs=${SystemClock.elapsedRealtime() - started}")
+            Log.i(TAG, "page offset=$offset limit=$limit rows=$rows thread=${Thread.currentThread().name} tookMs=${SystemClock.elapsedRealtime() - started}")
         }
     }
 

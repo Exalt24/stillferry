@@ -7,6 +7,10 @@ import 'config.dart';
 import 'data/app_db.dart';
 import 'ui/app.dart';
 
+// The Kotlin side starts `backlogMain` by library name. Nothing else imports that library, so without
+// this line a release build leaves it out and the run never starts.
+export 'background/backlog.dart' show backlogMain;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initBackground();

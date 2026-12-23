@@ -299,7 +299,7 @@ class AppController extends ChangeNotifier {
     try {
       await probe.serverVersion();
       // Ask for the other two rights now, so a key that cannot back up is refused here.
-      await probe.checkBulk(const <CheckRequest>[]);
+      await probe.probeUpload();
       await probe.probeSearch();
     } on ApiException catch (e) {
       if (e.kind == ApiFailure.certificate && certificate == null) {

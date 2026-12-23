@@ -44,6 +44,7 @@ object Backlog {
 
     private var engine: FlutterEngine? = null
     private var onFinished: (() -> Unit)? = null
+    private var startedAt = System.currentTimeMillis()
 
     val running: Boolean get() = engine != null
 
@@ -92,6 +93,10 @@ object Backlog {
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            // Android counts up from the start of the run, so the time spent is always in view.
+            .setWhen(startedAt)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
             .setContentIntent(openApp(context))
             .addAction(
                 Notification.Action.Builder(
@@ -123,6 +128,7 @@ object Backlog {
     /** Starts the Dart side. `finished` runs once, on the main thread, when the Dart run ends by itself. */
     fun runEngine(context: Context, finished: () -> Unit) {
         destroyEngine()
+        startedAt = System.currentTimeMillis()
         val app = context.applicationContext
         val loader = FlutterInjector.instance().flutterLoader()
         loader.startInitialization(app)

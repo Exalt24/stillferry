@@ -21,18 +21,21 @@ const MethodChannel _backlogChannel = MethodChannel(
 Future<void> backlogMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
-  final media = MediaStoreClient();
-  final db = await AppDb.open();
   var result = const BacklogResult(
     'Backup stopped',
     'Something went wrong. Open Stillferry and try again.',
   );
+  // 'finished' must always be sent: the Android job stays "running" until it is.
   try {
-    result = await _run(db, media);
+    final db = await AppDb.open();
+    try {
+      result = await _run(db, MediaStoreClient());
+    } finally {
+      await db.close();
+    }
   } on Object catch (e, s) {
     debugPrint('backlog failed: $e\n$s');
   }
-  await db.close();
   await _backlogChannel.invokeMethod<void>('finished', <String, Object?>{
     'title': result.title,
     'text': result.text,
