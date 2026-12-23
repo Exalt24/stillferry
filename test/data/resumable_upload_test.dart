@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:stillferry/core/upload_engine.dart';
 import 'package:stillferry/data/immich_http.dart';
 
@@ -70,6 +71,21 @@ class StandInServer {
 }
 
 void main() {
+  test('a chunked answer is complete at its last chunk, without the close', () {
+    const head =
+        'HTTP/1.1 104 Upload Resumption Supported\r\nLocation: /a\r\n\r\n'
+        'HTTP/1.1 201 Created\r\nLocation: /api/uploads/1\r\n'
+        'Transfer-Encoding: chunked\r\n\r\n';
+    http.Response? parse(String body) =>
+        ImmichHttpApi.parseResponse(latin1.encode('$head$body'));
+    expect(parse(''), isNull);
+    expect(parse('4\r\nab'), isNull);
+    expect(parse('4\r\nabcd\r\n'), isNull);
+    expect(parse('0\r\n\r\n')!.body, '');
+    expect(parse('4\r\nabcd\r\n2\r\nef\r\n0\r\n\r\n')!.body, 'abcdef');
+    expect(parse('0\r\n\r\n')!.headers['location'], '/api/uploads/1');
+  });
+
   late Directory dir;
   late File file;
   late List<int> bytes;

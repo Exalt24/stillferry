@@ -102,5 +102,9 @@ void main() {
 
   test('a fingerprint is printed the way openssl prints it', () {
     expect(CertificateDialog.grouped('0aff10'), '0A:FF:10');
+    expect(
+      CertificateDialog.inLines('000102030405060708'),
+      '00:01:02:03:04:05:06:07\n08',
+    );
   });
 }

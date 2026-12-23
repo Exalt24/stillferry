@@ -440,13 +440,47 @@ class ImmichHttpApi implements ImmichApi {
                 .substring(line.indexOf(':') + 1)
                 .trim(),
       };
-      final length = int.tryParse(headers['content-length'] ?? '');
-      if (length == null ? !closed : body.length < length) return null;
+      // Node answers with a chunked body and no length. Waiting for the connection to close instead
+      // hangs behind an https proxy that is slow to close it.
+      final chunked = headers['transfer-encoding']?.toLowerCase() == 'chunked';
+      final length = chunked
+          ? null
+          : int.tryParse(headers['content-length'] ?? '');
+      final String? complete;
+      if (chunked) {
+        complete = _dechunk(body);
+      } else if (length == null) {
+        complete = closed ? body : null;
+      } else {
+        complete = body.length < length ? null : body.substring(0, length);
+      }
+      if (complete == null) return null;
       return http.Response.bytes(
-        latin1.encode(length == null ? body : body.substring(0, length)),
+        latin1.encode(complete),
         status,
         headers: headers,
       );
+    }
+  }
+
+  /// The body of a chunked answer once its last (empty) chunk has arrived, else null.
+  static String? _dechunk(String body) {
+    final out = StringBuffer();
+    var at = 0;
+    while (true) {
+      final line = body.indexOf('\r\n', at);
+      if (line < 0) return null;
+      final size = int.tryParse(
+        body.substring(at, line).split(';').first.trim(),
+        radix: 16,
+      );
+      if (size == null || size < 0) {
+        throw const ApiException(ApiFailure.notImmich, 'not an HTTP answer');
+      }
+      if (size == 0) return out.toString();
+      at = line + 2 + size + 2;
+      if (at > body.length) return null;
+      out.write(body.substring(line + 2, line + 2 + size));
     }
   }
 

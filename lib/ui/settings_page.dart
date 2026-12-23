@@ -255,6 +255,15 @@ class CertificateDialog extends StatelessWidget {
       hex.substring(i, i + 2).toUpperCase(),
   ].join(':');
 
+  /// Eight pairs to a line, so the screen never breaks a pair in half while it is being compared.
+  static String inLines(String hex) {
+    final pairs = grouped(hex).split(':');
+    return <String>[
+      for (var i = 0; i < pairs.length; i += 8)
+        pairs.sublist(i, i + 8 > pairs.length ? pairs.length : i + 8).join(':'),
+    ].join('\n');
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -267,7 +276,7 @@ class CertificateDialog extends StatelessWidget {
           const Text('Trust it only if this SHA-256 matches your server.'),
           const SizedBox(height: 12),
           SelectableText(
-            grouped(fingerprint),
+            inLines(fingerprint),
             style: const TextStyle(fontFamily: 'monospace'),
           ),
         ],
