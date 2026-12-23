@@ -11,7 +11,10 @@ class TimelineItem {
     this.localId,
     this.remoteId,
     this.checksum,
+    this.video = false,
   });
+
+  final bool video;
 
   /// Stable identity for the cell: the local id when there is one, else the remote id.
   final String key;
@@ -75,7 +78,10 @@ class RemoteAsset {
     required this.checksum,
     required this.name,
     required this.takenMs,
+    this.video = false,
   });
+
+  final bool video;
 
   final String remoteId;
 

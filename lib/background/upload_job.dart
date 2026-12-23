@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:stillferry_media/stillferry_media.dart';
 
 import '../config.dart';
@@ -18,9 +20,83 @@ class PauseGate implements RunGate {
   Future<bool> allowed() async => !await _settings.flag(SettingKeys.paused);
 }
 
-/// One background run: scan the library, hash what is new, list the server, queue what is missing
-/// and send it. Returns true when the job is finished and false when WorkManager should retry it
-/// with its own backoff (photos are still waiting).
+bool isVideoName(String name) => RegExp(
+  r'\.(mp4|mov|m4v|3gp|webm|mkv|avi|ts|mts|m2ts|wmv)$',
+  caseSensitive: false,
+).hasMatch(name);
+
+ImmichHttpApi apiFor(ServerConfig s) => ImmichHttpApi(
+  baseUrl: s.url,
+  apiKey: s.apiKey,
+  certificateSha256: s.certificateSha256,
+);
+
+/// The queue engine wired to the database: what is sent is written down as being on the server.
+UploadEngine engineFor(
+  AppDb db,
+  ImmichApi api,
+  AppSettings settings,
+  int Function() clock, {
+  Future<void> Function(UploadItem item)? onSettled,
+  void Function(UploadItem item, int sent, int total)? onProgress,
+}) => UploadEngine(
+  store: SqliteUploadStore(db),
+  api: api,
+  nowMs: clock,
+  gate: PauseGate(settings),
+  onProgress: onProgress,
+  onSettled: (item) async {
+    await db.putRemote(
+      RemoteAsset(
+        remoteId: item.remoteId ?? 'unknown-${item.localId}',
+        checksum: item.checksum,
+        name: item.name,
+        takenMs: item.takenMs,
+        video: isVideoName(item.name),
+      ),
+    );
+    await onSettled?.call(item);
+  },
+);
+
+/// Scan the library, hash what is new, ask the server what it holds and queue the rest.
+Future<void> prepareQueue(
+  SyncService sync,
+  ImmichHttpApi api,
+  UploadEngine engine, {
+  void Function(int done, int total)? onHash,
+}) async {
+  await sync.scan();
+  await sync.hashPending(onProgress: onHash);
+  await sync.refreshRemote(api);
+  await engine.recoverStale();
+  await engine.enqueue(await sync.db.localAssets(), {
+    for (final r in await sync.db.remoteAssets()) r.checksum,
+    ...await sync.db.trashed(),
+  });
+}
+
+/// Holds the run lock while [body] runs, and keeps it fresh. Returns null when another run holds it.
+Future<T?> withRunLock<T>(
+  MediaStoreClient media,
+  String owner,
+  Future<T> Function() body,
+) async {
+  if (!await media.acquireRunLock(owner)) return null;
+  final beat = Timer.periodic(
+    const Duration(seconds: 30),
+    (_) => unawaited(media.acquireRunLock(owner)),
+  );
+  try {
+    return await body();
+  } finally {
+    beat.cancel();
+    await media.releaseRunLock(owner);
+  }
+}
+
+/// One periodic background run, for photos taken since the last one. Returns true when the job is
+/// finished and false when WorkManager should retry it with its own backoff (files still waiting).
 Future<bool> runUploadJob({
   AppDb? database,
   MediaStoreClient? media,
@@ -30,44 +106,26 @@ Future<bool> runUploadJob({
   final db = database ?? await AppDb.open();
   final settings = AppSettings(db);
   final now = clock ?? () => DateTime.now().millisecondsSinceEpoch;
+  final store = media ?? MediaStoreClient();
   try {
     final server = await settings.server();
     if (server == null) return true;
-    final api = ImmichHttpApi(baseUrl: server.url, apiKey: server.apiKey);
-    final sync = SyncService(
-      db: db,
-      media: media ?? MediaStoreClient(),
-      scanPageSize: 400,
-    );
-    await sync.scan();
-    await sync.hashPending();
-    final remote = await api.listRemote();
-    await db.replaceRemote(remote);
-    final engine = UploadEngine(
-      store: SqliteUploadStore(db),
-      api: api,
-      nowMs: now,
-      gate: PauseGate(settings),
-      onSettled: (item) => db.putRemote(
-        RemoteAsset(
-          remoteId: item.remoteId ?? 'unknown-${item.localId}',
-          checksum: item.checksum,
-          name: item.name,
-          takenMs: item.takenMs,
-        ),
-      ),
-    );
-    await engine.recoverStale();
-    await engine.enqueue(await db.localAssets(), {
-      for (final r in remote) r.checksum,
+    final finished = await withRunLock(store, 'worker', () async {
+      final api = apiFor(server);
+      final engine = engineFor(db, api, settings, now);
+      await prepareQueue(SyncService(db: db, media: store), api, engine);
+      final report = await engine.run(
+        deadlineMs: now() + budget.inMilliseconds,
+      );
+      await db.putSetting(SettingKeys.lastRun, report.toString());
+      if (report.block == RunBlock.auth) {
+        await db.putSetting(SettingKeys.authFailed, '1');
+        return true;
+      }
+      return !report.moreWork || report.block == RunBlock.gate;
     });
-    final report = await engine.run(deadlineMs: now() + budget.inMilliseconds);
-    await db.putSetting(SettingKeys.lastRun, report.toString());
-    if (report.block == RunBlock.auth) {
-      await db.putSetting(SettingKeys.authFailed, '1');
-      return true;
-    }
-    return !report.moreWork || report.block == RunBlock.gate;
+    // Another run is already sending: nothing left for this one to do.
+    return finished ?? true;
   } on ApiException catch (e) {
     await db.putSetting(SettingKeys.lastRun, e.toString());
     return e.kind == ApiFailure.auth || e.kind == ApiFailure.rejected;

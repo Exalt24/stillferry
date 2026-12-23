@@ -14,7 +14,7 @@ class AppDb {
 
   final Database db;
 
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   static Future<AppDb> open({String? path}) async {
     final file = path ?? p.join(await getDatabasesPath(), 'stillferry.db');
@@ -44,10 +44,9 @@ class AppDb {
           size INTEGER NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, mime TEXT NOT NULL,
           path TEXT NOT NULL, checksum TEXT, checksum_size INTEGER, checksum_modified INTEGER, seen_gen INTEGER NOT NULL DEFAULT 0)''',
         );
-        await d.execute(
-          '''CREATE TABLE remote_assets(
-          remote_id TEXT PRIMARY KEY, checksum TEXT NOT NULL, name TEXT NOT NULL, taken_ms INTEGER NOT NULL)''',
-        );
+        await d.execute('''CREATE TABLE remote_assets(
+          remote_id TEXT PRIMARY KEY, checksum TEXT NOT NULL, name TEXT NOT NULL, taken_ms INTEGER NOT NULL,
+          video INTEGER NOT NULL DEFAULT 0)''');
         await d.execute(
           'CREATE INDEX remote_checksum ON remote_assets(checksum)',
         );
@@ -55,16 +54,57 @@ class AppDb {
           local_id INTEGER PRIMARY KEY, checksum TEXT NOT NULL, path TEXT NOT NULL, name TEXT NOT NULL,
           taken_ms INTEGER NOT NULL, modified_ms INTEGER NOT NULL, status INTEGER NOT NULL, attempts INTEGER NOT NULL,
           next_attempt_ms INTEGER NOT NULL, leased_ms INTEGER NOT NULL, remote_id TEXT, last_error TEXT,
-          duplicate INTEGER NOT NULL)''');
+          duplicate INTEGER NOT NULL, upload_url TEXT)''');
+        await d.execute(_createTrash);
         await d.execute(
           'CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)',
         );
+      },
+      onUpgrade: (d, from, to) async {
+        if (from < 2) {
+          await d.execute('ALTER TABLE uploads ADD COLUMN upload_url TEXT');
+          await d.execute(_createTrash);
+          await d.execute(
+            'ALTER TABLE remote_assets ADD COLUMN video INTEGER NOT NULL DEFAULT 0',
+          );
+          // Version 1 hashed files with the GPS tags blanked, so every checksum is taken again.
+          await d.execute('UPDATE local_assets SET checksum = NULL');
+        }
       },
     );
     return AppDb._(db);
   }
 
   Future<void> close() => db.close();
+
+  static const String _createTrash =
+      'CREATE TABLE server_trash(checksum TEXT PRIMARY KEY)';
+
+  /// Forgets what is known about one server, for when the person signs in to another.
+  Future<void> forgetServer() => retryWhileBusy(() async {
+    final batch = db.batch()
+      ..delete('remote_assets')
+      ..delete('server_trash')
+      ..delete('uploads');
+    await batch.commit(noResult: true);
+  });
+
+  /// Every file is hashed again on the next scan.
+  Future<void> forgetChecksums() => retryWhileBusy(
+    () => db.rawUpdate('UPDATE local_assets SET checksum = NULL'),
+  );
+
+  Future<void> replaceTrash(Set<String> checksums) => retryWhileBusy(() async {
+    final batch = db.batch()..delete('server_trash');
+    for (final c in checksums) {
+      batch.insert('server_trash', <String, Object?>{'checksum': c});
+    }
+    await batch.commit(noResult: true);
+  });
+
+  Future<Set<String>> trashed() async => <String>{
+    for (final r in await db.query('server_trash')) r['checksum']! as String,
+  };
 
   // settings ---------------------------------------------------------------------------------
 
@@ -202,6 +242,7 @@ class AppDb {
         'checksum': a.checksum,
         'name': a.name,
         'taken_ms': a.takenMs,
+        'video': a.video ? 1 : 0,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
     await batch.commit(noResult: true);
@@ -213,6 +254,7 @@ class AppDb {
       'checksum': a.checksum,
       'name': a.name,
       'taken_ms': a.takenMs,
+      'video': a.video ? 1 : 0,
     }, conflictAlgorithm: ConflictAlgorithm.replace),
   );
 
@@ -225,6 +267,7 @@ class AppDb {
           checksum: r['checksum']! as String,
           name: r['name']! as String,
           takenMs: r['taken_ms']! as int,
+          video: r['video'] == 1,
         ),
     ];
   }
@@ -267,6 +310,7 @@ class SqliteUploadStore implements UploadStore {
           remoteId: r['remote_id'] as String?,
           lastError: r['last_error'] as String?,
           duplicate: (r['duplicate']! as int) == 1,
+          uploadUrl: r['upload_url'] as String?,
         ),
     ];
   }
@@ -287,6 +331,7 @@ class SqliteUploadStore implements UploadStore {
       'remote_id': i.remoteId,
       'last_error': i.lastError,
       'duplicate': i.duplicate ? 1 : 0,
+      'upload_url': i.uploadUrl,
     }, conflictAlgorithm: ConflictAlgorithm.replace),
   );
 }

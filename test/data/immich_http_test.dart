@@ -125,6 +125,23 @@ void main() {
       expect(e.kind, ApiFailure.auth);
       expect(e.status, 401);
     });
+
+    // Immich 4.0.1 answers an empty list with a 500, which made Connect fail against a real server.
+    test('never sends an empty list, also when probing the key', () async {
+      final sent = <int>[];
+      final api = apiWith(
+        MockClient((r) async {
+          final assets = (jsonDecode(r.body) as Map)['assets'] as List;
+          sent.add(assets.length);
+          return assets.isEmpty
+              ? http.Response('{"message":"Internal server error"}', 500)
+              : http.Response('{"results":[]}', 200);
+        }),
+      );
+      expect(await api.checkBulk(const <CheckRequest>[]), isEmpty);
+      await api.probeUpload();
+      expect(sent, <int>[1]);
+    });
   });
 
   group('upload', () {

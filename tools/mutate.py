@@ -21,12 +21,15 @@ LAYOUT = "lib/ui/timeline_layout.dart"
 CACHE = "lib/ui/thumbnail_cache.dart"
 HTTP = "lib/data/immich_http.dart"
 SHA = "lib/core/sha1.dart"
+URL = "lib/data/server_url.dart"
+STATUS = "lib/core/backup_status.dart"
+BACKLOG = "lib/background/backlog_run.dart"
 
 # (id, file, what the guard does, old text, new text)
 MUTANTS = [
     ("M01", ENGINE, "queue keeps one entry per checksum",
-     "if (knownIds.contains(l.id) || knownChecksums.contains(c)) continue;",
-     "if (knownIds.contains(l.id)) continue;"),
+     "if (queuedById[l.id] == c || knownChecksums.contains(c)) continue;",
+     "if (queuedById[l.id] == c) continue;"),
     ("M02", ENGINE, "photos the server already holds are never queued",
      "      if (remoteChecksums.contains(c)) continue;\n", ""),
     ("M03", ENGINE, "recovery after a kill takes in-flight entries back",
@@ -46,7 +49,7 @@ MUTANTS = [
     ("M10", ENGINE, "a refused key on the check call stops the run",
      "      if (e.kind == ApiFailure.auth) {\n        report.block = RunBlock.auth;\n        return true;\n      }\n", ""),
     ("M11", ENGINE, "a refused key on an upload is not charged as an attempt",
-     "          await store.put(i.copyWith(status: UploadStatus.pending));\n          report.block = RunBlock.auth;",
+     "          await store.put(leased.copyWith(status: UploadStatus.pending));\n          report.block = RunBlock.auth;",
      "          await _fail(leased, e, report);\n          report.block = RunBlock.auth;"),
     ("M12", ENGINE, "a rejected file fails for good",
      "if (e.kind == ApiFailure.rejected) {", "if (false) {"),
@@ -86,27 +89,56 @@ MUTANTS = [
     ("M29", HTTP, "a 403 is an auth failure like a 401",
      "if (status == 401 || status == 403) return ApiFailure.auth;", "if (status == 401) return ApiFailure.auth;"),
     ("M30", HTTP, "a request timeout and a 429 are retryable",
-     "status == 408 || status == 429 || status >= 500", "status >= 500"),
+     "status == 408 || status == 409 || status == 429 || status >= 500", "status >= 500"),
     ("M31", HTTP, "single digit bytes are padded in the hex checksum",
-     "padLeft(2, '0')", "padLeft(1, '0')"),
+     "padLeft(2, '0')).join();", "padLeft(1, '0')).join();"),
     ("M32", HTTP, "a 200 on upload means the server already had the photo",
-     "duplicate: r.statusCode == 200 || json['status'] == 'duplicate',", "duplicate: false,"),
+     "duplicate: json['status'] == 'duplicate',", "duplicate: false,"),
     ("M33", HTTP, "the checksum header goes with every upload",
-     "..headers['x-immich-checksum'] = request.checksum", "..headers['x-ignored'] = request.checksum"),
+     "'x-immich-checksum': request.checksum", "'x-ignored': request.checksum"),
     ("M34", HTTP, "accept means accept",
      "['action'] == 'accept'", "['action'] == 'reject'"),
     ("M35", SHA, "the last short chunk is cut to its real length",
      "input.add(n == buffer.length ? buffer : buffer.sublist(0, n));", "input.add(buffer);"),
+    ("M36", ENGINE, "an edited file is queued again",
+     "if (queuedById[l.id] == c || knownChecksums.contains(c)) continue;",
+     "if (queuedById.containsKey(l.id) || knownChecksums.contains(c)) continue;"),
+    ("M37", ENGINE, "the address of a half sent file is stored",
+     "              uploadUrl: url,\n", ""),
+    ("M38", HTTP, "a dropped upload continues where the server stopped",
+     "offset = int.tryParse(status.headers['upload-offset'] ?? '') ?? 0;", "offset = 0;"),
+    ("M39", HTTP, "an interim 1xx answer is not the answer",
+     "if (status < 200) {", "if (status < 100) {"),
+    ("M40", URL, "plain http is refused outside a home network",
+     "if (!isLocalHost(uri.host)) {", "if (false) {"),
+    ("M41", STATUS, "all safe needs a check against the server",
+     "if (!f.verified) {", "if (false) {"),
+    ("M42", BACKLOG, "a silent server is given up on in the end",
+     "++unreachable > maxUnreachable", "++unreachable < 0"),
+    ("M43", HTTP, "an empty list is never sent to the check",
+     "    if (requests.isEmpty) return const <CheckVerdict>[];\n", ""),
+    ("M44", "lib/main.dart", "the background entry point is part of the release build",
+     "export 'background/backlog.dart' show backlogMain;\n", ""),
+    ("M45", HTTP, "a chunked answer is complete at its last chunk",
+     "headers['transfer-encoding']?.toLowerCase() == 'chunked';", "false;"),
 ]
 
 
 def run_suite(flutter, timeout):
     started = time.time()
+    proc = subprocess.Popen([flutter, "test", "--no-pub", "test"], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     try:
-        r = subprocess.run([flutter, "test", "--no-pub", "test"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        output, _ = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
+        # A mutant can make a test loop for ever. The whole tree is ended: killing only flutter.bat leaves
+        # flutter_tester holding the pipe, and the pass then never returns.
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
+        else:
+            proc.kill()
+        proc.communicate()
         return 124, "timed out after %d s" % timeout, time.time() - started
-    return r.returncode, (r.stdout + r.stderr), time.time() - started
+    return proc.returncode, output, time.time() - started
 
 
 def failing_tests(output):
@@ -119,7 +151,7 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--out", default="docs/test-runs/mutation.json")
     ap.add_argument("--flutter", default="C:/Tools/flutter/bin/flutter.bat")
-    ap.add_argument("--timeout", type=int, default=480)
+    ap.add_argument("--timeout", type=int, default=120)
     ap.add_argument("--append", action="store_true", help="keep the results already in --out and replace or add the mutants run now (a long pass in chunks)")
     a = ap.parse_args()
     wanted = set(filter(None, a.only.split(",")))

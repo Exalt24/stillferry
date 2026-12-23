@@ -20,7 +20,11 @@ class ScriptedApi implements ImmichApi {
   }
 
   @override
-  Future<UploadOutcome> upload(UploadRequest r) async {
+  Future<UploadOutcome> upload(
+    UploadRequest r, {
+    Future<void> Function(String? url)? onUploadUrl,
+    void Function(int sent, int total)? onProgress,
+  }) async {
     uploads.add(r.localId);
     return onUpload != null
         ? onUpload!(r)
@@ -457,4 +461,76 @@ void main() {
       expect(store.rows[1]!.duplicate, isTrue);
     });
   });
+
+  group('files that change or were given up', () {
+    test('an edited file gets a new queue entry and is sent again', () async {
+      final store = MemStore();
+      final api = ScriptedApi();
+      final e = engineOf(store, api, FakeClock());
+      await e.enqueue([localAsset(1, checksum: 'aa')], {});
+      await e.run();
+      expect(await e.enqueue([localAsset(1, checksum: 'aa')], {}), 0);
+      expect(await e.enqueue([localAsset(1, checksum: 'bb')], {}), 1);
+      await e.run();
+      expect(api.uploads, [1, 1]);
+      expect(store.rows[1]!.checksum, 'bb');
+    });
+
+    test(
+      'retryFailed puts only given up files back with fresh tries',
+      () async {
+        final store = MemStore();
+        final api = ScriptedApi(
+          onUpload: (r) async => r.localId == 1
+              ? throw const ApiException(ApiFailure.rejected, 'no', 415)
+              : const UploadOutcome(remoteId: 'x', duplicate: false),
+        );
+        final e = engineOf(store, api, FakeClock());
+        await e.enqueue([
+          localAsset(1, checksum: 'aa'),
+          localAsset(2, checksum: 'bb'),
+        ], {});
+        await e.run();
+        expect(await e.retryFailed(), 1);
+        expect(store.rows[1]!.status, UploadStatus.pending);
+        expect(store.rows[1]!.lastError, isNull);
+        expect(store.rows[2]!.status, UploadStatus.done);
+      },
+    );
+  });
+
+  test('the address of a half sent file is kept for the next try', () async {
+    final store = MemStore();
+    final clock = FakeClock();
+    final seen = <String?>[];
+    final api = ResumeApi(seen);
+    final e = engineOf(store, api, clock);
+    await e.enqueue([localAsset(1, checksum: 'aa')], {});
+    await e.run();
+    expect(store.rows[1]!.uploadUrl, '/api/uploads/u1');
+    clock.now += 60000;
+    await e.run();
+    expect(seen, [null, '/api/uploads/u1']);
+    expect(store.rows[1]!.status, UploadStatus.done);
+  });
+}
+
+class ResumeApi extends ScriptedApi {
+  ResumeApi(this.seen);
+
+  final List<String?> seen;
+
+  @override
+  Future<UploadOutcome> upload(
+    UploadRequest r, {
+    Future<void> Function(String? url)? onUploadUrl,
+    void Function(int sent, int total)? onProgress,
+  }) async {
+    seen.add(r.uploadUrl);
+    if (r.uploadUrl == null) {
+      await onUploadUrl!('/api/uploads/u1');
+      throw const ApiException(ApiFailure.network, 'cut');
+    }
+    return const UploadOutcome(remoteId: 'done', duplicate: false);
+  }
 }

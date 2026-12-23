@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Plain HTTP is allowed only to the address an Android emulator uses for the computer it runs on.
-     Any other server needs HTTPS. -->
+<!-- A home Immich server is often plain HTTP on a local address, and Android cannot allow an address range
+     here. The app itself refuses HTTP to anything but a local address and asks before using it
+     (lib/data/server_url.dart). -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">10.0.2.2</domain>
-    </domain-config>
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

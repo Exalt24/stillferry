@@ -24,6 +24,12 @@ enum ApiFailure {
 
   /// Another 4xx: this photo will never be accepted as sent.
   rejected,
+
+  /// The server's certificate is not one Android trusts.
+  certificate,
+
+  /// Something answered at the address, but it is not an Immich server.
+  notImmich,
 }
 
 class ApiException implements Exception {
@@ -45,13 +51,21 @@ class CheckRequest {
 }
 
 class CheckVerdict {
-  const CheckVerdict({required this.id, required this.accept, this.remoteId});
+  const CheckVerdict({
+    required this.id,
+    required this.accept,
+    this.remoteId,
+    this.trashed = false,
+  });
 
   final int id;
 
   /// True when the server wants the file; false when it already holds it.
   final bool accept;
   final String? remoteId;
+
+  /// The server holds the file, but in its trash, which is emptied after a while.
+  final bool trashed;
 }
 
 class UploadRequest {
@@ -62,6 +76,7 @@ class UploadRequest {
     required this.takenMs,
     required this.modifiedMs,
     required this.checksum,
+    this.uploadUrl,
   });
 
   final int localId;
@@ -70,6 +85,9 @@ class UploadRequest {
   final int takenMs;
   final int modifiedMs;
   final String checksum;
+
+  /// Where an earlier, unfinished resumable upload of this file lives on the server.
+  final String? uploadUrl;
 }
 
 class UploadOutcome {
@@ -83,7 +101,13 @@ class UploadOutcome {
 abstract class ImmichApi {
   Future<List<CheckVerdict>> checkBulk(List<CheckRequest> requests);
 
-  Future<UploadOutcome> upload(UploadRequest request);
+  /// [onUploadUrl] is told where a resumable upload lives (and null when it is gone), so that a later
+  /// run can continue it.
+  Future<UploadOutcome> upload(
+    UploadRequest request, {
+    Future<void> Function(String? uploadUrl)? onUploadUrl,
+    void Function(int sent, int total)? onProgress,
+  });
 }
 
 class UploadItem {
@@ -101,8 +125,10 @@ class UploadItem {
     this.remoteId,
     this.lastError,
     this.duplicate = false,
+    this.uploadUrl,
   });
 
+  final String? uploadUrl;
   final int localId;
   final String checksum;
   final String path;
@@ -128,6 +154,8 @@ class UploadItem {
     String? lastError,
     bool clearError = false,
     bool? duplicate,
+    String? uploadUrl,
+    bool clearUploadUrl = false,
   }) => UploadItem(
     localId: localId,
     checksum: checksum,
@@ -142,6 +170,7 @@ class UploadItem {
     remoteId: remoteId ?? this.remoteId,
     lastError: clearError ? null : (lastError ?? this.lastError),
     duplicate: duplicate ?? this.duplicate,
+    uploadUrl: clearUploadUrl ? null : (uploadUrl ?? this.uploadUrl),
   );
 }
 
@@ -228,6 +257,7 @@ class UploadEngine {
     this.gate = const AlwaysAllowed(),
     this.batchSize = 50,
     this.onSettled,
+    this.onProgress,
   });
 
   final UploadStore store;
@@ -240,21 +270,27 @@ class UploadEngine {
   /// Called after a photo is stored as done (uploaded, or found on the server already).
   final Future<void> Function(UploadItem item)? onSettled;
 
-  /// Adds photos that have a checksum, are not on the server and are not queued yet. One queue entry
-  /// per checksum: two files with the same content share one upload.
+  /// Bytes sent of the file being uploaded now.
+  final void Function(UploadItem item, int sent, int total)? onProgress;
+
+  /// Adds files that have a checksum, are not on the server and are not queued yet. One queue entry
+  /// per checksum: two files with the same content share one upload. A file that was edited since it
+  /// was queued has a new checksum and gets a fresh entry.
   Future<int> enqueue(
     Iterable<LocalAsset> local,
     Set<String> remoteChecksums,
   ) async {
     final existing = await store.items();
-    final knownIds = <int>{for (final i in existing) i.localId};
+    final queuedById = <int, String>{
+      for (final i in existing) i.localId: i.checksum,
+    };
     final knownChecksums = <String>{for (final i in existing) i.checksum};
     var added = 0;
     for (final l in local) {
       final c = l.checksum;
       if (c == null) continue;
       if (remoteChecksums.contains(c)) continue;
-      if (knownIds.contains(l.id) || knownChecksums.contains(c)) continue;
+      if (queuedById[l.id] == c || knownChecksums.contains(c)) continue;
       await store.put(
         UploadItem(
           localId: l.id,
@@ -265,11 +301,29 @@ class UploadEngine {
           modifiedMs: l.modifiedMs,
         ),
       );
-      knownIds.add(l.id);
+      queuedById[l.id] = c;
       knownChecksums.add(c);
       added++;
     }
     return added;
+  }
+
+  /// Gives every file that was given up on another round of tries.
+  Future<int> retryFailed() async {
+    var n = 0;
+    for (final i in await store.items()) {
+      if (i.status == UploadStatus.failed) {
+        await store.put(
+          i.copyWith(
+            status: UploadStatus.pending,
+            attempts: 0,
+            clearError: true,
+          ),
+        );
+        n++;
+      }
+    }
+    return n;
   }
 
   /// A killed process leaves entries in flight. Entries leased longer ago than [leaseMs] go back to
@@ -371,10 +425,7 @@ class UploadEngine {
         report.block = RunBlock.gate;
         return true;
       }
-      final leased = i.copyWith(
-        status: UploadStatus.inFlight,
-        leasedMs: nowMs(),
-      );
+      var leased = i.copyWith(status: UploadStatus.inFlight, leasedMs: nowMs());
       await store.put(leased);
       try {
         final out = await api.upload(
@@ -385,7 +436,18 @@ class UploadEngine {
             takenMs: i.takenMs,
             modifiedMs: i.modifiedMs,
             checksum: i.checksum,
+            uploadUrl: i.uploadUrl,
           ),
+          onUploadUrl: (url) async {
+            leased = leased.copyWith(
+              uploadUrl: url,
+              clearUploadUrl: url == null,
+            );
+            await store.put(leased);
+          },
+          onProgress: onProgress == null
+              ? null
+              : (sent, total) => onProgress!(i, sent, total),
         );
         final settled = leased.copyWith(
           status: UploadStatus.done,
@@ -402,7 +464,7 @@ class UploadEngine {
         }
       } on ApiException catch (e) {
         if (e.kind == ApiFailure.auth) {
-          await store.put(i.copyWith(status: UploadStatus.pending));
+          await store.put(leased.copyWith(status: UploadStatus.pending));
           report.block = RunBlock.auth;
           return true;
         }
