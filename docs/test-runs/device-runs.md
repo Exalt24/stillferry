@@ -37,3 +37,4 @@ Three JPEGs with a GPS position among 13 files.
 - Server over https with a self signed certificate: the fingerprint shown matched the certificate, and all 15 files went up, the large video in pieces.
 - A second API key deleted while connected: "The server refused your key", and entering the good key recovered.
 - Airplane mode: "Server not reachable", and "Check again" recovered.
+- A photo added with the app closed (emulator on power, not dozing) was on the server 14 to 15 minutes after connecting, sent by the periodic job.

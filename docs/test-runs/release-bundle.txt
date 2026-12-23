@@ -1,5 +1,11 @@
 # Signed release bundle
 
+## Version 1.1.0 (code 2), 2026-12-23
+
+`flutter build appbundle --release` wrote `app-release.aab`, 52,365,686 bytes, SHA-256 B432E7A882F06F398980EA34DB0E2C1EDBECBAED0DC4CE3ECE37397CFCDD850D. `keytool -printcert -jarfile` read back CN=Daniel Alexis Cruz, C=PH with the same certificate fingerprint as below (A5:C8:41:2C:...:6B:A8:39). `key.properties` was deleted after the build. Not uploaded anywhere.
+
+## Version 1.0.0
+
 Run on 2026-12-11 on one machine (Windows 11, Flutter 3.50.2, JDK from the Android SDK, upload key made with keytool). Command: `flutter build appbundle --release`. It finished in about 4 minutes after the Gradle cache warmed up.
 
 - Output: `build/app/outputs/bundle/release/app-release.aab`, 50,487,831 bytes, SHA-256 49917C5261190BD958F144BF39E6563313066E97A7476D9C2CAD443D62E7F26F.

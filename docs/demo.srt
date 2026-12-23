@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:02,500
+Photos on the phone, not backed up yet
+
+2
+00:00:02,500 --> 00:00:10,755
+Connect your own Immich server
+
+3
+00:00:10,755 --> 00:00:15,755
+The backup starts at once
+
+4
+00:00:15,755 --> 00:00:19,081
+Leave the app and it keeps going
+
+5
+00:00:19,081 --> 00:00:21,715
+Uploading with the app closed, 40x speed
+
+6
+00:00:21,715 --> 00:00:24,715
+A notification says when it is done
+
+7
+00:00:24,715 --> 00:00:27,998
+All safe only after the server confirms

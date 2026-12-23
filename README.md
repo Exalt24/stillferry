@@ -4,9 +4,9 @@
 
 Android app that finishes backing up your photos and videos to your own [Immich](https://immich.app) server, with the app closed and the screen off, and shows you which files are not there yet and why. It is a companion to the official Immich app, not a replacement.
 
-![Stillferry on an Android emulator: the timeline of device photos grouped by day, a scrubber drag, then the upload from the phone to a real Immich server, with the badges turning from phone only to on the server.](docs/demo.gif)
+![Stillferry on an Android emulator: 90 photos not yet backed up, connecting an Immich server, the backup carrying on after the app is left, the finished notification, then All 90 files on your server.](docs/demo.gif)
 
-*Recorded with version 1.0 (the screens have changed since): a release build on an Android emulator against a real Immich server with generated photos, upload shown at 4x speed. [Full quality clip](docs/demo.mp4), [captions as text](docs/demo-transcript.md).*
+*Version 1.1: the release build on an Android 14 emulator against a real Immich v4.0.1 server, with 90 generated photos and the upload slowed to 400 KB/s. Parts are sped up (the closed-app upload 40x). [Full quality clip](docs/demo.mp4), [captions as text](docs/demo-transcript.md).*
 
 ## What it does
 
