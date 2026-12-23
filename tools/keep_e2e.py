@@ -8,6 +8,12 @@
                                                         compare the SHA-1 of every file on the phone with the server's
     python tools/keep_e2e.py remove-from-album Trip N   take N items out of the album on the server
     python tools/keep_e2e.py add-to-album Trip N        put N new photos in it
+    python tools/keep_e2e.py recent Now 6               make an album of N photos taken in the last weeks
+    python tools/keep_e2e.py favourite Trip N           mark N items of an album as favourites
+    python tools/keep_e2e.py person Lola Trip N         name a person and put their face on N items of an album
+    python tools/keep_e2e.py verify "Last 3 months" --rule months:3
+                                                        compare a rule's folder with the same server search
+                                                        (rules: favourites, months:N, person:NAME)
 
 Standard library plus Pillow and ffmpeg for the files. Uses server/.api-key.
 """
@@ -89,14 +95,73 @@ def album_named(name):
     raise SystemExit("no album " + name)
 
 
-def assets(album_id):
-    out, page = [], 1
+def search(filters):
+    out, cursor = [], {"page": 1}
     while True:
-        status, body = call("POST", "/search/metadata", {"albumIds": [album_id], "page": page, "size": 1000, "withExif": True})
+        status, body = call("POST", "/search/metadata", dict(filters, size=1000, withExif=True, **cursor))
         out.extend(body["assets"]["items"])
-        if not body["assets"].get("nextPage"):
+        found = body["assets"]
+        if found.get("nextCursor"):
+            cursor = {"cursor": found["nextCursor"]}
+        elif found.get("nextPage"):
+            cursor = {"page": int(found["nextPage"])}
+        else:
             return out
-        page = int(body["assets"]["nextPage"])
+
+
+def assets(album_id):
+    return search({"albumIds": [album_id]})
+
+
+def rule_filter(rule):
+    if rule == "favourites":
+        return {"isFavorite": True}
+    kind, _, value = rule.partition(":")
+    if kind == "months":
+        now = dt.datetime.now(dt.timezone.utc)
+        month = now.month - 1 - int(value)
+        year, month = now.year + month // 12, month % 12 + 1
+        last = (dt.date(year + month // 12, month % 12 + 1, 1) - dt.timedelta(days=1)).day
+        since = now.replace(year=year, month=month, day=min(now.day, last), hour=0, minute=0, second=0, microsecond=0)
+        return {"takenAfter": since.strftime("%Y-%m-%dT%H:%M:%S.000Z")}
+    if kind == "person":
+        status, body = call("GET", "/people?size=500")
+        for p in body["people"]:
+            if p["name"] == value:
+                return {"personIds": [p["id"]]}
+    raise SystemExit("no rule " + rule)
+
+
+def cmd_recent(a):
+    work = ROOT / "build" / "keep" / a.name
+    work.mkdir(parents=True, exist_ok=True)
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None, microsecond=0)
+    ids = []
+    for i in range(a.at):
+        when = now - dt.timedelta(days=3 + 5 * i)
+        ids.append(upload(photo(work, "%s_%04d.jpg" % (a.name, i), i, when), when))
+    status, _ = call("POST", "/albums", {"albumName": a.name, "assetIds": ids})
+    print("album", a.name, status, len(ids), "recent items")
+    return 0
+
+
+def cmd_favourite(a):
+    ids = [i["id"] for i in sorted(assets(album_named(a.name)), key=lambda i: i["originalFileName"])][: a.at]
+    status, _ = call("PUT", "/assets", {"ids": ids, "isFavorite": True})
+    print("favourited", len(ids), "->", status)
+    return 0
+
+
+def cmd_person(a):
+    status, person = call("POST", "/people", {"name": a.name})
+    ids = [i["id"] for i in sorted(assets(album_named(a.album)), key=lambda i: i["originalFileName"])][-a.at:]
+    done = 0
+    for asset_id in ids:
+        status, body = call("POST", "/faces", {"assetId": asset_id, "personId": person["id"], "x": 100, "y": 100,
+                                               "width": 200, "height": 200, "imageWidth": 800, "imageHeight": 600})
+        done += status in (200, 201)
+    print("person", a.name, "on", done, "of", len(ids), "items", "" if done == len(ids) else body)
+    return 0 if done == len(ids) else 1
 
 
 def on_phone(folder):
@@ -156,7 +221,7 @@ def cmd_kill_at(a):
 
 
 def cmd_verify(a):
-    server = assets(album_named(a.name))
+    server = search(rule_filter(a.rule)) if a.rule else assets(album_named(a.name))
     want = {}
     for item in server:
         want[base64.b64decode(item["checksum"]).hex()] = item["originalFileName"]
@@ -211,17 +276,21 @@ def main():
     p.add_argument("--videos", type=int, default=3)
     p.add_argument("--big-mb", type=float, default=80)
     p.add_argument("--work", default="build/keep")
-    for command in ("count", "verify", "kill-at", "remove-from-album", "add-to-album"):
+    for command in ("count", "verify", "kill-at", "remove-from-album", "add-to-album", "recent", "favourite", "person"):
         p = sub.add_parser(command)
         p.add_argument("name")
-        if command in ("kill-at", "remove-from-album", "add-to-album"):
+        if command == "person":
+            p.add_argument("album")
+        if command in ("kill-at", "remove-from-album", "add-to-album", "recent", "favourite", "person"):
             p.add_argument("at", type=int)
+        p.add_argument("--rule", default="")
         p.add_argument("--folder", default="")
         p.add_argument("--out", default="")
         p.add_argument("--timeout", type=int, default=300)
     a = ap.parse_args()
     return {"seed": cmd_seed, "count": cmd_count, "kill-at": cmd_kill_at, "verify": cmd_verify,
-            "remove-from-album": cmd_remove, "add-to-album": cmd_add}[a.cmd](a)
+            "remove-from-album": cmd_remove, "add-to-album": cmd_add, "recent": cmd_recent,
+            "favourite": cmd_favourite, "person": cmd_person}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -20,5 +20,17 @@
         <receiver
             android:name=".BacklogStopReceiver"
             android:exported="false" />
+        <!-- The server's albums in the system file picker. Exported so the picker can call it, and only
+             it can: MANAGE_DOCUMENTS is a system permission. -->
+        <provider
+            android:name=".ImmichDocumentsProvider"
+            android:authorities="${applicationId}.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
     </application>
 </manifest>

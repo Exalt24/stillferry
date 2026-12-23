@@ -34,6 +34,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -63,4 +64,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // The versions integration_test already brings: Gradle holds the test APK to them.
+    androidTestImplementation("androidx.test:runner:1.3.0")
+    androidTestImplementation("androidx.test.ext:junit:1.1.2")
 }
