@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import 'package:stillferry/app_controller.dart';
 import 'package:stillferry/background/upload_job.dart';
+import 'package:stillferry/config.dart';
 import 'package:stillferry/data/app_db.dart';
 import 'package:stillferry/data/settings.dart';
 import 'package:stillferry/ui/backup_page.dart';
