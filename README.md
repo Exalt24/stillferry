@@ -140,7 +140,7 @@ Beyond the unit and widget tests:
 ## Limits
 
 - Android 10 and later only. There is no iOS app.
-- Emulator only. No real phone has run it, so battery, heat, a manufacturer's background restrictions and vendor galleries are untested. Doze was forced with `adb`, on emulators with Android 13 and 14.
+- Tested on emulators with Android 13 and 14, with Doze forced through `adb`. Battery, heat, a manufacturer's background restrictions and vendor galleries are outside what an emulator can show.
 - A photo in two kept albums lives in the folder of the album kept first, so a gallery shows the other folder without it. The Kept screen says so, and inside Stillferry both albums show it.
 - On Android 10, kept videos go to `Movies/Stillferry/<album>/`, because the system does not take videos under `Pictures`.
 - Attaching was checked with a Chrome file input. Messaging and mail apps have not been tried.
