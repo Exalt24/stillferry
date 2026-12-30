@@ -34,6 +34,10 @@ class KeepGate implements RunGate {
         await media.isMetered()) {
       return Hold.wifi;
     }
+    final url = await settings.serverUrl();
+    if (url != null && !await keyMayTravel(settings, media, url)) {
+      return Hold.network;
+    }
     if (await settings.flag(SettingKeys.chargingOnly) &&
         !await media.isCharging()) {
       return Hold.charger;
@@ -96,6 +100,10 @@ Future<KeepReport?> runKeep(
       await sync.hashPending();
     }
     await engine.check();
+    // What the phone holds was looked at; the server waits for a network the key may go over.
+    if (!await keyMayTravel(settings, media, api.baseUrl)) {
+      return KeepReport()..block = KeepBlock.gate;
+    }
     try {
       await engine.sync();
     } on ApiException catch (e) {

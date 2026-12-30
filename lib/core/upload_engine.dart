@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'models.dart';
 
 /// Lifecycle of one photo in the upload queue.
@@ -30,6 +32,9 @@ enum ApiFailure {
 
   /// Something answered at the address, but it is not an Immich server.
   notImmich,
+
+  /// A plain HTTP server, and a network the person has not said is theirs: nothing was sent.
+  awayFromHome,
 }
 
 class ApiException implements Exception {
@@ -102,11 +107,12 @@ abstract class ImmichApi {
   Future<List<CheckVerdict>> checkBulk(List<CheckRequest> requests);
 
   /// [onUploadUrl] is told where a resumable upload lives (and null when it is gone), so that a later
-  /// run can continue it.
+  /// run can continue it. When [halt] completes, a file still on its way is given up on.
   Future<UploadOutcome> upload(
     UploadRequest request, {
     Future<void> Function(String? uploadUrl)? onUploadUrl,
     void Function(int sent, int total)? onProgress,
+    Future<void>? halt,
   });
 }
 
@@ -194,7 +200,7 @@ abstract class UploadStore {
 }
 
 /// What holds transfers back right now: the person's own pause or Stop, the network, the charger.
-enum Hold { none, paused, stopped, wifi, charger, off }
+enum Hold { none, paused, stopped, wifi, network, charger, off }
 
 /// Decides whether the run may use the network right now (unmetered only, charging, battery).
 abstract class RunGate {
@@ -275,7 +281,12 @@ class UploadEngine {
     this.onSettled,
     this.onProgress,
     this.cutoffMs,
+    this.watch = const Duration(seconds: 2),
   });
+
+  /// How often the gate is asked while one file is going out, so a pause or a lost Wi-Fi stops a
+  /// large video in the middle.
+  final Duration watch;
 
   /// Files taken before this are neither queued nor sent. Read again before every batch and every
   /// file, so a date changed during a run counts at once. Null takes everything.
@@ -472,6 +483,10 @@ class UploadEngine {
         report.block = RunBlock.auth;
         return true;
       }
+      if (e.kind == ApiFailure.awayFromHome) {
+        report.block = RunBlock.gate;
+        return true;
+      }
       for (final i in batch) {
         await _fail(i, e, report);
       }
@@ -510,6 +525,10 @@ class UploadEngine {
       if (i.takenMs < await cutoff()) continue;
       var leased = i.copyWith(status: UploadStatus.inFlight, leasedMs: nowMs());
       await store.put(leased);
+      final halt = Completer<void>();
+      final watching = Timer.periodic(watch, (_) async {
+        if (!await gate.allowed() && !halt.isCompleted) halt.complete();
+      });
       try {
         final out = await api.upload(
           UploadRequest(
@@ -531,6 +550,7 @@ class UploadEngine {
           onProgress: onProgress == null
               ? null
               : (sent, total) => onProgress!(i, sent, total),
+          halt: halt.future,
         );
         final settled = leased.copyWith(
           status: UploadStatus.done,
@@ -546,14 +566,20 @@ class UploadEngine {
           report.uploaded++;
         }
       } on ApiException catch (e) {
-        if (e.kind == ApiFailure.auth) {
+        // Held, not failed: it waits its turn again and no try is spent.
+        final held = halt.isCompleted || e.kind == ApiFailure.awayFromHome;
+        if (held || e.kind == ApiFailure.auth) {
           await store.put(
             leased.copyWith(status: UploadStatus.pending, leasedMs: 0),
           );
-          report.block = RunBlock.auth;
+          report.block = e.kind == ApiFailure.auth
+              ? RunBlock.auth
+              : RunBlock.gate;
           return true;
         }
         await _fail(leased, e, report);
+      } finally {
+        watching.cancel();
       }
     }
     return false;

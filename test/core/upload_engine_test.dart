@@ -24,6 +24,7 @@ class ScriptedApi implements ImmichApi {
     UploadRequest r, {
     Future<void> Function(String? url)? onUploadUrl,
     void Function(int sent, int total)? onProgress,
+    Future<void>? halt,
   }) async {
     uploads.add(r.localId);
     return onUpload != null
@@ -525,6 +526,7 @@ class ResumeApi extends ScriptedApi {
     UploadRequest r, {
     Future<void> Function(String? url)? onUploadUrl,
     void Function(int sent, int total)? onProgress,
+    Future<void>? halt,
   }) async {
     seen.add(r.uploadUrl);
     if (r.uploadUrl == null) {

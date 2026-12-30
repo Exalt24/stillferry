@@ -2,12 +2,15 @@ package dev.exalt24.stillferry
 
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.exalt24.stillferry_media.HomeNetwork
 import java.security.MessageDigest
+import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,14 +36,20 @@ class DocumentsProviderTest {
     private val authority = context.packageName + ".documents"
     private val key = args.getString("key")!!
 
-    /** Writes the settings the app would have written when the person pressed Connect. */
-    private fun settings(vararg pairs: Pair<String, String>) {
+    /**
+     * Writes the settings the app would have written when the person pressed Connect, on this network.
+     * [named] false leaves out the network it was done on, which plain http needs.
+     */
+    private fun settings(vararg pairs: Pair<String, String>, named: Boolean = true) {
+        val url = pairs.toMap()["server_url"]
+        val network = url?.let { HomeNetwork.id(context, it) }
+        val all = pairs.toList() + listOfNotNull(network?.takeIf { named }?.let { "home_networks" to JSONArray(listOf(it)).toString() })
         val file = context.getDatabasePath("stillferry.db")
         file.parentFile!!.mkdirs()
         SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
             db.execSQL("CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
             db.execSQL("DELETE FROM settings")
-            for ((k, v) in pairs) db.execSQL("INSERT INTO settings(key, value) VALUES(?, ?)", arrayOf(k, v))
+            for ((k, v) in all) db.execSQL("INSERT INTO settings(key, value) VALUES(?, ?)", arrayOf(k, v))
         }
     }
 
@@ -109,6 +118,14 @@ class DocumentsProviderTest {
             .use { it.extras.getString(DocumentsContract.EXTRA_ERROR) ?: "" }
 
     @Test
+    fun onANetworkNeverNamedPlainHttpGetsNoKey() = asPicker {
+        settings("server_url" to args.getString("url")!!, "api_key" to key, named = false)
+        val said = error("root")
+        assertTrue(said, said.contains("home network"))
+        assertTrue(children("root").isEmpty())
+    }
+
+    @Test
     fun aRefusedKeyIsNotCalledAnUnreachableServer() = asPicker {
         settings("server_url" to args.getString("url")!!, "api_key" to "not-the-key")
         val said = error("root")
@@ -125,13 +142,18 @@ class DocumentsProviderTest {
         // Without Wi-Fi the emulator is left on its mobile network, which is metered.
         shell(if (on) "svc wifi disable" else "svc wifi enable")
         val network = context.getSystemService(android.net.ConnectivityManager::class.java)
-        repeat(300) { if (network.isActiveNetworkMetered != on) Thread.sleep(100) }
-        assertEquals("the network did not change", on, network.isActiveNetworkMetered)
+        // "Metered" is also the answer with no network at all, so the new one has to be there.
+        val wanted = if (on) NetworkCapabilities.TRANSPORT_CELLULAR else NetworkCapabilities.TRANSPORT_WIFI
+        fun there() = network.getNetworkCapabilities(network.activeNetwork)?.hasTransport(wanted) == true
+        repeat(300) { if (!there()) Thread.sleep(100) }
+        assertTrue("the network did not change", there())
     }
 
     @Test
     fun withWifiOnlyNoOriginalComesOverMobileData() {
         metered(true)
+        // The mobile network counts as named too, so that only "Wi-Fi only" stands in the way.
+        connect()
         try {
             asPicker {
                 java.io.File(context.cacheDir, "attach").deleteRecursively()

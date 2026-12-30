@@ -151,6 +151,16 @@ class StillferryMediaPlugin :
             }
             "isCharging" -> result.success(context.getSystemService(BatteryManager::class.java).isCharging)
             "isMetered" -> result.success(context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered)
+            // Off the main thread: a server's name may have to be looked up.
+            "keyMayTravel" -> {
+                val url = call.argument<String>("url") ?: ""
+                val trusted = call.argument<List<String>>("trusted") ?: emptyList()
+                runAsync(result, false) { HomeNetwork.mayCarryKey(context, url, trusted) }
+            }
+            "networkId" -> {
+                val url = call.argument<String>("url") ?: ""
+                runAsync(result, false) { HomeNetwork.id(context, url) }
+            }
             "photo" -> {
                 val id = (call.argument<Number>("id") ?: 0).toLong()
                 val px = call.argument<Int>("size") ?: 2048

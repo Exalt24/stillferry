@@ -82,6 +82,15 @@ class FakePhoneChannel {
   bool videosUnderMovies = false;
   int free = 1 << 40;
 
+  /// The right to read where photos were taken.
+  bool location = true;
+
+  /// The network in use is one the person uses their plain-HTTP server on.
+  bool homeNetwork = true;
+
+  /// What the plugin calls that network.
+  String? network = 'home';
+
   /// Device photos as the media library lists them.
   final List<Map<String, Object?>> media = <Map<String, Object?>>[];
   final List<MethodCall> calls = <MethodCall>[];
@@ -101,7 +110,7 @@ class FakePhoneChannel {
       case 'permissionStatus' || 'requestPermission':
         return permission;
       case 'hasMediaLocation':
-        return true;
+        return location;
       case 'page':
         final a = args as Map;
         return media
@@ -126,6 +135,10 @@ class FakePhoneChannel {
         return null;
       case 'isMetered':
         return metered;
+      case 'keyMayTravel':
+        return homeNetwork;
+      case 'networkId':
+        return network;
       case 'isCharging':
         return charging;
       case 'freeBytes':
@@ -159,6 +172,9 @@ class FakeImmich {
   final Map<String, List<String>> albums = <String, List<String>>{};
   final List<String> uploads = <String>[];
 
+  /// The path of every call that reached the server.
+  final List<String> seen = <String>[];
+
   static String _b64(String hex) => base64.encode([
     for (var i = 0; i + 1 < hex.length; i += 2)
       int.parse(hex.substring(i, i + 2), radix: 16),
@@ -178,6 +194,7 @@ class FakeImmich {
     _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     _server.listen((request) async {
       final path = request.uri.path;
+      seen.add(path);
       final body = await utf8.decoder.bind(request).join();
       Object? answer;
       if (path == '/api/server/about') {
@@ -205,6 +222,9 @@ class FakeImmich {
             ],
           },
         };
+      } else if (path == '/api/assets') {
+        uploads.add(path);
+        answer = {'id': 'up-${uploads.length}', 'status': 'created'};
       } else if (path == '/api/assets/bulk-upload-check') {
         answer = {
           'results': [

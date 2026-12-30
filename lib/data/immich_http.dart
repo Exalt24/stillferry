@@ -16,6 +16,22 @@ typedef BodylessPost = Future<http.Response> Function(
   Map<String, String> headers,
 );
 
+/// Sends through [_inner] and follows no redirect: a redirect carries the key to wherever it points.
+class _NoRedirects extends http.BaseClient {
+  _NoRedirects(this._inner);
+
+  final http.Client _inner;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    request.followRedirects = false;
+    return _inner.send(request);
+  }
+
+  @override
+  void close() => _inner.close();
+}
+
 /// Immich over HTTP with an API key. Files up to [resumableAbove] go in one POST /assets (multipart,
 /// `x-immich-checksum` header). Larger ones go in pieces to /uploads, the resumable upload Immich v4
 /// added, so a dropped connection costs one piece and not the whole file; a v3 server has no such
@@ -32,12 +48,13 @@ class ImmichHttpApi implements ImmichApi {
     this.resumableAbove = 16 * 1024 * 1024,
     this.chunkBytes = 8 * 1024 * 1024,
     BodylessPost? bodylessPost,
+    this.permit,
   }) : _bodylessPost =
            bodylessPost ??
            ((url, headers) =>
                postSkippingInterim(url, headers, certificateSha256)),
        baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), ''),
-       _client = client ?? clientTrusting(certificateSha256);
+       _client = _NoRedirects(client ?? clientTrusting(certificateSha256));
 
   final String baseUrl;
   final String apiKey;
@@ -52,6 +69,19 @@ class ImmichHttpApi implements ImmichApi {
   final int chunkBytes;
   final http.Client _client;
   final BodylessPost _bodylessPost;
+
+  /// Asked before every call: whether the key may leave the phone on the network in use. Null always
+  /// may, which is right for https.
+  final Future<bool> Function()? permit;
+
+  Future<void> _permitted() async {
+    if (permit != null && !await permit!()) {
+      throw const ApiException(
+        ApiFailure.awayFromHome,
+        'not your home network',
+      );
+    }
+  }
 
   /// A client that also accepts the one self signed certificate the person confirmed.
   static http.Client clientTrusting(String? certificateSha256) {
@@ -72,6 +102,7 @@ class ImmichHttpApi implements ImmichApi {
   /// Maps a status code to what the queue should do about it.
   static ApiFailure failureFor(int status) {
     if (status == 401 || status == 403) return ApiFailure.auth;
+    if (status >= 300 && status < 400) return ApiFailure.notImmich;
     if (status == 408 || status == 409 || status == 429 || status >= 500) {
       return ApiFailure.server;
     }
@@ -79,6 +110,7 @@ class ImmichHttpApi implements ImmichApi {
   }
 
   Future<T> _guardNetwork<T>(Future<T> Function() call) async {
+    await _permitted();
     try {
       return await call();
     } on TimeoutException {
@@ -111,12 +143,24 @@ class ImmichHttpApi implements ImmichApi {
 
   void _expect(http.Response r, Set<int> ok) {
     if (!ok.contains(r.statusCode)) {
+      final moved = r.statusCode >= 300 && r.statusCode < 400;
       throw ApiException(
         failureFor(r.statusCode),
-        r.body.length > 200 ? r.body.substring(0, 200) : r.body,
+        moved
+            ? _originOf(r.headers['location'])
+            : r.body.length > 200
+            ? r.body.substring(0, 200)
+            : r.body,
         r.statusCode,
       );
     }
+  }
+
+  /// The server a redirect names, or empty when it names none.
+  static String _originOf(String? location) {
+    final to = location == null ? null : Uri.tryParse(location);
+    final web = to != null && (to.isScheme('http') || to.isScheme('https'));
+    return web && to.host.isNotEmpty ? to.origin : '';
   }
 
   Map<String, Object?> _json(http.Response r) {
@@ -180,6 +224,7 @@ class ImmichHttpApi implements ImmichApi {
     required Stream<List<int>> body,
     required int length,
     void Function(int bytes)? onBytes,
+    Future<void>? halt,
   }) async {
     final abort = Completer<void>();
     Timer? stall;
@@ -198,6 +243,12 @@ class ImmichHttpApi implements ImmichApi {
     request.headers.addAll(requestHeaders);
     arm(timeout);
     var taken = 0;
+    // Once the whole body is out, the answer is worth waiting for.
+    unawaited(
+      halt?.then((_) {
+        if (!abort.isCompleted && taken < length) abort.complete();
+      }),
+    );
     // addStream follows the socket's pace, so a large file is never buffered whole in memory.
     final feeding = request.sink
         .addStream(
@@ -224,6 +275,7 @@ class ImmichHttpApi implements ImmichApi {
     UploadRequest request, {
     Future<void> Function(String? uploadUrl)? onUploadUrl,
     void Function(int sent, int total)? onProgress,
+    Future<void>? halt,
   }) => _guardNetwork(() async {
     final file = File(request.path);
     final size = await file.length();
@@ -234,10 +286,11 @@ class ImmichHttpApi implements ImmichApi {
         size,
         onUploadUrl,
         onProgress,
+        halt,
       );
       if (done != null) return done;
     }
-    return _uploadWhole(request, file, size, onProgress);
+    return _uploadWhole(request, file, size, onProgress, halt);
   });
 
   Future<UploadOutcome> _uploadWhole(
@@ -245,6 +298,7 @@ class ImmichHttpApi implements ImmichApi {
     File file,
     int size,
     void Function(int sent, int total)? onProgress,
+    Future<void>? halt,
   ) async {
     final form = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/assets'))
       ..fields['filename'] = request.name
@@ -270,6 +324,7 @@ class ImmichHttpApi implements ImmichApi {
       },
       body: body,
       length: length,
+      halt: halt,
       onBytes: onProgress == null
           ? null
           : (b) => onProgress(min(b, size), size),
@@ -285,6 +340,7 @@ class ImmichHttpApi implements ImmichApi {
     int size,
     Future<void> Function(String? uploadUrl)? onUploadUrl,
     void Function(int sent, int total)? onProgress,
+    Future<void>? halt,
   ) async {
     var url = request.uploadUrl;
     var offset = 0;
@@ -340,6 +396,7 @@ class ImmichHttpApi implements ImmichApi {
             ? const Stream<List<int>>.empty()
             : file.openRead(offset, offset + n),
         length: n,
+        halt: halt,
         onBytes: onProgress == null ? null : (b) => onProgress(from + b, size),
       );
       if (r.statusCode == 200) {
@@ -877,7 +934,10 @@ class ImmichHttpApi implements ImmichApi {
   Uri thumbnailUrl(String remoteId) =>
       Uri.parse('$baseUrl/api/assets/$remoteId/thumbnail?size=thumbnail');
 
-  Future<http.Response> get(Uri url) => _client.get(url, headers: headers);
+  Future<http.Response> get(Uri url) async {
+    await _permitted();
+    return _client.get(url, headers: headers);
+  }
 
   void close() => _client.close();
 }

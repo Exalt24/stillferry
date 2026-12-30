@@ -61,6 +61,9 @@ class SettingKeys {
   /// The server's id for the account the key belongs to, when the key may read it.
   static const String userId = 'user_id';
   static const String certificate = 'cert_sha256';
+
+  /// JSON list of the networks a plain HTTP server is used on.
+  static const String homeNetworks = 'home_networks';
   static const String hashedWithLocation = 'hashed_with_location';
 
   /// `yyyy-mm-dd`: back up only what was taken on or after this day. Absent means everything.

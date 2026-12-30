@@ -135,6 +135,9 @@ class AppController extends ChangeNotifier {
 
   /// "Wi-Fi only" is on and the network in use is metered.
   bool offWifi = false;
+
+  /// A plain HTTP server on a network the person has not called theirs: nothing is sent.
+  bool awayFromHome = false;
   bool sendable = false;
   bool paused = false;
 
@@ -164,6 +167,7 @@ class AppController extends ChangeNotifier {
       stopped: stopped,
       wifiOnly: wifiOnly,
       offWifi: offWifi,
+      away: awayFromHome,
       sendable: sendable,
       checking: checking,
       unreachable: unreachable,
@@ -188,6 +192,7 @@ class AppController extends ChangeNotifier {
     backupOn = await settings.flag(SettingKeys.backupOn);
     authFailed = await settings.flag(SettingKeys.authFailed);
     _rebuildApi();
+    await lookAtNetwork();
     loaded = true;
     _notify();
     if (backupOn) await _applyPermission(await media.permissionStatus());
@@ -195,7 +200,9 @@ class AppController extends ChangeNotifier {
 
   /// Back on screen: the person may have changed a permission in the phone settings, or taken photos.
   Future<void> resume() async {
-    if (!loaded || !backupOn || gate == Gate.loading) return;
+    if (!loaded) return;
+    await lookAtNetwork();
+    if (!backupOn || gate == Gate.loading) return;
     final p = await media.permissionStatus();
     final usable = p == MediaPermission.granted || p == MediaPermission.limited;
     if (usable && gate == Gate.ready) {
@@ -359,7 +366,30 @@ class AppController extends ChangeNotifier {
   void _rebuildApi() {
     api?.close();
     final s = server;
-    api = s == null ? null : apiFor(s);
+    api = s == null ? null : apiFor(s, settings, media);
+  }
+
+  /// Whether the key may go out on the network in use, noted for the screen.
+  Future<void> lookAtNetwork() async {
+    final s = server;
+    final away = s != null && !await keyMayTravel(settings, media, s.url);
+    if (away == awayFromHome) return;
+    awayFromHome = away;
+    _notify();
+    // Back home: what was waiting is asked for now.
+    if (!away) unawaited(refreshAll());
+  }
+
+  /// The person says this network is theirs.
+  Future<void> trustThisNetwork() async {
+    final s = server;
+    if (s == null) return;
+    final here = await media.networkId(s.url);
+    if (here == null) return;
+    await settings.addHomeNetwork(here);
+    await lookAtNetwork();
+    await continueDownloads();
+    await _sendNew();
   }
 
   /// Scan the device, show it at once, hash what is new in isolates, then ask the server.
@@ -572,10 +602,16 @@ class AppController extends ChangeNotifier {
       userId: userId,
       sameAccount: sameAccount,
     );
+    // Connecting is the person saying the server is to be used from here.
+    if (config.url.startsWith('http://')) {
+      final here = await media.networkId(config.url);
+      if (here != null) await settings.addHomeNetwork(here);
+    }
     await media.rootsChanged();
     server = config;
     savedUrl = config.url;
     _rebuildApi();
+    await lookAtNetwork();
     authFailed = false;
     unreachable = false;
     verified = false;
@@ -619,7 +655,11 @@ class AppController extends ChangeNotifier {
       e.status == 403
           ? 'That key is missing a permission'
           : 'The server refused that key',
-    ApiFailure.notImmich => 'No Immich server at that address',
+    ApiFailure.notImmich =>
+      (e.status ?? 0) >= 300 && (e.status ?? 0) < 400 && e.message.isNotEmpty
+          ? 'That address redirects to ${e.message}. Enter that one instead.'
+          : 'No Immich server at that address',
+    ApiFailure.awayFromHome => 'Waiting for your home network',
     ApiFailure.certificate => 'The certificate is not the one you accepted',
     ApiFailure.timeout => 'The server did not answer in time',
     ApiFailure.network => 'No answer from that address',

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../config.dart';
 import '../core/since.dart';
 import 'app_db.dart';
@@ -37,6 +39,10 @@ class AppSettings {
     if (url != null && (url != c.url || key != c.apiKey)) {
       await _db.forgetServer(keepSent: same);
     }
+    // The networks were named for the old address.
+    if (url != null && url != c.url) {
+      await _db.deleteSetting(SettingKeys.homeNetworks);
+    }
     if (!keepKept) await _db.forgetKept();
     if (userId != null) {
       await _db.putSetting(SettingKeys.userId, userId);
@@ -54,6 +60,26 @@ class AppSettings {
     await _db.deleteSetting(SettingKeys.authFailed);
   }
 
+  Future<List<String>> homeNetworks() async {
+    final raw = await _db.setting(SettingKeys.homeNetworks);
+    return raw == null
+        ? const <String>[]
+        : (jsonDecode(raw) as List<Object?>).cast<String>();
+  }
+
+  /// The newest few are kept: a router changes what it hands out now and then.
+  Future<void> addHomeNetwork(String id) async {
+    final known = <String>[
+      id,
+      for (final n in await homeNetworks())
+        if (n != id) n,
+    ];
+    await _db.putSetting(
+      SettingKeys.homeNetworks,
+      jsonEncode(known.take(8).toList()),
+    );
+  }
+
   Future<String?> serverUrl() => _db.setting(SettingKeys.serverUrl);
 
   Future<String?> apiKey() => _db.setting(SettingKeys.apiKey);
@@ -67,6 +93,7 @@ class AppSettings {
       SettingKeys.serverUrl,
       SettingKeys.apiKey,
       SettingKeys.certificate,
+      SettingKeys.homeNetworks,
       SettingKeys.userId,
       SettingKeys.authFailed,
       // Turning backup on again asks what to send, to whichever server comes next.

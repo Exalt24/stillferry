@@ -225,6 +225,9 @@ class KeepController extends ChangeNotifier {
   /// "Wi-Fi only" is on and the network in use is metered.
   bool offWifi = false;
 
+  /// The server waits for the person's home network.
+  bool away = false;
+
   /// The storage limit in bytes, or null for none.
   int? cap;
 
@@ -342,6 +345,7 @@ class KeepController extends ChangeNotifier {
       'This album was deleted or is no longer shared with you',
     ApiFailure.server => 'The server had a problem, try again',
     ApiFailure.notImmich => 'No Immich server at that address',
+    ApiFailure.awayFromHome => 'Waiting for your home network',
   };
 
   Future<void> reload() async {

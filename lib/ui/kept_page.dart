@@ -26,6 +26,7 @@ import 'thumbnail_cache.dart';
   if (k.stopped) return (text: 'Downloads stopped.', action: 'Resume');
   if (!k.charging) return (text: 'Waiting for the charger.', action: null);
   if (k.offWifi) return (text: 'Waiting for Wi-Fi.', action: null);
+  if (k.away) return (text: 'Waiting for your home network.', action: null);
   if (k.noRoom > 0 && k.running != BacklogState.running) {
     return (
       text:

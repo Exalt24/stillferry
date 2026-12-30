@@ -42,6 +42,7 @@ class BackupFacts {
     this.stopped = false,
     this.wifiOnly = true,
     this.offWifi = false,
+    this.away = false,
     this.checking,
     this.unreachable = false,
     this.verified = false,
@@ -74,6 +75,9 @@ class BackupFacts {
 
   /// "Wi-Fi only" is on and the network in use is metered.
   final bool offWifi;
+
+  /// A plain HTTP server, and a network the person has not called theirs.
+  final bool away;
 
   /// Progress text while files are being read and compared.
   final String? checking;
@@ -122,6 +126,13 @@ BackupStatus statusFor(BackupFacts f) {
       '${f.onServer} of ${f.files}$from on your server.$note',
       action: StatusAction.resume,
       showList: true,
+    );
+  }
+  if (f.away) {
+    return BackupStatus(
+      'Waiting for your home network',
+      'Last known: ${f.onServer} of ${f.files}$from on your server.$note',
+      showList: showList,
     );
   }
   if (f.running) {

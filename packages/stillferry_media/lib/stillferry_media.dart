@@ -232,6 +232,19 @@ class MediaStoreClient {
   Future<bool> isMetered() async =>
       (await _channel.invokeMethod<bool>('isMetered')) ?? false;
 
+  /// Whether the key may be sent to [url] on the network in use. [trusted] are the networks the
+  /// person called theirs; over https the answer is always yes.
+  Future<bool> keyMayTravel(String url, List<String> trusted) async =>
+      (await _channel.invokeMethod<bool>('keyMayTravel', <String, Object?>{
+        'url': url,
+        'trusted': trusted,
+      })) ??
+      false;
+
+  /// What the network in use is called, or null when there is nothing to remember it by.
+  Future<String?> networkId(String url) =>
+      _channel.invokeMethod<String>('networkId', <String, Object?>{'url': url});
+
   /// One of the media library's pictures, turned the right way up and no larger than [maxPx].
   Future<Uint8List> photo(int id, int maxPx) async =>
       (await _channel.invokeMethod<Uint8List>('photo', <String, Object?>{

@@ -26,6 +26,12 @@ BacklogResult _wifi(String what) => BacklogResult(
   '$what carry on when this phone is on Wi-Fi.',
 );
 
+/// A plain HTTP server and a network nobody called theirs.
+const BacklogResult awayResult = BacklogResult(
+  'Waiting for your home network',
+  'Open Stillferry on your home network to carry on.',
+);
+
 String _items(int n) => n == 1 ? '1 item' : '$n items';
 
 /// What the kept albums' side of a long run says, from what is really on the phone. "Up to date" is
@@ -57,6 +63,7 @@ BacklogResult? downloadsResult(
     case KeepBlock.gate:
       return switch (hold) {
         Hold.wifi => _wifi('Downloads'),
+        Hold.network => awayResult,
         Hold.charger => const BacklogResult(
           'Waiting for the charger',
           'Downloads carry on when this phone is charging.',
@@ -217,6 +224,7 @@ class BacklogRun {
         unreachable = 0;
       } on ApiException catch (e) {
         if (e.kind == ApiFailure.auth) return _refused;
+        if (e.kind == ApiFailure.awayFromHome) return awayResult;
         if (e.kind == ApiFailure.certificate ||
             e.kind == ApiFailure.notImmich ||
             ++unreachable > maxUnreachable) {
@@ -239,6 +247,7 @@ class BacklogRun {
             ok: true,
           ),
           Hold.wifi => _wifi('Uploads'),
+          Hold.network => awayResult,
           Hold.stopped => const BacklogResult(
             'Backup stopped',
             'You pressed Stop. Open Stillferry to carry on.',

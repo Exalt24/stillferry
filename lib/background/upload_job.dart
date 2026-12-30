@@ -34,6 +34,10 @@ class PauseGate implements RunGate {
         await media.isMetered()) {
       return Hold.wifi;
     }
+    final url = await _settings.serverUrl();
+    if (url != null && !await keyMayTravel(_settings, media, url)) {
+      return Hold.network;
+    }
     return Hold.none;
   }
 
@@ -46,10 +50,28 @@ bool isVideoName(String name) => RegExp(
   caseSensitive: false,
 ).hasMatch(name);
 
-ImmichHttpApi apiFor(ServerConfig s) => ImmichHttpApi(
+/// Always over https. Over http only on a network the person has called theirs, or through a VPN.
+Future<bool> keyMayTravel(
+  AppSettings settings,
+  MediaStoreClient media,
+  String url,
+) async =>
+    !url.startsWith('http://') ||
+    await media.keyMayTravel(url, await settings.homeNetworks());
+
+/// With [media] every call first asks whether the key may leave. Only the connect screen goes
+/// without: there the person has just typed the address and pressed the button.
+ImmichHttpApi apiFor(
+  ServerConfig s, [
+  AppSettings? settings,
+  MediaStoreClient? media,
+]) => ImmichHttpApi(
   baseUrl: s.url,
   apiKey: s.apiKey,
   certificateSha256: s.certificateSha256,
+  permit: settings == null || media == null || !s.url.startsWith('http://')
+      ? null
+      : () => keyMayTravel(settings, media, s.url),
 );
 
 /// The queue engine wired to the database: what is sent is written down as being on the server.
@@ -140,7 +162,9 @@ Future<bool> runUploadJob({
   try {
     final server = await settings.server();
     if (server == null) return true;
-    final api = apiFor(server);
+    // Looked at again at the next period.
+    if (!await keyMayTravel(settings, store, server.url)) return true;
+    final api = apiFor(server, settings, store);
     final deadline = now() + budget.inMilliseconds;
     final kept = await runKeep(
       db,

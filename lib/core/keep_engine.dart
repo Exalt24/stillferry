@@ -237,6 +237,7 @@ bool serverAway(ApiException e) =>
     e.kind == ApiFailure.timeout ||
     e.kind == ApiFailure.certificate ||
     e.kind == ApiFailure.notImmich ||
+    e.kind == ApiFailure.awayFromHome ||
     e.status == 502 ||
     e.status == 503 ||
     e.status == 504;

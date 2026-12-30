@@ -71,8 +71,9 @@ Future<BacklogResult> _both(AppDb db, MediaStoreClient media) async {
   if (server == null) {
     return const BacklogResult('Stopped', 'No server is set.');
   }
+  if (!await keyMayTravel(settings, media, server.url)) return awayResult;
   Future<KeepReport?> keep() async {
-    final api = apiFor(server);
+    final api = apiFor(server, settings, media);
     try {
       return await runKeep(
         db,
@@ -137,7 +138,7 @@ Future<BacklogResult> _run(
 ) async {
   const report = _progress;
 
-  final api = apiFor(server);
+  final api = apiFor(server, settings, media);
   int clock() => DateTime.now().millisecondsSinceEpoch;
   late final BacklogRun run;
   final engine = engineFor(

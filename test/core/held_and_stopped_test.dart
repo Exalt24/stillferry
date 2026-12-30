@@ -237,6 +237,7 @@ class _Records extends FakeApi {
     UploadRequest request, {
     Future<void> Function(String? uploadUrl)? onUploadUrl,
     void Function(int sent, int total)? onProgress,
+    Future<void>? halt,
   }) {
     sent.add(request.checksum);
     return super.upload(request);
@@ -254,6 +255,7 @@ class _DiesOn extends FakeApi {
     UploadRequest request, {
     Future<void> Function(String? uploadUrl)? onUploadUrl,
     void Function(int sent, int total)? onProgress,
+    Future<void>? halt,
   }) {
     if (request.checksum == checksum) throw const ProcessKilled();
     return super.upload(request);

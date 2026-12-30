@@ -6,6 +6,7 @@ import '../keep_controller.dart';
 import 'albums_page.dart';
 import 'connect_page.dart';
 import 'kept_page.dart';
+import 'notice.dart';
 import 'settings_page.dart';
 import 'thumbnail_cache.dart';
 
@@ -126,24 +127,42 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               SettingsPage(controller: c, keep: _keep, cache: _cache),
             ],
           ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
-            destinations: const <Widget>[
-              NavigationDestination(
-                icon: Icon(Icons.photo_album_outlined),
-                selectedIcon: Icon(Icons.photo_album),
-                label: 'Albums',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.offline_pin_outlined),
-                selectedIcon: Icon(Icons.offline_pin),
-                label: 'Kept',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.settings_outlined),
-                selectedIcon: Icon(Icons.settings),
-                label: 'Settings',
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (c.awayFromHome)
+                Notice(
+                  text:
+                      'Waiting for your home network. Your server uses http, which others on a '
+                      'network can read, so your key is not sent from this one.',
+                  action: 'This is my home network',
+                  onAction: () async {
+                    await c.trustThisNetwork();
+                    await _keep.reload();
+                  },
+                  live: true,
+                ),
+              NavigationBar(
+                selectedIndex: _tab,
+                onDestinationSelected: (i) => setState(() => _tab = i),
+                destinations: const <Widget>[
+                  NavigationDestination(
+                    icon: Icon(Icons.photo_album_outlined),
+                    selectedIcon: Icon(Icons.photo_album),
+                    label: 'Albums',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.offline_pin_outlined),
+                    selectedIcon: Icon(Icons.offline_pin),
+                    label: 'Kept',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.settings_outlined),
+                    selectedIcon: Icon(Icons.settings),
+                    label: 'Settings',
+                  ),
+                ],
               ),
             ],
           ),

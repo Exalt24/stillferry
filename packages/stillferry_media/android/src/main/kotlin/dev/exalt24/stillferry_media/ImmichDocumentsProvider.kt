@@ -49,7 +49,10 @@ import org.json.JSONObject
  */
 class ImmichDocumentsProvider : DocumentsProvider() {
 
-    private class Server(val url: String, val key: String, val pin: String?)
+    private class Server(val url: String, val key: String, val pin: String?, val home: List<String>)
+
+    /** A plain HTTP server, and a network the person has not called theirs: the key stays here. */
+    private class Away : IOException("Waiting for your home network. Open Stillferry to allow this one.")
 
     /** The server answered, so it is there: what it answered is not "not reachable". */
     private class Refused(val status: Int) : IOException(
@@ -91,8 +94,13 @@ class ImmichDocumentsProvider : DocumentsProvider() {
         val url = setting(db, "server_url")
         val key = setting(db, "api_key")
         if (url.isNullOrEmpty() || key.isNullOrEmpty() || setting(db, "attach_off") == "1") null
-        else Server(url.trimEnd('/'), key, setting(db, "cert_sha256"))
+        else Server(url.trimEnd('/'), key, setting(db, "cert_sha256"), list(setting(db, "home_networks")))
     }
+
+    private fun list(json: String?): List<String> = runCatching {
+        val array = JSONArray(json ?: "[]")
+        (0 until array.length()).map { array.getString(it) }
+    }.getOrDefault(emptyList())
 
     private fun requireServer() = server() ?: throw FileNotFoundException("Open Stillferry and connect your server")
 
@@ -157,6 +165,7 @@ class ImmichDocumentsProvider : DocumentsProvider() {
     }
 
     private fun open(server: Server, path: String, body: JSONObject? = null): HttpURLConnection {
+        if (!HomeNetwork.mayCarryKey(context!!, server.url, server.home)) throw Away()
         val connection = URL(server.url + "/api" + path).openConnection() as HttpURLConnection
         if (connection is HttpsURLConnection && server.pin != null) trustPinned(connection, server.pin)
         connection.connectTimeout = 10_000
@@ -257,6 +266,7 @@ class ImmichDocumentsProvider : DocumentsProvider() {
         e is Refused && (e.status == 401 || e.status == 403) -> "The server refused your key. Open Stillferry and enter a new one."
         e is Refused -> "Your server had a problem (${e.status})."
         e is SSLException -> "The server's certificate is not the one you accepted."
+        e is Away -> "Waiting for your home network."
         else -> "Your server is not reachable."
     }
 

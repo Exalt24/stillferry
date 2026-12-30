@@ -148,6 +148,7 @@ class FakeApi implements ImmichApi {
     UploadRequest request, {
     Future<void> Function(String? uploadUrl)? onUploadUrl,
     void Function(int sent, int total)? onProgress,
+    Future<void>? halt,
   }) async {
     server.uploadCalls++;
     final fault = plan.drawUpload();
