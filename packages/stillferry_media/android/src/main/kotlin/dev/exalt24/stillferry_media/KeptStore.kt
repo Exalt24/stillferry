@@ -52,9 +52,12 @@ class KeptStore(private val context: Context) {
         return out
     }
 
+    /** Asked by id a trashed file answers too, so Android 11 and later say that it is in the trash. */
     fun stat(id: Long): Map<String, Any?>? {
-        resolver.query(ContentUris.withAppendedId(files, id), columns, null, null, null)?.use { c ->
-            if (c.moveToFirst()) return row(c)
+        val trashable = Build.VERSION.SDK_INT >= 30
+        val wanted = if (trashable) columns + MediaStore.MediaColumns.IS_TRASHED else columns
+        resolver.query(ContentUris.withAppendedId(files, id), wanted, null, null, null)?.use { c ->
+            if (c.moveToFirst()) return row(c) + ("trashed" to (trashable && c.getInt(columns.size) == 1))
         }
         return null
     }

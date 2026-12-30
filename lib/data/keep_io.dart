@@ -99,9 +99,10 @@ class MediaKeepDevice implements KeepDevice {
     size: m.size,
     modifiedMs: m.modifiedMs,
     path: m.path,
+    trashed: m.trashed,
   );
 
-  /// Null for a file that is gone, and for one in the phone's trash.
+  /// Null for a file that is gone; one in the phone's trash says so.
   @override
   Future<DeviceFile?> stat(int mediaId) async {
     final m = await media.keptStat(mediaId);

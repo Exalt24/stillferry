@@ -46,6 +46,7 @@ class KeptMedia {
     required this.size,
     required this.modifiedMs,
     required this.path,
+    this.trashed = false,
   });
 
   factory KeptMedia.fromMap(Map<Object?, Object?> m) => KeptMedia(
@@ -55,6 +56,7 @@ class KeptMedia {
     size: (m['size']! as num).toInt(),
     modifiedMs: (m['modifiedMs']! as num).toInt(),
     path: (m['path'] ?? '') as String,
+    trashed: m['trashed'] == true,
   );
 
   final int id;
@@ -63,6 +65,9 @@ class KeptMedia {
   final int size;
   final int modifiedMs;
   final String path;
+
+  /// In the phone's trash. Only a question by id answers for such a file.
+  final bool trashed;
 }
 
 /// [limited] is Android 14's "Select photos and videos": only the picked items are visible.
