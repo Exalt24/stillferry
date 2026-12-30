@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stillferry/core/upload_engine.dart';
@@ -21,10 +23,13 @@ void main() {
   test(
     'a gate that closes while a file is going out stops that upload',
     () async {
-      const size = 8 * 1024 * 1024;
+      // More than the operating system will buffer for a socket, so bytes are still waiting on
+      // this side when the gate closes. Linux takes several megabytes at once.
+      const size = 64 * 1024 * 1024;
       final gate = _Gate();
       var received = 0;
-      var completed = false;
+      // The server's read of the file is over, whether all of it came or not.
+      final over = Completer<void>();
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((r) async {
         if (r.uri.path == '/api/assets/bulk-upload-check') {
@@ -40,19 +45,22 @@ void main() {
           return;
         }
         try {
-          // A slow line: about 1 MB a second.
+          // A slow line: at most 8 MB a second.
           await for (final piece in r) {
             received += piece.length;
             gate.open = false;
-            await Future<void>.delayed(Duration(microseconds: piece.length));
+            await Future<void>.delayed(
+              Duration(microseconds: piece.length ~/ 8),
+            );
           }
-          completed = true;
           r.response
             ..statusCode = HttpStatus.created
             ..write('{"id":"x","status":"created"}');
           await r.response.close();
         } on Object {
           // The phone hung up.
+        } finally {
+          over.complete();
         }
       });
       addTearDown(() => server.close(force: true));
@@ -60,7 +68,7 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('wifi');
       addTearDown(() => dir.delete(recursive: true));
       final file = File('${dir.path}/big.mp4')
-        ..writeAsBytesSync(List<int>.filled(size, 7));
+        ..writeAsBytesSync(Uint8List(size));
 
       final store = MemStore();
       await store.put(
@@ -83,12 +91,14 @@ void main() {
         api: api,
         gate: gate,
         nowMs: () => DateTime.now().millisecondsSinceEpoch,
+        watch: const Duration(milliseconds: 200),
       );
 
       final report = await engine.run();
 
-      expect(completed, isFalse, reason: 'the whole file went anyway');
-      expect(received, lessThan(size));
+      // Counted once the server has read all it was ever going to get.
+      await over.future;
+      expect(received, lessThan(size), reason: 'the whole file went anyway');
       expect(report.block, RunBlock.gate);
       final row = store.rows[1]!;
       expect(row.status, UploadStatus.pending);
