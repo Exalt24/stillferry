@@ -30,18 +30,20 @@ class SyncService {
   Future<int> scan() async {
     final generation = DateTime.now().microsecondsSinceEpoch;
     var offset = 0;
-    var seen = 0;
+    final seen = <int>{};
     while (true) {
       final items = await media.page(offset, scanPageSize);
-      if (items.isEmpty) break;
+      final before = seen.length;
+      seen.addAll(items.map((m) => m.id));
+      // A library that ignores the limit or the offset hands the same items out again.
+      if (seen.length == before) break;
       await db.upsertScanned(items, generation);
-      seen += items.length;
       offset += items.length;
-      if (items.length < scanPageSize) break;
+      if (items.length != scanPageSize) break;
     }
     await db.dropUnseen(generation);
     await _checkLocationAccess();
-    return seen;
+    return seen.length;
   }
 
   /// Android hands out different bytes with and without access to GPS positions, so a change in that

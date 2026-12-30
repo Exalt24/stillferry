@@ -343,15 +343,20 @@ class StillferryMediaPlugin :
             MediaStore.MediaColumns.MIME_TYPE,
             MediaStore.MediaColumns.DATA,
         )
+        // Android 10 ignores the limit and offset arguments and takes them on the address instead.
+        val old = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+        val from = if (old) filesUri.buildUpon().appendQueryParameter("limit", "$offset,$limit").build() else filesUri
         val args = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, mediaOnly)
-            putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
-            putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
+            if (!old) {
+                putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
+                putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
+            }
             putStringArray(ContentResolver.QUERY_ARG_SORT_COLUMNS, arrayOf(MediaStore.MediaColumns.DATE_TAKEN, MediaStore.MediaColumns._ID))
             putInt(ContentResolver.QUERY_ARG_SORT_DIRECTION, ContentResolver.QUERY_SORT_DIRECTION_DESCENDING)
         }
         val out = ArrayList<Map<String, Any?>>()
-        context.contentResolver.query(filesUri, projection, args, null)?.use { c ->
+        context.contentResolver.query(from, projection, args, null)?.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
             val nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
             val takenCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_TAKEN)
