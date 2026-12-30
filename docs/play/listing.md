@@ -56,7 +56,7 @@ Stillferry is not made by or affiliated with the Immich project.
 At most 500 characters.
 
 ```
-Version 2.0 keeps chosen albums, favourites, recent months or a person on your phone, opens them without the server, and lets other apps attach server photos from the file picker. There is a storage limit, and backup of this phone is now optional and off on a new install. If you used 1.x, add the new permissions to your API key: album.read and asset.download.
+Version 2.0 keeps chosen albums, favourites, recent months or a person on your phone, opens them without the server, and lets other apps attach server photos from the file picker. There is a storage limit, and backup of this phone is now optional and off on a new install. From 1.x, add album.read and asset.download to your API key. Server on plain http: open the app once at home and tap This is my home network.
 ```
 
 ## Graphics
@@ -68,6 +68,6 @@ Version 2.0 keeps chosen albums, favourites, recent months or a person on your p
 ## Before uploading 2.0
 
 - The app name on the Console is "Stillferry: Photo Backup". Change it to the name above, since backup is no longer the main job.
-- Review the data safety answers: photos still leave the phone only for backup, which is now off by default.
+- Data safety: photos still leave the phone only for backup, which is now off by default. Answer "encrypted in transit" with No while plain HTTP is allowed.
 - Review the photo permission declaration from 1.0. Keeping albums needs no photo permission; backup of this phone still reads the library.
-- The reviewer's sign in instructions need a server address and an API key to try the app.
+- Replace the reviewer's sign in instructions with the text in [../play-closed-test.md](../play-closed-test.md): without a server and a key the app cannot be tried.

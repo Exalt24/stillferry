@@ -465,6 +465,28 @@ void main() {
     expect(app.calls, ['since all', 'backup true']);
   });
 
+  testWidgets('the privacy policy opens before anything is connected', (
+    tester,
+  ) async {
+    final calls = phone(
+      tester,
+      (call) => call.method == 'openUrl' ? true : null,
+    );
+    await tester.pumpWidget(
+      host(ConnectPage(controller: FakeApp(), first: true)),
+    );
+    final link = find.byKey(const ValueKey<String>('privacy-link'));
+    await tester.scrollUntilVisible(
+      link,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(link);
+    await tester.pump();
+    final opened = calls.singleWhere((c) => c.method == 'openUrl');
+    expect((opened.arguments as Map)['url'], endsWith('/privacy.html'));
+  });
+
   testWidgets('another server or account is confirmed before the list goes', (
     tester,
   ) async {

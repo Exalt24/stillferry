@@ -68,7 +68,7 @@ class BackupPage extends StatelessWidget {
               SwitchListTile(
                 key: const ValueKey<String>('backup-switch'),
                 title: const Text('Back up photos and videos'),
-                subtitle: const Text('Kept album folders are never uploaded'),
+                subtitle: const Text('Copies of kept albums are not uploaded'),
                 value: c.backupOn,
                 onChanged: (v) => _switch(context, v),
               ),

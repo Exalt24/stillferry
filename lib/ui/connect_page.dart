@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_controller.dart';
 import '../data/server_url.dart';
 import 'help_page.dart';
+import 'settings_page.dart' show openPrivacyPolicy;
 
 /// Server address and key. The first screen on a new install, and "Server and key" in Settings.
 class ConnectPage extends StatefulWidget {
@@ -202,6 +203,14 @@ class _ConnectPageState extends State<ConnectPage> {
               onPressed: _busy ? null : _connect,
               child: Text(_busy ? 'Connecting' : 'Connect'),
             ),
+            // Readable before anything is typed; after connecting it is in Settings.
+            if (widget.first)
+              TextButton(
+                key: const ValueKey<String>('privacy-link'),
+                onPressed: () =>
+                    openPrivacyPolicy(context, widget.controller.media),
+                child: const Text('Privacy policy'),
+              ),
           ],
         ),
       ),

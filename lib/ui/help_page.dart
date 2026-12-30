@@ -47,7 +47,8 @@ const String helpHtml = '''
 <p>Only files Stillferry saved, and that you have not edited, are ever deleted.</p>
 <p>A photo in two kept albums is saved once.</p>
 <p>A file you delete from this phone is not downloaded again until you ask.</p>
-<p>Back up this phone is in Settings and starts off. It never uploads your kept folders.</p>
+<p>Back up this phone is in Settings and starts off. It does not upload the copies Stillferry keeps. A file you chose to keep after it left an album, or one you edited, counts as yours and is backed up.</p>
+<p>A server on plain http gets your key only on networks you have called yours, or through a VPN. Elsewhere Stillferry waits and offers "This is my home network".</p>
 </div>
 </body>
 </html>

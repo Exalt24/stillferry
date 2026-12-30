@@ -14,6 +14,16 @@ import 'thumbnail_cache.dart';
 const String privacyPolicyUrl =
     'https://exalt24.github.io/stillferry/privacy.html';
 
+/// The policy in the phone's browser, or its address on screen when there is no browser.
+Future<void> openPrivacyPolicy(
+  BuildContext context,
+  MediaStoreClient media,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  if (await media.openUrl(privacyPolicyUrl)) return;
+  messenger.showSnackBar(const SnackBar(content: Text(privacyPolicyUrl)));
+}
+
 /// The question before a storage limit takes files off the phone. It says only what was checked.
 String capWarning(
   ({int files, int bytes}) lost, {
@@ -162,14 +172,6 @@ class _SettingsPageState extends State<SettingsPage>
     await keep.setCap(limit);
   }
 
-  Future<void> _openPrivacy() async {
-    final opened = await widget.controller.media.openUrl(privacyPolicyUrl);
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text(privacyPolicyUrl)));
-    }
-  }
-
   void _open(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
@@ -274,7 +276,7 @@ class _SettingsPageState extends State<SettingsPage>
               key: const ValueKey<String>('privacy-link'),
               leading: const Icon(Icons.privacy_tip_outlined),
               title: const Text('Privacy policy'),
-              onTap: _openPrivacy,
+              onTap: () => openPrivacyPolicy(context, widget.controller.media),
             ),
             TextButton(
               key: const ValueKey<String>('sign-out'),
