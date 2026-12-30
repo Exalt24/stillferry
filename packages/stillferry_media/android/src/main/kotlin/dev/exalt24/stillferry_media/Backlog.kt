@@ -73,6 +73,8 @@ object Backlog {
         val network = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         // A home server may sit on a Wi-Fi network without internet access, which must still count.
         network.removeCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        // Asked for by default, and never met while a VPN carries the phone's traffic.
+        network.removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
         if (wifiOnly) network.addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
         val job = JobInfo.Builder(JOB_ID, ComponentName(context, BacklogJobService::class.java))
             .setUserInitiated(true)
