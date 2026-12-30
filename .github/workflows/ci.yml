@@ -35,3 +35,6 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: flutter build apk --debug
+      # The release build shrinks and obfuscates, which a debug build never exercises. Without the
+      # upload key it is signed with the debug key.
+      - run: flutter build apk --release
