@@ -71,8 +71,8 @@ MUTANTS = [
     ("M10", ENGINE, "a refused key on the check call stops the run",
      "      if (e.kind == ApiFailure.auth) {\n        report.block = RunBlock.auth;\n        return true;\n      }\n", ""),
     ("M11", ENGINE, "a refused key on an upload is not charged as an attempt",
-     "          await store.put(\n            leased.copyWith(status: UploadStatus.pending, leasedMs: 0),\n          );\n          report.block = RunBlock.auth;",
-     "          await _fail(leased, e, report);\n          report.block = RunBlock.auth;"),
+     "          await store.put(\n            leased.copyWith(status: UploadStatus.pending, leasedMs: 0),\n          );\n          report.block = e.kind == ApiFailure.auth",
+     "          await (e.kind == ApiFailure.auth\n              ? _fail(leased, e, report)\n              : store.put(\n                  leased.copyWith(status: UploadStatus.pending, leasedMs: 0),\n                ));\n          report.block = e.kind == ApiFailure.auth"),
     ("M12", ENGINE, "a rejected file fails for good",
      "if (e.kind == ApiFailure.rejected) {", "if (false) {"),
     ("M13", ENGINE, "a photo fails for good at the maximum attempt count",
@@ -186,13 +186,13 @@ MUTANTS = [
     ('K14', KEEP, 'a damaged download is not published',
      'if (await device.sha1(part) != file.checksum) {', 'if (false) {'),
     ('K15', KEEP, 'a file already written is taken back',
-     '        if (await _adopt(file)) {', '        if (false) {'),
+     '        if (await _adopt(file, unnamed[file.size])) {', '        if (false) {'),
     ('K17', KEEP, 'no room stops the run',
      'if (await device.freeBytes() < file.size * 2 + spareBytes) {', 'if (false) {'),
     ('K18', KEEP, 'a photo the phone has is not downloaded',
      '            state: others.contains(a.checksum)\n                ? KeptState.elsewhere\n                : over.contains(a.checksum)', '            state: over.contains(a.checksum)'),
     ('K19', KEEP, 'removed files that are kept are never deleted later',
-     '      if (!wanted.contains(a.checksum)) await store.deleteFile(a.checksum);\n', ''),
+     '      await store.deleteFile(a.checksum);\n    }\n  }', '    }\n  }'),
     ('K20', KEEP, 'a closed gate downloads nothing',
      '      if (!await gate.allowed()) {\n        report.block = KeepBlock.gate;\n        break;\n      }\n', ''),
     ('K21', KEEP, 'the storage limit leaves out what does not fit',
@@ -201,7 +201,7 @@ MUTANTS = [
      'final byTime = b.takenMs.compareTo(a.takenMs);\n        return byTime != 0 ? byTime : a.checksum',
      'final byTime = a.takenMs.compareTo(b.takenMs);\n        return byTime != 0 ? byTime : a.checksum'),
     ('K23', KEEP, 'a limit never deletes an edited file',
-     '    if (await device.sha1(file.path) != row.checksum) return KeptState.changed;\n', ''),
+     '    if (await device.sha1(file.path) != row.checksum) {\n      await store.markOwn(id);\n      return KeptState.changed;\n    }\n', ''),
     ('K24', KEEP, 'what is asked for again still has to fit the limit',
      'if (n > 0 && await cap?.call() != null) await settle();', ''),
     ('K25', KEEP, "a file goes in a real album's folder before a rule's",
@@ -289,7 +289,7 @@ MUTANTS = [
     ('K30', KEEP, 'files already written need no room',
      '    have.addAll(await _alreadyWritten(assets, rows, have));\n', ''),
     ('K31', KEEP, 'a file already written is found in any folder',
-     'final written = await device.list()\n', 'final written = await device.list(file.folder)\n'),
+     '      ...sameSize.where((f) => f.folder != file.folder),\n', ''),
     ('K32', KEEPRUN, 'off the charger downloads wait',
      'return Hold.charger;', 'return Hold.none;'),
     ('K33', KEEP, 'a held removal stays held until it is answered',
@@ -338,7 +338,7 @@ MUTANTS = [
     ('M104', SETTINGSPAGE, 'a refusal opens no settings',
      'if (await media.permissionStatus() == MediaPermission.permanentlyDenied) {', 'if (await media.requestPermission() == MediaPermission.permanentlyDenied) {'),
     ('M105', KEPTPAGE, 'aged out photos are not called lost',
-     'isDateRule(album.id)\n', 'false\n'),
+     'view.agedOut\n', 'false\n'),
     ('M106', KEPTPAGE, 'Check now answers',
      '..showSnackBar(SnackBar(content: Text(said)));', ';'),
     ('M107', VIEWER, 'a zoomed photo holds the page',
@@ -442,10 +442,10 @@ def main():
             print(mid, "INVALID pattern, found %d times" % count, flush=True)
             continue
         try:
-            path.write_text(original.replace(old, new, 1), encoding="utf-8")
+            path.write_text(original.replace(old, new, 1), encoding="utf-8", newline="")
             code, text, secs = run_suite(a.flutter, a.timeout)
         finally:
-            path.write_text(original, encoding="utf-8")
+            path.write_text(original, encoding="utf-8", newline="")
         status = "caught" if code != 0 else "SURVIVED"
         entry = {"id": mid, "file": rel, "guard": what, "status": status, "seconds": round(secs)}
         if code != 0:
