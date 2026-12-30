@@ -5,11 +5,11 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "queue keeps one entry per checksum",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 20,
       "first_failures": [
-        "00:01 +107 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/queue_files_test.dart: the other of two identical files takes over the row [E]",
-        "00:01 +146 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum [E]",
-        "00:02 +168 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
+        "00:07 +136 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/queue_files_test.dart: the other of two identical files takes over the row [E]",
+        "00:08 +168 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum [E]",
+        "00:08 +187 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
       ]
     },
     {
@@ -17,10 +17,11 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "photos the server already holds are never queued",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 18,
       "first_failures": [
-        "00:02 +149 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum [E]",
-        "00:02 +169 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
+        "00:04 +166 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: enqueue queues only photos with a checksum the server lacks, once per checksum [E]",
+        "00:05 +186 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]",
+        "00:06 +255 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/data/sync_service_test.dart: location access given later, what the server holds is not sent again [E]"
       ]
     },
     {
@@ -28,11 +29,11 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "recovery after a kill takes in-flight entries back",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 18,
       "first_failures": [
-        "00:01 +160 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: after a kill recoverStale returns in-flight photos to pending and charges nothing [E]",
-        "00:01 +161 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: after a kill recoverStale with a lease leaves a fresh lease alone [E]",
-        "00:01 +161 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
+        "00:04 +180 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale returns in-flight photos to pending and charges nothing [E]",
+        "00:04 +180 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale with a lease leaves a fresh lease alone [E]",
+        "00:04 +180 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
       ]
     },
     {
@@ -40,11 +41,11 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a lease only expires after its time",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 18,
       "first_failures": [
-        "00:02 +164 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: after a kill recoverStale returns in-flight photos to pending and charges nothing [E]",
-        "00:02 +164 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: after a kill recoverStale with a lease leaves a fresh lease alone [E]",
-        "00:02 +164 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
+        "00:04 +179 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale returns in-flight photos to pending and charges nothing [E]",
+        "00:04 +179 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill recoverStale with a lease leaves a fresh lease alone [E]",
+        "00:04 +179 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
       ]
     },
     {
@@ -52,11 +53,11 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a waiting photo is not retried before its time",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 18,
       "first_failures": [
-        "00:00 +11 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/background/backlog_run_test.dart: timeouts are retried after the backoff until the tries run out [E]",
-        "00:02 +152 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: run a network failure waits with backoff and costs an attempt, then succeeds later [E]",
-        "00:02 +156 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: run a failed check puts the whole batch to wait [E]"
+        "00:00 +12 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/background/backlog_run_test.dart: timeouts are retried after the backoff until the tries run out [E]",
+        "00:04 +168 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a network failure waits with backoff and costs an attempt, then succeeds later [E]",
+        "00:04 +172 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a failed check puts the whole batch to wait [E]"
       ]
     },
     {
@@ -64,9 +65,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "the deadline ends a run",
       "status": "caught",
-      "seconds": 20,
+      "seconds": 21,
       "first_failures": [
-        "00:02 +165 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: run the deadline stops the run and says more work is left [E]"
+        "00:06 +181 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run the deadline stops the run and says more work is left [E]"
       ]
     },
     {
@@ -74,9 +75,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a closed gate stops the run before the next batch",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 25,
       "first_failures": [
-        "00:02 +154 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: run a closed gate stops the run before anything is sent and keeps the photos pending [E]"
+        "00:09 +179 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a closed gate stops the run before anything is sent and keeps the photos pending [E]"
       ]
     },
     {
@@ -84,10 +85,10 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a closed gate stops the run between photos",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 18,
       "first_failures": [
-        "00:02 +160 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: run a gate that closes between photos stops after the current one [E]",
-        "00:02 +179 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: turning backup off ends an upload that is running [E]"
+        "00:04 +144 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: turning backup off ends an upload that is running [E]",
+        "00:04 +176 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a gate that closes between photos stops after the current one [E]"
       ]
     },
     {
@@ -95,11 +96,11 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "newest photos go first",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 20,
       "first_failures": [
-        "00:00 +31 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a cut off upload that can carry on keeps its place [E]",
-        "00:02 +129 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/since_test.dart: a date set while a run is sending stops the older files [E]",
-        "00:02 +153 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: run sends newest photos first and checks in batches of the given size [E]"
+        "00:01 +46 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a cut off upload that can carry on keeps its place [E]",
+        "00:03 +142 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: a date set while a run is sending stops the older files [E]",
+        "00:03 +163 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run sends newest photos first and checks in batches of the given size [E]"
       ]
     },
     {
@@ -107,9 +108,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a refused key on the check call stops the run",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 18,
       "first_failures": [
-        "00:01 +153 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: run a refused key on the check call also stops the run without a charge [E]"
+        "00:04 +171 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a refused key on the check call also stops the run without a charge [E]"
       ]
     },
     {
@@ -117,10 +118,10 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a refused key on an upload is not charged as an attempt",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 18,
       "first_failures": [
-        "00:00 +32 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a refused key does not move a file to the back [E]",
-        "00:01 +152 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: run a refused key stops the run and charges no attempt [E]"
+        "00:01 +47 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a refused key does not move a file to the back [E]",
+        "00:04 +171 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a refused key stops the run and charges no attempt [E]"
       ]
     },
     {
@@ -128,11 +129,11 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a rejected file fails for good",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 18,
       "first_failures": [
-        "00:02 +150 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: run a rejected photo fails for good on the first try [E]",
-        "00:02 +165 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: files that change or were given up retryFailed puts only given up files back with fresh tries [E]",
-        "00:03 +184 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
+        "00:04 +170 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run a rejected photo fails for good on the first try [E]",
+        "00:04 +183 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: files that change or were given up retryFailed puts only given up files back with fresh tries [E]",
+        "00:04 +186 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_property_test.dart: random worlds with faults, kills and a flaky gate always converge without a duplicate upload [E]"
       ]
     },
     {
@@ -140,9 +141,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a photo fails for good at the maximum attempt count",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 23,
       "first_failures": [
-        "00:02 +156 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: run gives up after the maximum number of attempts [E]"
+        "00:08 +174 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run gives up after the maximum number of attempts [E]"
       ]
     },
     {
@@ -150,9 +151,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "the backoff stops growing at the cap",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 21,
       "first_failures": [
-        "00:03 +144 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: RetryPolicy is never below the base or above the cap, and never shrinks [E]"
+        "00:08 +168 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: RetryPolicy is never below the base or above the cap, and never shrinks [E]"
       ]
     },
     {
@@ -160,9 +161,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "the backoff doubles",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 20,
       "first_failures": [
-        "00:02 +142 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: RetryPolicy doubles with each failure and stops at the cap [E]"
+        "00:06 +165 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: RetryPolicy doubles with each failure and stops at the cap [E]"
       ]
     },
     {
@@ -170,10 +171,10 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a photo the server already had is marked as found, not uploaded",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 17,
       "first_failures": [
-        "00:02 +150 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: run uploads what the server wants and settles what it already holds [E]",
-        "00:02 +165 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
+        "00:04 +167 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run uploads what the server wants and settles what it already holds [E]",
+        "00:04 +181 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: after a kill a photo the server stored before the kill is settled by the check, never sent twice [E]"
       ]
     },
     {
@@ -183,7 +184,7 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:02 +163 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: run reports settled photos through the callback [E]"
+        "00:02 +177 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: run reports settled photos through the callback [E]"
       ]
     },
     {
@@ -193,9 +194,9 @@
       "status": "caught",
       "seconds": 17,
       "first_failures": [
-        "00:02 +22 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/day_grouping_test.dart: groupByDay puts photos of one calendar day together, newest day first [E]",
-        "00:02 +23 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/day_grouping_test.dart: groupByDay splits at local midnight, not at UTC midnight [E]",
-        "00:02 +25 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order [E]"
+        "00:02 +34 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay puts photos of one calendar day together, newest day first [E]",
+        "00:02 +34 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay splits at local midnight, not at UTC midnight [E]",
+        "00:02 +36 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order [E]"
       ]
     },
     {
@@ -203,10 +204,10 @@
       "file": "lib/core/day_grouping.dart",
       "guard": "photos inside a day run newest first",
       "status": "caught",
-      "seconds": 18,
+      "seconds": 17,
       "first_failures": [
-        "00:00 +17 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/day_grouping_test.dart: groupByDay puts photos of one calendar day together, newest day first [E]",
-        "00:00 +20 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order [E]"
+        "00:01 +28 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay puts photos of one calendar day together, newest day first [E]",
+        "00:01 +32 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order [E]"
       ]
     },
     {
@@ -216,8 +217,8 @@
       "status": "caught",
       "seconds": 17,
       "first_failures": [
-        "00:00 +19 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/day_grouping_test.dart: groupByDay breaks ties by key so input order never matters [E]",
-        "00:00 +32 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order [E]"
+        "00:01 +30 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay breaks ties by key so input order never matters [E]",
+        "00:01 +33 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/day_grouping_test.dart: groupByDay property: every item lands in exactly one group of its own day, in order [E]"
       ]
     },
     {
@@ -311,9 +312,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "a 403 is an auth failure like a 401",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 15,
       "first_failures": [
-        "00:03 +191 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/immich_http_test.dart: status codes map to what the queue should do [E]"
+        "00:02 +205 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: status codes map to what the queue should do [E]"
       ]
     },
     {
@@ -321,9 +322,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "a request timeout and a 429 are retryable",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 15,
       "first_failures": [
-        "00:02 +189 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/immich_http_test.dart: status codes map to what the queue should do [E]"
+        "00:03 +205 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: status codes map to what the queue should do [E]"
       ]
     },
     {
@@ -333,9 +334,9 @@
       "status": "caught",
       "seconds": 17,
       "first_failures": [
-        "00:03 +175 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/albums_http_test.dart: every page of an album is read and hidden or trashed items are left out [E]",
-        "00:03 +202 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/immich_http_test.dart: listRemote turns base64 checksums to hex and follows nextPage [E]",
-        "00:03 +202 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/immich_http_test.dart: listRemote hexFromBase64 pads single digit bytes [E]"
+        "00:02 +187 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/albums_http_test.dart: every page of an album is read and hidden or trashed items are left out [E]",
+        "00:03 +213 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: listRemote turns base64 checksums to hex and follows nextPage [E]",
+        "00:03 +213 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: listRemote hexFromBase64 pads single digit bytes [E]"
       ]
     },
     {
@@ -343,9 +344,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "a 200 on upload means the server already had the photo",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 18,
       "first_failures": [
-        "00:03 +198 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/immich_http_test.dart: upload a 200 means the server already had it [E]"
+        "00:05 +215 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: upload a 200 means the server already had it [E]"
       ]
     },
     {
@@ -355,7 +356,7 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:03 +199 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/immich_http_test.dart: upload sends the file and dates as multipart with the checksum header [E]"
+        "00:03 +211 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: upload sends the file and dates as multipart with the checksum header [E]"
       ]
     },
     {
@@ -363,11 +364,11 @@
       "file": "lib/data/immich_http.dart",
       "guard": "accept means accept",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 46,
       "first_failures": [
-        "00:00 +24 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it [E]",
-        "00:02 +195 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/immich_http_test.dart: checkBulk posts ids and checksums with the key and reads accept and reject [E]",
-        "00:03 +223 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: on mobile data with Wi-Fi only the card says it waits [E]"
+        "00:00 +4 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/given_back_test.dart: Keep the files puts them in the backup and its counts [E]",
+        "00:00 +24 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it [E]",
+        "00:03 +205 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: checkBulk posts ids and checksums with the key and reads accept and reject [E]"
       ]
     },
     {
@@ -387,9 +388,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "an edited file is queued again",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 15,
       "first_failures": [
-        "00:01 +164 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: files that change or were given up an edited file gets a new queue entry and is sent again [E]"
+        "00:02 +182 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: files that change or were given up an edited file gets a new queue entry and is sent again [E]"
       ]
     },
     {
@@ -397,9 +398,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "the address of a half sent file is stored",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 16,
       "first_failures": [
-        "00:02 +165 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/upload_engine_test.dart: the address of a half sent file is kept for the next try [E]"
+        "00:02 +183 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/upload_engine_test.dart: the address of a half sent file is kept for the next try [E]"
       ]
     },
     {
@@ -407,9 +408,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "a dropped upload continues where the server stopped",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 18,
       "first_failures": [
-        "00:02 +205 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/resumable_upload_test.dart: after a dropped connection the next try sends only what is missing [E]"
+        "00:04 +224 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/resumable_upload_test.dart: after a dropped connection the next try sends only what is missing [E]"
       ]
     },
     {
@@ -417,10 +418,10 @@
       "file": "lib/data/immich_http.dart",
       "guard": "an interim 1xx answer is not the answer",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 16,
       "first_failures": [
-        "00:03 +206 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/resumable_upload_test.dart: a chunked answer is complete at its last chunk, without the close [E]",
-        "00:03 +215 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/resumable_upload_test.dart: wire formats an interim 104 answer is skipped [E]"
+        "00:03 +222 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/resumable_upload_test.dart: a chunked answer is complete at its last chunk, without the close [E]",
+        "00:04 +231 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/data/resumable_upload_test.dart: wire formats an interim 104 answer is skipped [E]"
       ]
     },
     {
@@ -438,9 +439,9 @@
       "file": "lib/core/backup_status.dart",
       "guard": "all safe needs a check against the server",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 15,
       "first_failures": [
-        "00:00 +12 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/backup_status_test.dart: all safe is said only when connected, checked and nothing is left [E]"
+        "00:00 +18 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/backup_status_test.dart: all safe is said only when connected, checked and nothing is left [E]"
       ]
     },
     {
@@ -456,9 +457,9 @@
       "file": "lib/data/immich_http.dart",
       "guard": "an empty list is never sent to the check",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:02 +196 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/immich_http_test.dart: checkBulk never sends an empty list, also when probing the key [E]"
+        "00:03 +210 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/immich_http_test.dart: checkBulk never sends an empty list, also when probing the key [E]"
       ]
     },
     {
@@ -478,7 +479,7 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:03 +205 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/data/resumable_upload_test.dart: a chunked answer is complete at its last chunk, without the close [E]"
+        "00:04 +222 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/data/resumable_upload_test.dart: a chunked answer is complete at its last chunk, without the close [E]"
       ]
     },
     {
@@ -488,7 +489,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:01 +119 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/since_test.dart: only files from the date on are queued and sent, the day included [E]"
+        "00:02 +139 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: only files from the date on are queued and sent, the day included [E]"
       ]
     },
     {
@@ -504,9 +505,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a date set during a run holds back the rest of the batch",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 17,
       "first_failures": [
-        "00:01 +125 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/since_test.dart: a date set while a run is sending stops the older files [E]"
+        "00:03 +144 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: a date set while a run is sending stops the older files [E]"
       ]
     },
     {
@@ -516,7 +517,7 @@
       "status": "caught",
       "seconds": 17,
       "first_failures": [
-        "00:02 +128 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/since_test.dart: the newer copy is sent while the old one is still on the phone [E]"
+        "00:02 +149 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: the newer copy is sent while the old one is still on the phone [E]"
       ]
     },
     {
@@ -526,9 +527,9 @@
       "status": "caught",
       "seconds": 35,
       "first_failures": [
-        "00:02 +123 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/since_test.dart: rows queued before the date was set are not sent and do not count as work [E]",
-        "00:02 +123 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/since_test.dart: a date set while a run is sending stops the older files [E]",
-        "00:32 +325 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/since_test.dart: the backlog run counts only the chosen range and says what it left out [E]"
+        "00:02 +141 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: rows queued before the date was set are not sent and do not count as work [E]",
+        "00:02 +141 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: a date set while a run is sending stops the older files [E]",
+        "00:32 +348 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: the backlog run counts only the chosen range and says what it left out [E]"
       ]
     },
     {
@@ -536,9 +537,9 @@
       "file": "lib/core/backup_status.dart",
       "guard": "no all safe mark while files are left out",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 19,
       "first_failures": [
-        "00:01 +130 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/since_test.dart: the card never claims all safe about left out files without saying so [E]"
+        "00:03 +149 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/since_test.dart: the card never claims all safe about left out files without saying so [E]"
       ]
     },
     {
@@ -556,9 +557,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a refused key stops the sync instead of marking the album",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 18,
       "first_failures": [
-        "00:01 +56 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: a refused key stops the sync and removes nothing [E]"
+        "00:01 +67 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a refused key stops the sync and removes nothing [E]"
       ]
     },
     {
@@ -566,10 +567,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a list shorter than the album count removes nothing",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 18,
       "first_failures": [
-        "00:01 +26 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]",
-        "00:01 +60 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: a list shorter than the album count removes nothing [E]"
+        "00:02 +47 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]",
+        "00:02 +78 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a list shorter than the album count removes nothing [E]"
       ]
     },
     {
@@ -577,11 +578,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a large removal is held",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:00 +22 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because new photos arrived [E]",
-        "00:00 +22 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because some photos came back [E]",
-        "00:00 +22 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]"
+        "00:01 +34 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because new photos arrived [E]",
+        "00:01 +34 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because some photos came back [E]",
+        "00:01 +34 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]"
       ]
     },
     {
@@ -589,11 +590,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "held items stay members until the answer",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 17,
       "first_failures": [
-        "00:00 +22 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because new photos arrived [E]",
-        "00:00 +22 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because some photos came back [E]",
-        "00:00 +22 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]"
+        "00:01 +33 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because new photos arrived [E]",
+        "00:01 +34 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because some photos came back [E]",
+        "00:01 +34 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]"
       ]
     },
     {
@@ -601,11 +602,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "more than half the album asks",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 17,
       "first_failures": [
-        "00:00 +23 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because new photos arrived [E]",
-        "00:00 +24 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]",
-        "00:01 +55 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: an empty album asks before anything goes [E]"
+        "00:01 +33 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because new photos arrived [E]",
+        "00:01 +35 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]",
+        "00:01 +63 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an empty album asks before anything goes [E]"
       ]
     },
     {
@@ -613,10 +614,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "more than twenty asks",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:00 +23 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because some photos came back [E]",
-        "00:00 +54 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: the line for asking is more than 20 or more than half [E]"
+        "00:01 +35 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because some photos came back [E]",
+        "00:01 +67 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: the line for asking is more than 20 or more than half [E]"
       ]
     },
     {
@@ -624,9 +625,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a yes covers only what was asked about",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 17,
       "first_failures": [
-        "00:00 +61 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: a yes for ids that were never asked about removes nothing [E]"
+        "00:02 +85 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a yes for ids that were never asked about removes nothing [E]"
       ]
     },
     {
@@ -634,10 +635,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "an edited file is not deleted",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 17,
       "first_failures": [
-        "00:01 +47 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: an edit no check has seen yet is still not deleted [E]",
-        "00:01 +85 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_property_test.dart: 400 random worlds [E]"
+        "00:02 +60 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an edit no check has seen yet is still not deleted [E]",
+        "00:02 +102 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
       ]
     },
     {
@@ -647,9 +648,9 @@
       "status": "caught",
       "seconds": 45,
       "first_failures": [
-        "00:00 +22 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because new photos arrived [E]",
-        "00:00 +23 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because some photos came back [E]",
-        "00:00 +23 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]"
+        "00:01 +33 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because new photos arrived [E]",
+        "00:01 +34 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because some photos came back [E]",
+        "00:01 +34 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]"
       ]
     },
     {
@@ -657,9 +658,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "an edited file is not moved",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 16,
       "first_failures": [
-        "00:01 +38 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: an edited file is not moved to the other album folder [E]"
+        "00:01 +48 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an edited file is not moved to the other album folder [E]"
       ]
     },
     {
@@ -667,11 +668,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "an album removed during the answer stays removed",
       "status": "caught",
-      "seconds": 45,
+      "seconds": 52,
       "first_failures": [
-        "00:00 +0 -1: loading C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart [E]",
-        "00:00 +0 -2: loading C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart [E]",
-        "00:00 +0 -2: loading C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart [E]"
+        "00:00 +0 -1: loading C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart [E]",
+        "00:00 +0 -2: loading C:/Projects/Professional/Projects/Apps/stillferry/test/app/given_back_test.dart [E]",
+        "00:00 +0 -2: loading C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart [E]"
       ]
     },
     {
@@ -681,9 +682,9 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:01 +46 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: a removed file is not fetched again until asked [E]",
-        "00:01 +46 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: asking again on one album leaves the others removed [E]",
-        "00:01 +46 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: a file restored from the trash counts again [E]"
+        "00:01 +53 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a removed file is not fetched again until asked [E]",
+        "00:01 +54 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: asking again on one album leaves the others removed [E]",
+        "00:01 +54 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a file restored from the trash counts again [E]"
       ]
     },
     {
@@ -693,8 +694,8 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:01 +40 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: an edited file is left alone when its album goes [E]",
-        "00:01 +84 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_property_test.dart: 400 random worlds [E]"
+        "00:01 +51 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: an edited file is left alone when its album goes [E]",
+        "00:02 +99 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
       ]
     },
     {
@@ -704,7 +705,8 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:00 +65 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: a damaged download is not published [E]"
+        "00:00 +24 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/home_network_test.dart: at home the background job carries on [E]",
+        "00:01 +79 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a damaged download is not published [E]"
       ]
     },
     {
@@ -712,11 +714,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a file already written is taken back",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 18,
       "first_failures": [
-        "00:01 +66 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: a kill after writing takes the file back instead of writing it twice [E]",
-        "00:01 +66 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: keeping an album again takes its files back [E]",
-        "00:01 +98 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/protect_test.dart: keeping again after sign out needs no room for files here [E]"
+        "00:02 +55 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: files left behind during a run are taken back, not fetched again [E]",
+        "00:02 +79 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a kill after writing takes the file back instead of writing it twice [E]",
+        "00:02 +79 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: keeping an album again takes its files back [E]"
       ]
     },
     {
@@ -724,10 +726,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "no room stops the run",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:00 +68 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: a short phone stops the run without spending a try [E]",
-        "00:00 +74 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_failures_test.dart: a file too large for the room is passed over [E]"
+        "00:01 +82 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a short phone stops the run without spending a try [E]",
+        "00:01 +88 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_failures_test.dart: a file too large for the room is passed over [E]"
       ]
     },
     {
@@ -735,10 +737,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a photo the phone has is not downloaded",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 17,
       "first_failures": [
-        "00:00 +38 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: a photo the phone already has is not downloaded [E]",
-        "00:01 +96 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_property_test.dart: 400 random worlds [E]"
+        "00:01 +51 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a photo the phone already has is not downloaded [E]",
+        "00:01 +112 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
       ]
     },
     {
@@ -746,10 +748,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "removed files that are kept are never deleted later",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 17,
       "first_failures": [
-        "00:01 +62 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: keeping the removed files leaves them for good [E]",
-        "00:01 +132 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_property_test.dart: 400 random worlds [E]"
+        "00:02 +76 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: keeping the removed files leaves them for good [E]",
+        "00:03 +122 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
       ]
     },
     {
@@ -757,11 +759,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a closed gate downloads nothing",
       "status": "caught",
-      "seconds": 44,
+      "seconds": 46,
       "first_failures": [
-        "00:00 +69 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: a closed gate downloads nothing [E]",
-        "00:31 +309 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: what the long run says at its end off the charger it waits for the charger [E]",
-        "00:33 +313 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: what the long run says at its end off the charger it waits for the charger [E]"
+        "00:01 +89 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: a closed gate downloads nothing [E]",
+        "00:31 +332 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end off the charger it waits for the charger [E]",
+        "00:34 +336 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end off the charger it waits for the charger [E]"
       ]
     },
     {
@@ -769,11 +771,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "the storage limit leaves out what does not fit",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:01 +82 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_property_test.dart: 400 random worlds [E]",
-        "00:01 +84 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_rules_test.dart: under a limit the newest come and the oldest are left out [E]",
-        "00:01 +84 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_rules_test.dart: a lower limit frees the oldest, a higher one brings them back [E]"
+        "00:02 +103 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]",
+        "00:02 +104 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: under a limit the newest come and the oldest are left out [E]",
+        "00:02 +104 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a lower limit frees the oldest, a higher one brings them back [E]"
       ]
     },
     {
@@ -781,11 +783,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "the newest files get the room under a limit",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 17,
       "first_failures": [
-        "00:01 +84 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_rules_test.dart: under a limit the newest come and the oldest are left out [E]",
-        "00:01 +84 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_rules_test.dart: a lower limit frees the oldest, a higher one brings them back [E]",
-        "00:01 +84 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_rules_test.dart: a newer item pushes the oldest out [E]"
+        "00:02 +103 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: under a limit the newest come and the oldest are left out [E]",
+        "00:02 +103 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a lower limit frees the oldest, a higher one brings them back [E]",
+        "00:02 +103 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a newer item pushes the oldest out [E]"
       ]
     },
     {
@@ -795,8 +797,8 @@
       "status": "caught",
       "seconds": 17,
       "first_failures": [
-        "00:01 +82 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_property_test.dart: 400 random worlds [E]",
-        "00:01 +85 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_rules_test.dart: a limit never deletes a file the person edited [E]"
+        "00:02 +103 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]",
+        "00:02 +106 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a limit never deletes a file the person edited [E]"
       ]
     },
     {
@@ -806,7 +808,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:01 +97 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_property_test.dart: 400 random worlds [E]"
+        "00:01 +108 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
       ]
     },
     {
@@ -814,9 +816,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a file goes in a real album's folder before a rule's",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:01 +91 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_rules_test.dart: a file an album and a rule both ask for lives in the album [E]"
+        "00:01 +108 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a file an album and a rule both ask for lives in the album [E]"
       ]
     },
     {
@@ -824,11 +826,11 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a file comes back when the limit has room again",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 19,
       "first_failures": [
-        "00:02 +86 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_property_test.dart: 400 random worlds [E]",
-        "00:02 +90 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_rules_test.dart: a lower limit frees the oldest, a higher one brings them back [E]",
-        "00:02 +92 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_rules_test.dart: removing an album gives its room to what was left out [E]"
+        "00:02 +100 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]",
+        "00:02 +102 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: a lower limit frees the oldest, a higher one brings them back [E]",
+        "00:02 +104 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_rules_test.dart: removing an album gives its room to what was left out [E]"
       ]
     },
     {
@@ -838,7 +840,7 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:01 +84 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_property_test.dart: 400 random worlds [E]"
+        "00:01 +100 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_property_test.dart: 400 random worlds [E]"
       ]
     },
     {
@@ -846,11 +848,11 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a queued row follows its file",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:00 +3 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: the queue a row moves to the copy the start date takes in [E]",
-        "00:01 +102 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/queue_files_test.dart: a photo moved before it uploads is sent from where it is now [E]",
-        "00:01 +103 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/queue_files_test.dart: a renamed photo keeps its id and gets its new path [E]"
+        "00:00 +3 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: the queue a row moves to the copy the start date takes in [E]",
+        "00:02 +120 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/queue_files_test.dart: a photo moved before it uploads is sent from where it is now [E]",
+        "00:02 +120 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/core/queue_files_test.dart: a renamed photo keeps its id and gets its new path [E]"
       ]
     },
     {
@@ -858,9 +860,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "what was sent stays written down",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:01 +111 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/queue_files_test.dart: what was sent stays written down after the file is gone [E]"
+        "00:02 +130 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/queue_files_test.dart: what was sent stays written down after the file is gone [E]"
       ]
     },
     {
@@ -868,9 +870,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a file not read this time keeps its row",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 15,
       "first_failures": [
-        "00:02 +109 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/queue_files_test.dart: a file that could not be read this time keeps its row [E]"
+        "00:02 +126 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/queue_files_test.dart: a file that could not be read this time keeps its row [E]"
       ]
     },
     {
@@ -878,9 +880,9 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a row moves to a copy the start date takes in",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 18,
       "first_failures": [
-        "00:00 +3 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: the queue a row moves to the copy the start date takes in [E]"
+        "00:00 +3 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: the queue a row moves to the copy the start date takes in [E]"
       ]
     },
     {
@@ -890,8 +892,8 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:00 +4 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: on the real controllers each hold on uploads is named [E]",
-        "00:09 +323 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause a new key leaves uploads paused [E]"
+        "00:00 +4 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers each hold on uploads is named [E]",
+        "00:09 +346 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause a new key leaves uploads paused [E]"
       ]
     },
     {
@@ -899,10 +901,10 @@
       "file": "lib/background/upload_job.dart",
       "guard": "the card Stop holds uploads",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 15,
       "first_failures": [
-        "00:00 +4 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: on the real controllers each hold on uploads is named [E]",
-        "00:09 +319 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause after Stop on the card the periodic job sends nothing [E]"
+        "00:00 +5 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers each hold on uploads is named [E]",
+        "00:08 +342 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause after Stop on the card the periodic job sends nothing [E]"
       ]
     },
     {
@@ -910,11 +912,11 @@
       "file": "lib/background/upload_job.dart",
       "guard": "the notification Stop holds uploads",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 17,
       "first_failures": [
-        "00:00 +4 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: on the real controllers each hold on uploads is named [E]",
-        "00:08 +317 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause after the notification Stop the periodic job sends nothing [E]",
-        "00:09 +317 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause after the notification Stop opening the app starts no run [E]"
+        "00:00 +4 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers each hold on uploads is named [E]",
+        "00:08 +337 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause after the notification Stop the periodic job sends nothing [E]",
+        "00:08 +340 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause after the notification Stop opening the app starts no run [E]"
       ]
     },
     {
@@ -922,9 +924,9 @@
       "file": "lib/background/backlog_run.dart",
       "guard": "a moved file is looked for before it is called a problem",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:00 +2 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: the last notification a file moved while the run was going is looked for [E]"
+        "00:00 +2 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: the last notification a file moved while the run was going is looked for [E]"
       ]
     },
     {
@@ -932,9 +934,9 @@
       "file": "lib/background/backlog_run.dart",
       "guard": "an unreachable album is not up to date",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 15,
       "first_failures": [
-        "00:02 +123 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: what the long run says at its end a server that does not answer is not albums up to date [E]"
+        "00:01 +133 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end a server that does not answer is not albums up to date [E]"
       ]
     },
     {
@@ -944,7 +946,7 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:02 +147 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: what the long run says at its end an album that is gone is not albums up to date [E]"
+        "00:02 +159 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end an album that is gone is not albums up to date [E]"
       ]
     },
     {
@@ -952,10 +954,10 @@
       "file": "lib/background/backlog_run.dart",
       "guard": "an earlier failed download is not up to date",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 16,
       "first_failures": [
-        "00:02 +140 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: what the long run says at its end a download that failed earlier is not albums up to date [E]",
-        "00:08 +276 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: what the long run says at its end a good backup does not hide a failed download [E]"
+        "00:02 +136 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end a download that failed earlier is not albums up to date [E]",
+        "00:07 +331 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end a good backup does not hide a failed download [E]"
       ]
     },
     {
@@ -965,7 +967,7 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:00 +0 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: the last notification names what is not on the phone [E]"
+        "00:00 +0 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: the last notification names what is not on the phone [E]"
       ]
     },
     {
@@ -973,9 +975,9 @@
       "file": "lib/background/backlog_run.dart",
       "guard": "removed files are not up to date",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:00 +0 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: the last notification names what is not on the phone [E]"
+        "00:00 +0 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: the last notification names what is not on the phone [E]"
       ]
     },
     {
@@ -985,7 +987,7 @@
       "status": "caught",
       "seconds": 17,
       "first_failures": [
-        "00:00 +0 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: the last notification names what is not on the phone [E]"
+        "00:00 +0 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: the last notification names what is not on the phone [E]"
       ]
     },
     {
@@ -995,8 +997,8 @@
       "status": "caught",
       "seconds": 17,
       "first_failures": [
-        "00:00 +1 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: the last notification a finished backup gives way to a download problem [E]",
-        "00:08 +315 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: what the long run says at its end a good backup does not hide a failed download [E]"
+        "00:00 +1 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: the last notification a finished backup gives way to a download problem [E]",
+        "00:08 +338 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end a good backup does not hide a failed download [E]"
       ]
     },
     {
@@ -1006,7 +1008,7 @@
       "status": "caught",
       "seconds": 12,
       "first_failures": [
-        "00:03 +214 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums [E]"
+        "00:03 +237 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end nothing is claimed while another job holds the albums [E]"
       ]
     },
     {
@@ -1014,9 +1016,9 @@
       "file": "lib/app_controller.dart",
       "guard": "sign out turns backup off",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:00 +21 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: backup and the account signing out turns backup off [E]"
+        "00:00 +24 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account signing out turns backup off [E]"
       ]
     },
     {
@@ -1026,8 +1028,8 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:01 +92 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right [E]",
-        "00:01 +167 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: a key without user.read a new key that proves nothing turns backup off [E]"
+        "00:01 +97 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right [E]",
+        "00:01 +130 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: a key without user.read a new key that proves nothing turns backup off [E]"
       ]
     },
     {
@@ -1035,9 +1037,9 @@
       "file": "lib/app_controller.dart",
       "guard": "another account needs no upload right",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 15,
       "first_failures": [
-        "00:01 +79 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right [E]"
+        "00:01 +74 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right [E]"
       ]
     },
     {
@@ -1047,7 +1049,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:09 +324 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause a new key leaves uploads paused [E]"
+        "00:09 +347 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause a new key leaves uploads paused [E]"
       ]
     },
     {
@@ -1055,9 +1057,9 @@
       "file": "lib/app_controller.dart",
       "guard": "a run by itself needs something to send",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:10 +330 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: what starts a run opening with only a given up file starts none [E]"
+        "00:11 +353 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what starts a run opening with only a given up file starts none [E]"
       ]
     },
     {
@@ -1065,11 +1067,11 @@
       "file": "lib/app_controller.dart",
       "guard": "a run by itself waits for Wi-Fi",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 17,
       "first_failures": [
-        "00:07 +319 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause after the notification Stop opening the app starts no run [E]",
-        "00:08 +320 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause Back up now lifts the Stop [E]",
-        "00:09 +322 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause a new key leaves uploads paused [E]"
+        "00:08 +342 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause after the notification Stop opening the app starts no run [E]",
+        "00:09 +343 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause Back up now lifts the Stop [E]",
+        "00:10 +345 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause a new key leaves uploads paused [E]"
       ]
     },
     {
@@ -1077,10 +1079,10 @@
       "file": "lib/app_controller.dart",
       "guard": "ending uploads leaves downloads going",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 17,
       "first_failures": [
-        "00:09 +322 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause pause on uploads leaves downloads going [E]",
-        "00:09 +322 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause Stop on uploads leaves downloads going [E]"
+        "00:10 +345 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause pause on uploads leaves downloads going [E]",
+        "00:11 +345 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause Stop on uploads leaves downloads going [E]"
       ]
     },
     {
@@ -1088,10 +1090,10 @@
       "file": "lib/app_controller.dart",
       "guard": "the card Stop is written down",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 15,
       "first_failures": [
-        "00:01 +23 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it [E]",
-        "00:09 +319 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause after Stop on the card the periodic job sends nothing [E]"
+        "00:00 +25 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it [E]",
+        "00:08 +342 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause after Stop on the card the periodic job sends nothing [E]"
       ]
     },
     {
@@ -1099,10 +1101,10 @@
       "file": "lib/app_controller.dart",
       "guard": "Back up now lifts the Stop",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:00 +29 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it [E]",
-        "00:08 +320 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause Back up now lifts the Stop [E]"
+        "00:00 +25 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it [E]",
+        "00:08 +343 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause Back up now lifts the Stop [E]"
       ]
     },
     {
@@ -1110,10 +1112,10 @@
       "file": "lib/app_controller.dart",
       "guard": "mobile data allowed starts what waited",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 18,
       "first_failures": [
-        "00:01 +82 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: on the real controllers mobile data allowed starts what waited [E]",
-        "00:11 +330 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: what starts a run turning Wi-Fi only off starts the waiting downloads [E]"
+        "00:01 +54 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers mobile data allowed starts what waited [E]",
+        "00:13 +353 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what starts a run turning Wi-Fi only off starts the waiting downloads [E]"
       ]
     },
     {
@@ -1123,7 +1125,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:01 +103 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: on the real controllers nothing due and nothing allowed start no run [E]"
+        "00:01 +97 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers nothing due and nothing allowed start no run [E]"
       ]
     },
     {
@@ -1133,9 +1135,9 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:01 +96 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right [E]",
-        "00:01 +102 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: on the real controllers nothing due and nothing allowed start no run [E]",
-        "00:03 +239 -3: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: Wi-Fi only changed after backup is off starts no run [E]"
+        "00:01 +97 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: backup and the account another account starts with backup off and needs no upload right [E]",
+        "00:01 +97 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers nothing due and nothing allowed start no run [E]",
+        "00:03 +217 -3: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: Wi-Fi only changed after backup is off starts no run [E]"
       ]
     },
     {
@@ -1145,7 +1147,7 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:10 +325 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: Stop and pause Download again leaves downloads paused [E]"
+        "00:09 +348 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: Stop and pause Download again leaves downloads paused [E]"
       ]
     },
     {
@@ -1153,9 +1155,9 @@
       "file": "lib/keep_controller.dart",
       "guard": "a changed key reloads the albums",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 18,
       "first_failures": [
-        "00:12 +332 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: a changed key reloads the albums [E]"
+        "00:13 +355 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: a changed key reloads the albums [E]"
       ]
     },
     {
@@ -1163,9 +1165,9 @@
       "file": "lib/core/backup_status.dart",
       "guard": "a stopped backup says so",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 17,
       "first_failures": [
-        "00:00 +29 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it [E]"
+        "00:01 +24 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers the card shows a Stop and Back up now lifts it [E]"
       ]
     },
     {
@@ -1173,9 +1175,9 @@
       "file": "lib/ui/kept_page.dart",
       "guard": "removing held items asks first",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 16,
       "first_failures": [
-        "00:04 +261 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/review_ui_test.dart: removing held items asks first [E]"
+        "00:07 +288 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/review_ui_test.dart: removing held items asks first [E]"
       ]
     },
     {
@@ -1183,9 +1185,9 @@
       "file": "lib/ui/kept_page.dart",
       "guard": "an unshared album is not called gone",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 16,
       "first_failures": [
-        "00:04 +282 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/review_ui_test.dart: an album only unshared is not called gone from the server [E]"
+        "00:06 +303 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/review_ui_test.dart: an album only unshared is not called gone from the server [E]"
       ]
     },
     {
@@ -1193,9 +1195,9 @@
       "file": "lib/ui/kept_page.dart",
       "guard": "a ticking count is not announced",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 17,
       "first_failures": [
-        "00:05 +307 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/review_ui_test.dart: progress counting is not announced step by step [E]"
+        "00:10 +336 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/review_ui_test.dart: progress counting is not announced step by step [E]"
       ]
     },
     {
@@ -1205,7 +1207,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:03 +239 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/cap_warning_test.dart: the limit warning promises nothing that was not checked [E]"
+        "00:04 +257 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/cap_warning_test.dart: the limit warning promises nothing that was not checked [E]"
       ]
     },
     {
@@ -1213,10 +1215,10 @@
       "file": "lib/ui/backup_page.dart",
       "guard": "the earlier choice is offered again",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:04 +286 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/review_ui_test.dart: turning backup on again offers what was chosen before [E]",
-        "00:04 +291 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/review_ui_test.dart: a date chosen before is kept [E]"
+        "00:06 +309 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/review_ui_test.dart: turning backup on again offers what was chosen before [E]",
+        "00:06 +313 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/review_ui_test.dart: a date chosen before is kept [E]"
       ]
     },
     {
@@ -1224,10 +1226,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a limit never takes what may be the only copy",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:01 +98 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/protect_test.dart: a limit never takes files that left the album on the server [E]",
-        "00:01 +98 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/protect_test.dart: a limit never takes the files of an album that is gone [E]"
+        "00:01 +114 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/protect_test.dart: a limit never takes files that left the album on the server [E]",
+        "00:01 +114 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/protect_test.dart: a limit never takes the files of an album that is gone [E]"
       ]
     },
     {
@@ -1235,9 +1237,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a gone album is not counted as on the server",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:01 +98 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/protect_test.dart: a limit never takes the files of an album that is gone [E]"
+        "00:01 +114 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/protect_test.dart: a limit never takes the files of an album that is gone [E]"
       ]
     },
     {
@@ -1247,8 +1249,8 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:01 +100 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/protect_test.dart: keeping again after sign out needs no room for files here [E]",
-        "00:01 +101 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/protect_test.dart: a file of the same size with other bytes is not taken for it [E]"
+        "00:01 +115 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/protect_test.dart: keeping again after sign out needs no room for files here [E]",
+        "00:01 +116 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/protect_test.dart: a file of the same size with other bytes is not taken for it [E]"
       ]
     },
     {
@@ -1258,7 +1260,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:01 +101 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/protect_test.dart: files written under another folder are taken back too [E]"
+        "00:01 +116 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/protect_test.dart: files written under another folder are taken back too [E]"
       ]
     },
     {
@@ -1268,9 +1270,9 @@
       "status": "caught",
       "seconds": 45,
       "first_failures": [
-        "00:00 +11 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/guards_test.dart: on the real controllers off the charger is its own hold on downloads [E]",
-        "00:31 +309 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: what the long run says at its end off the charger it waits for the charger [E]",
-        "00:33 +313 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/review_test.dart: what the long run says at its end off the charger it waits for the charger [E]"
+        "00:00 +7 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/guards_test.dart: on the real controllers off the charger is its own hold on downloads [E]",
+        "00:31 +332 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end off the charger it waits for the charger [E]",
+        "00:31 +332 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/review_test.dart: what the long run says at its end off the charger it waits for the charger [E]"
       ]
     },
     {
@@ -1278,10 +1280,10 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a held removal stays held until it is answered",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:00 +22 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because new photos arrived [E]",
-        "00:00 +22 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because some photos came back [E]"
+        "00:01 +33 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because new photos arrived [E]",
+        "00:01 +34 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is not carried out because some photos came back [E]"
       ]
     },
     {
@@ -1289,9 +1291,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a partial list does not drop the question",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:00 +24 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]"
+        "00:01 +39 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a removal waiting for an answer is still asked after the server sent part of the list [E]"
       ]
     },
     {
@@ -1299,9 +1301,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "download again is for one album",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 15,
       "first_failures": [
-        "00:00 +42 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/keep_engine_test.dart: asking again on one album leaves the others removed [E]"
+        "00:01 +54 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/keep_engine_test.dart: asking again on one album leaves the others removed [E]"
       ]
     },
     {
@@ -1311,7 +1313,7 @@
       "status": "caught",
       "seconds": 16,
       "first_failures": [
-        "00:00 +25 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: stop keeping while a file is coming in during the download [E]"
+        "00:01 +37 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: stop keeping while a file is coming in during the download [E]"
       ]
     },
     {
@@ -1319,9 +1321,9 @@
       "file": "lib/core/keep_engine.dart",
       "guard": "a file dropped just after publishing is taken back",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 17,
       "first_failures": [
-        "00:00 +28 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: stop keeping while a file is coming in just after the file entered the library [E]"
+        "00:01 +40 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: stop keeping while a file is coming in just after the file entered the library [E]"
       ]
     },
     {
@@ -1329,9 +1331,9 @@
       "file": "lib/data/keep_store.dart",
       "guard": "a row that is gone is not written back",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:02 +202 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: a row that is gone is not written back [E]"
+        "00:02 +176 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: a row that is gone is not written back [E]"
       ]
     },
     {
@@ -1339,10 +1341,10 @@
       "file": "lib/core/upload_engine.dart",
       "guard": "a cut off upload goes behind the others",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:00 +30 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a cut off upload that can carry on keeps its place [E]",
-        "00:00 +33 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a video killed on every try does not block the older photos [E]"
+        "00:01 +41 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a cut off upload that can carry on keeps its place [E]",
+        "00:01 +43 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a video killed on every try does not block the older photos [E]"
       ]
     },
     {
@@ -1352,7 +1354,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:00 +29 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a cut off upload that can carry on keeps its place [E]"
+        "00:01 +41 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a cut off upload that can carry on keeps its place [E]"
       ]
     },
     {
@@ -1362,7 +1364,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:00 +30 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a refused key does not move a file to the back [E]"
+        "00:01 +42 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a refused key does not move a file to the back [E]"
       ]
     },
     {
@@ -1370,9 +1372,9 @@
       "file": "lib/background/upload_job.dart",
       "guard": "backup switched off holds uploads",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 19,
       "first_failures": [
-        "00:03 +223 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: turning backup off ends an upload that is running [E]"
+        "00:04 +157 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: turning backup off ends an upload that is running [E]"
       ]
     },
     {
@@ -1380,9 +1382,9 @@
       "file": "lib/background/backlog_run.dart",
       "guard": "switched off is not called paused",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:00 +32 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/core/held_and_stopped_test.dart: a run ended by switching backup off says so [E]"
+        "00:01 +43 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/held_and_stopped_test.dart: a run ended by switching backup off says so [E]"
       ]
     },
     {
@@ -1392,8 +1394,8 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:00 +13 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: what was sent is remembered with a new key for the same account [E]",
-        "00:00 +28 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: what was sent is remembered with a new address and the same key [E]"
+        "00:00 +5 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: what was sent is remembered with a new key for the same account [E]",
+        "00:00 +22 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: what was sent is remembered with a new address and the same key [E]"
       ]
     },
     {
@@ -1401,9 +1403,9 @@
       "file": "lib/data/settings.dart",
       "guard": "another account forgets what was sent",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:00 +82 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: what was sent is forgotten for another account [E]"
+        "00:01 +32 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: what was sent is forgotten for another account [E]"
       ]
     },
     {
@@ -1411,10 +1413,10 @@
       "file": "lib/app_controller.dart",
       "guard": "the same key is the same account",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 16,
       "first_failures": [
-        "00:00 +25 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: what was sent is remembered with a new address and the same key [E]",
-        "00:01 +102 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: a key without user.read a new address with the same key leaves backup on [E]"
+        "00:01 +17 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: what was sent is remembered with a new address and the same key [E]",
+        "00:02 +35 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: a key without user.read a new address with the same key leaves backup on [E]"
       ]
     },
     {
@@ -1422,9 +1424,9 @@
       "file": "lib/app_controller.dart",
       "guard": "kept albums can prove the account",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 15,
       "first_failures": [
-        "00:01 +163 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: a key without user.read a new key that shows the kept albums leaves backup on [E]"
+        "00:01 +113 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: a key without user.read a new key that shows the kept albums leaves backup on [E]"
       ]
     },
     {
@@ -1434,7 +1436,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:03 +231 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: on mobile data with Wi-Fi only the card says it waits [E]"
+        "00:03 +218 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: on mobile data with Wi-Fi only the card says it waits [E]"
       ]
     },
     {
@@ -1444,7 +1446,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:03 +240 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: on mobile data with Wi-Fi only the card says it waits [E]"
+        "00:03 +217 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: on mobile data with Wi-Fi only the card says it waits [E]"
       ]
     },
     {
@@ -1452,9 +1454,9 @@
       "file": "lib/app_controller.dart",
       "guard": "the network choice asks for the run state",
       "status": "caught",
-      "seconds": 15,
+      "seconds": 19,
       "first_failures": [
-        "00:03 +241 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: Wi-Fi only changed after backup is off starts no run [E]"
+        "00:05 +114 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: Wi-Fi only changed after backup is off starts no run [E]"
       ]
     },
     {
@@ -1464,7 +1466,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:02 +190 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: Check now says what came of it [E]"
+        "00:02 +159 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: Check now says what came of it [E]"
       ]
     },
     {
@@ -1472,9 +1474,9 @@
       "file": "lib/background/backlog.dart",
       "guard": "a broken run names no side",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:02 +204 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/app/account_and_settings_test.dart: a run that broke does not speak of backup when it is off [E]"
+        "00:02 +185 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/app/account_and_settings_test.dart: a run that broke does not speak of backup when it is off [E]"
       ]
     },
     {
@@ -1482,9 +1484,9 @@
       "file": "lib/ui/settings_page.dart",
       "guard": "picked photos are not On",
       "status": "caught",
-      "seconds": 16,
+      "seconds": 15,
       "first_failures": [
-        "00:05 +269 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/screens_test.dart: selected photos only does not read as on [E]"
+        "00:05 +288 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: selected photos only does not read as on [E]"
       ]
     },
     {
@@ -1492,9 +1494,9 @@
       "file": "lib/ui/settings_page.dart",
       "guard": "a refusal opens no settings",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 15,
       "first_failures": [
-        "00:04 +281 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/screens_test.dart: declining photo access does not open the phone settings [E]"
+        "00:06 +298 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: declining photo access does not open the phone settings [E]"
       ]
     },
     {
@@ -1502,9 +1504,9 @@
       "file": "lib/ui/kept_page.dart",
       "guard": "aged out photos are not called lost",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 16,
       "first_failures": [
-        "00:04 +288 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/screens_test.dart: photos that aged out of a date rule are not called lost [E]"
+        "00:05 +307 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: photos that aged out of a date rule are not called lost [E]"
       ]
     },
     {
@@ -1512,9 +1514,9 @@
       "file": "lib/ui/kept_page.dart",
       "guard": "Check now answers",
       "status": "caught",
-      "seconds": 14,
+      "seconds": 16,
       "first_failures": [
-        "00:04 +290 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/screens_test.dart: Check now says that it ran [E]"
+        "00:07 +313 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: Check now says that it ran [E]"
       ]
     },
     {
@@ -1584,7 +1586,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:05 +302 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/screens_test.dart: the help button hides the details it showed [E]"
+        "00:06 +327 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: the help button hides the details it showed [E]"
       ]
     },
     {
@@ -1594,8 +1596,8 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:05 +288 -1: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/screens_test.dart: new ones only names videos too [E]",
-        "00:05 +288 -2: C:/Users/Dax/AppData/Local/Temp/claude/s/455922730977/scratchpad/sf-r3/test/ui/gaps_test.dart: turning backup on asks, and new photos only is the default [E]"
+        "00:05 +309 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/gaps_test.dart: turning backup on asks, and new photos only is the default [E]",
+        "00:05 +311 -2: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: new ones only names videos too [E]"
       ]
     },
     {
@@ -1605,7 +1607,7 @@
       "status": "caught",
       "seconds": 15,
       "first_failures": [
-        "00:00 +15 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/backup_status_test.dart: waiting for Wi-Fi is said only when something would be sent [E]"
+        "00:00 +19 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/core/backup_status_test.dart: waiting for Wi-Fi is said only when something would be sent [E]"
       ]
     },
     {
@@ -1613,9 +1615,9 @@
       "file": "lib/keep_controller.dart",
       "guard": "age explains a question only when every held item is old",
       "status": "caught",
-      "seconds": 17,
+      "seconds": 15,
       "first_failures": [
-        "00:06 +291 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: age explains a removal only when every held item is older than the rule [E]"
+        "00:06 +308 -1: C:/Projects/Professional/Projects/Apps/stillferry/test/ui/screens_test.dart: age explains a removal only when every held item is older than the rule [E]"
       ]
     }
   ],
