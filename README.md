@@ -129,6 +129,7 @@ The last run printed `All tests passed!` with 356 tests, no analyzer issues and 
 
 Beyond the unit and widget tests:
 
+- `server/review/` is the server Google's reviewers sign in to, a Cloudflare worker in front of Immich's public demo. `node --test server/review/worker.test.js` runs its tests, also in CI ([notes](docs/play-closed-test.md#reviewer-server)).
 - `test/core/upload_property_test.dart` runs seeded random worlds (duplicate content, photos the server already holds, refused files, network faults, a flaky Wi-Fi gate, process kills) and requires the queue to converge with no photo uploaded twice.
 - `test/core/day_grouping_test.dart` and `test/ui/timeline_layout_test.dart` hold seeded property tests for the day grouping and for the scrubber layout against the real laid out scroll extent.
 - `test/core/keep_property_test.dart` runs 400 seeded random worlds for the sync: albums that change and vanish, a failing server, a person who edits and deletes, killed processes. Only unchanged files the app saved are ever deleted, a failed answer changes no album, and large removals wait.
@@ -156,7 +157,7 @@ Beyond the unit and widget tests:
 - Android starts the long run only while the app is on screen. New photos taken later are picked up by a periodic job, about every 15 minutes at best, and Android can delay it.
 - A Stop from Android's own task manager, or force stopping the app, ends the run until you open the app again.
 - The sign in is an API key typed by hand.
-- No public store listing. Version 1.0 was sent to a Google Play closed test; 1.1 and 2.0 have not been uploaded to Play ([staged listing text](docs/play/listing.md)). The release bundle is signed with a local upload key ([docs/release.md](docs/release.md)); a fresh clone without that key signs with the debug key.
+- No public store listing. Version 1.0 was published to a Google Play closed test and 2.0 was sent to the same test for review ([notes](docs/play-closed-test.md), [listing text](docs/play/listing.md)). The release bundle is signed with a local upload key ([docs/release.md](docs/release.md)); a fresh clone without that key signs with the debug key.
 
 ## Stack
 

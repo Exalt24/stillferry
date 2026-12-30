@@ -1,6 +1,6 @@
 # Play listing for version 2.0
 
-Staged text. Nothing here has been uploaded.
+Entered in the Console and sent for review on 2026-12-30.
 
 ## App name
 
@@ -65,9 +65,25 @@ Version 2.0 keeps chosen albums, favourites, recent months or a person on your p
 - Feature graphic 1024 by 500: `brand/play/feature-1024x500.png`.
 - Phone screenshots, 1080 by 2160, from the release build on an emulator with generated files: `docs/play/screenshots/`.
 
-## Before uploading 2.0
+## The 1.0 listing it replaced
 
-- The app name on the Console is "Stillferry: Photo Backup". Change it to the name above, since backup is no longer the main job.
-- Data safety: photos still leave the phone only for backup, which is now off by default. Answer "encrypted in transit" with No while plain HTTP is allowed.
-- Review the photo permission declaration from 1.0. Keeping albums needs no photo permission; backup of this phone still reads the library.
-- Replace the reviewer's sign in instructions with the text in [../play-closed-test.md](../play-closed-test.md): without a server and a key the app cannot be tried.
+Name "Stillferry: Photo Backup". Short description "Back up phone photos to your own Immich server and browse them by day". Screenshots `settings0.png`, `scrub.png`, `final.png` and `timeline-top.png`, still in the Console's asset library. Full description:
+
+```
+Stillferry is an unofficial Android app for people who run their own Immich server. It shows the photos on your phone as a timeline grouped by day and backs them up to your server in the background.
+
+What it does
+• Shows your photo library as a day by day grid with sticky date headers and a scrubber you can drag to jump to a month.
+• Marks each photo as only on the phone or already on the server, so you can see what is still waiting.
+• Uploads photos to your Immich server over your own connection, using an API key you create in your Immich account settings.
+• Keeps going in the background and picks up where it stopped if the app is closed or the phone restarts. The server checks each photo by its checksum, so the same photo is not stored twice.
+• You can limit uploads to Wi-Fi networks that are not metered, or pause them.
+
+What you need
+An Immich server of your own that the phone can reach, and an API key from Account Settings in Immich. The timeline works without a server.
+
+Your photos and privacy
+Photos go only to the server address you enter. There are no accounts, no ads and no analytics, and nothing is sent to the developer. The server address and key stay in the app's private storage on your phone. The app only reads your photos. It never changes or deletes them.
+
+Stillferry is not made by or affiliated with the Immich project. The source code is public at github.com/Exalt24/stillferry.
+```
