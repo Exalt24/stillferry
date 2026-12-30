@@ -156,6 +156,18 @@ abstract class KeepStore {
   /// removed during a download must not come back with its file.
   Future<bool> updateFile(KeptFile file);
   Future<void> deleteFile(String checksum);
+
+  /// The row of one content, or null.
+  Future<KeptFile?> file(String checksum);
+
+  /// The newest file a download run would take next, leaving out [skip], and how many there are.
+  Future<({KeptFile? next, int count})> due(int nowMs, Set<String> skip);
+
+  /// The files of the media library that a row already names.
+  Future<Set<int>> mediaIds();
+
+  /// The file is the person's from now on: backup counts it like any other photo of theirs.
+  Future<void> markOwn(int mediaId);
 }
 
 /// What the server says about one album.
@@ -647,7 +659,10 @@ class KeepEngine {
     if (id == null) return KeptState.capped;
     final file = await device.stat(id);
     if (file == null || file.trashed) return KeptState.lost;
-    if (await device.sha1(file.path) != row.checksum) return KeptState.changed;
+    if (await device.sha1(file.path) != row.checksum) {
+      await store.markOwn(id);
+      return KeptState.changed;
+    }
     if (!await device.delete(id)) return KeptState.done;
     out.deleted++;
     out.bytes += file.size;
@@ -666,6 +681,7 @@ class KeepEngine {
           out.bytes += file.size;
         } else {
           out.left++;
+          await store.markOwn(id);
         }
       }
     }
@@ -675,11 +691,20 @@ class KeepEngine {
 
   /// Notices files somebody else removed or edited, and ones restored from the phone's trash.
   Future<void> check() async {
-    for (final row in await store.files()) {
-      final id = row.mediaId;
-      if (id == null) continue;
-      if (row.state != KeptState.done && row.state != KeptState.lost) continue;
-      final file = await device.stat(id);
+    final rows = [
+      for (final f in await store.files())
+        if (f.mediaId != null &&
+            (f.state == KeptState.done || f.state == KeptState.lost))
+          f,
+    ];
+    if (rows.isEmpty) return;
+    final listed = <int, DeviceFile>{
+      for (final f in await device.list()) f.id: f,
+    };
+    for (final row in rows) {
+      // Asked one by one only for what the list does not show: moved out of the folder, in the
+      // trash, or gone.
+      final file = listed[row.mediaId] ?? await device.stat(row.mediaId!);
       if (file == null || file.trashed) {
         if (row.state == KeptState.done) {
           await store.updateFile(row.copyWith(state: KeptState.lost));
@@ -692,6 +717,7 @@ class KeepEngine {
         continue;
       }
       final same = await device.sha1(file.path) == row.checksum;
+      if (!same) await store.markOwn(file.id);
       await store.updateFile(
         row.copyWith(
           state: same ? KeptState.done : KeptState.changed,
@@ -805,7 +831,10 @@ class KeepEngine {
         for (final a in await store.members(album.id)) a.checksum,
     };
     for (final a in dropped) {
-      if (!wanted.contains(a.checksum)) await store.deleteFile(a.checksum);
+      if (wanted.contains(a.checksum)) continue;
+      final id = (await store.file(a.checksum))?.mediaId;
+      if (id != null) await store.markOwn(id);
+      await store.deleteFile(a.checksum);
     }
   }
 
@@ -826,10 +855,6 @@ class KeepEngine {
     ];
   }
 
-  bool _due(KeptFile f, int now) =>
-      f.state == KeptState.waiting ||
-      (f.state == KeptState.retry && f.nextAttemptMs <= now);
-
   /// Downloads what is waiting, newest first. Read again from the store before every file, so an
   /// album removed or added during a run counts at once.
   Future<KeepReport> download({int? deadlineMs}) async {
@@ -840,21 +865,24 @@ class KeepEngine {
     // Calls in a row the server did not answer. One may be that file's own trouble, two is the server.
     var silent = 0;
     bool overdue() => deadlineMs != null && nowMs() >= deadlineMs;
+    // Copies on the phone that no row names, by size. Looked for again only when work appears that was
+    // not there before (an album switched back on): what this run writes has its row.
+    Map<int, List<DeviceFile>>? unnamed;
+    var left = 0;
     while (!overdue()) {
-      final now = nowMs();
-      final due = [
-        for (final f in await store.files())
-          if (_due(f, now) && !tooLarge.contains(f.checksum)) f,
-      ]..sort((a, b) => b.takenMs.compareTo(a.takenMs));
-      if (due.isEmpty) break;
+      final due = await store.due(nowMs(), tooLarge);
+      final file = due.next;
+      if (file == null) break;
+      if (due.count >= left) unnamed = null;
+      left = due.count;
       // Nothing waiting is nothing held up.
       if (!await gate.allowed()) {
         report.block = KeepBlock.gate;
         break;
       }
-      final file = due.first;
       try {
-        if (await _adopt(file)) {
+        unnamed ??= await _unnamed();
+        if (await _adopt(file, unnamed[file.size])) {
           done++;
           continue;
         }
@@ -862,7 +890,7 @@ class KeepEngine {
           tooLarge.add(file.checksum);
           continue;
         }
-        final total = done + due.length;
+        final total = done + due.count;
         onProgress?.call(file, done, total, 0);
         var halted = false;
         final watching = Timer.periodic(watch, (_) async {
@@ -954,7 +982,7 @@ class KeepEngine {
   }
 
   Future<bool> _asked(KeptFile file) async =>
-      (await store.files()).any((f) => f.checksum == file.checksum);
+      await store.file(file.checksum) != null;
 
   Future<bool> _settled(KeptFile file, DeviceFile written) => store.updateFile(
     file.copyWith(
@@ -969,23 +997,34 @@ class KeepEngine {
 
   /// A file this app already wrote with these bytes (a kill between writing and noting it, an album
   /// kept a second time) is taken back instead of fetched again.
-  Future<bool> _adopt(KeptFile file) async {
-    final written = await device.list()
-      ..sort(
-        (a, b) =>
-            (a.folder == file.folder ? 0 : 1) -
-            (b.folder == file.folder ? 0 : 1),
-      );
-    final taken = {for (final f in await store.files()) f.mediaId};
-    for (final there in written) {
-      if (taken.contains(there.id)) continue;
-      if (there.trashed || there.size != file.size) continue;
+  Future<bool> _adopt(KeptFile file, List<DeviceFile>? sameSize) async {
+    if (sameSize == null) return false;
+    final inItsFolderFirst = [
+      ...sameSize.where((f) => f.folder == file.folder),
+      ...sameSize.where((f) => f.folder != file.folder),
+    ];
+    for (final candidate in inItsFolderFirst) {
+      // Listed a while ago: ask what it is now.
+      final there = await device.stat(candidate.id);
+      if (there == null || there.trashed || there.size != file.size) continue;
       if (await device.sha1(there.path) != file.checksum) continue;
       await _settled(file, there);
+      sameSize.remove(candidate);
       await remote.discard(file.checksum);
       return true;
     }
     return false;
+  }
+
+  Future<Map<int, List<DeviceFile>>> _unnamed() async {
+    final named = await store.mediaIds();
+    final sizes = <int, List<DeviceFile>>{};
+    for (final f in await device.list()) {
+      if (!f.trashed && !named.contains(f.id)) {
+        (sizes[f.size] ??= <DeviceFile>[]).add(f);
+      }
+    }
+    return sizes;
   }
 
   /// Tried again later without spending one of the file's tries: a home server can be out of reach

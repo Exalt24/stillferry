@@ -352,15 +352,25 @@ class KeepController extends ChangeNotifier {
     if (_reloading) return;
     _reloading = true;
     try {
-      final rows = await store.albums();
-      final members = <String, List<AlbumAsset>>{
-        for (final a in rows) a.id: await store.members(a.id),
-      };
-      final files = await store.files();
-      final views = keptViews(rows, members, files);
-      final total = files
-          .where((f) => f.state == KeptState.done)
-          .fold<int>(0, (sum, f) => sum + f.size);
+      // The rows are read again only when one of them changed.
+      final revision = await app.db.revision('kept');
+      if (revision != _revision) {
+        final rows = await store.albums();
+        final members = <String, List<AlbumAsset>>{
+          for (final a in rows) a.id: await store.members(a.id),
+        };
+        final files = await store.files();
+        _views = keptViews(rows, members, files);
+        _total = files
+            .where((f) => f.state == KeptState.done)
+            .fold<int>(0, (sum, f) => sum + f.size);
+        _dueSizes = [
+          for (final f in files)
+            if (f.state == KeptState.waiting || f.state == KeptState.retry)
+              f.size,
+        ];
+        _revision = revision;
+      }
       final state = await media.backlogState();
       final pausedNow = await app.settings.flag(SettingKeys.keepPaused);
       final stoppedNow = await media.stopPressed();
@@ -370,24 +380,19 @@ class KeepController extends ChangeNotifier {
       final metered =
           await app.settings.flag(SettingKeys.wifiOnly, fallback: true) &&
           await media.isMetered();
+      await app.lookAtNetwork();
+      final awayNow = app.awayFromHome;
       final capNow = await app.settings.storageCap();
       final attachNow = !await app.settings.flag(SettingKeys.attachOff);
-      final due = files.where(
-        (f) => f.state == KeptState.waiting || f.state == KeptState.retry,
-      );
       var tooLarge = 0;
-      if (due.isNotEmpty) {
+      if (_dueSizes.isNotEmpty) {
         final free = await media.freeBytes();
-        tooLarge = due
-            .where((f) => f.size * 2 + KeepEngine.defaultSpare > free)
+        tooLarge = _dueSizes
+            .where((size) => size * 2 + KeepEngine.defaultSpare > free)
             .length;
       }
       final signature = [
-        for (final v in views)
-          '${v.album.id} ${v.album.name} ${v.total} ${v.onPhone} ${v.waiting} ${v.failed} '
-              '${v.lost} ${v.bytes} ${v.frees} ${v.capped} ${v.inOtherFolder} '
-              '${v.album.held.length} ${v.album.problem.name} ${v.onlyCopy}',
-        total,
+        revision,
         state,
         pausedNow,
         stoppedNow,
@@ -395,16 +400,15 @@ class KeepController extends ChangeNotifier {
         plugged,
         refused,
         metered,
+        awayNow,
         capNow,
         attachNow,
         tooLarge,
-        // A file can change state without changing any count the albums show.
-        for (final f in files) f.state.index,
       ].join('|');
       if (signature == _signature) return;
       _signature = signature;
-      kept = views;
-      bytes = total;
+      kept = _views;
+      bytes = _total;
       running = state;
       paused = pausedNow;
       stopped = stoppedNow;
@@ -412,6 +416,9 @@ class KeepController extends ChangeNotifier {
       charging = plugged;
       keyRefused = refused;
       offWifi = metered;
+      final cameHome = away && !awayNow;
+      away = awayNow;
+      if (cameHome) unawaited(loadAlbums());
       cap = capNow;
       attach = attachNow;
       noRoom = tooLarge;
@@ -422,6 +429,10 @@ class KeepController extends ChangeNotifier {
   }
 
   String _signature = '';
+  int _revision = -1;
+  List<KeptView> _views = const <KeptView>[];
+  int _total = 0;
+  List<int> _dueSizes = const <int>[];
 
   KeptView? viewOf(String albumId) =>
       kept.where((v) => v.album.id == albumId).firstOrNull;

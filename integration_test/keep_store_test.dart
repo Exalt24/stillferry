@@ -104,12 +104,24 @@ void main() {
         await d.execute(
           "INSERT INTO settings VALUES('api_key', 'k'), ('server_url', 'u')",
         );
+        for (final table in const <String>[
+          'local_assets(id INTEGER PRIMARY KEY, name TEXT NOT NULL, taken_ms INTEGER NOT NULL, modified_ms INTEGER NOT NULL, size INTEGER NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, mime TEXT NOT NULL, path TEXT NOT NULL, checksum TEXT, checksum_size INTEGER, checksum_modified INTEGER, seen_gen INTEGER NOT NULL DEFAULT 0)',
+          'remote_assets(remote_id TEXT PRIMARY KEY, checksum TEXT NOT NULL, name TEXT NOT NULL, taken_ms INTEGER NOT NULL, video INTEGER NOT NULL DEFAULT 0)',
+          'uploads(local_id INTEGER PRIMARY KEY, checksum TEXT NOT NULL, path TEXT NOT NULL, name TEXT NOT NULL, taken_ms INTEGER NOT NULL, modified_ms INTEGER NOT NULL, status INTEGER NOT NULL, attempts INTEGER NOT NULL, next_attempt_ms INTEGER NOT NULL, leased_ms INTEGER NOT NULL, remote_id TEXT, last_error TEXT, duplicate INTEGER NOT NULL, upload_url TEXT)',
+          'server_trash(checksum TEXT PRIMARY KEY)',
+        ]) {
+          await d.execute('CREATE TABLE $table');
+        }
       },
     );
     await old.close();
     final upgraded = await AppDb.open(path: path);
     expect(await AppSettings(upgraded).flag(SettingKeys.backupOn), isTrue);
     expect(await SqliteKeepStore(upgraded).albums(), isEmpty);
+    // The counter the screen reads is moved by the database itself.
+    final before = await upgraded.revision('timeline');
+    await upgraded.db.execute("INSERT INTO server_trash VALUES('x')");
+    expect(await upgraded.revision('timeline'), before + 1);
     await upgraded.close();
 
     final clean = await fresh('new_install_test.db');

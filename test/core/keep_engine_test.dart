@@ -84,6 +84,28 @@ void main() {
     expect(onPhone(), {'edited'});
   });
 
+  test(
+    'files left behind during a run are taken back, not fetched again',
+    () async {
+      final two = [asset('x'), asset('y')];
+      final e = await kept('Two', two);
+      final one = assets('a', 2);
+      server.albums['One'] = one;
+      await e.keep(album('One'), one);
+      // While the run is going the person keeps the files of a held removal, and the items come back.
+      server.onFetch = () async {
+        server.onFetch = null;
+        final row = (await store.albums()).singleWhere((a) => a.id == 'Two');
+        await store.putAlbum(row.copyWith(held: {for (final a in two) a.id}));
+        await e.keepRemoved('Two', {for (final a in two) a.id});
+        await e.keep(album('Two'), two);
+      };
+      await e.download();
+      expect(server.fetches, 4);
+      expect(phone.mine.length, 4);
+    },
+  );
+
   test('a photo the phone already has is not downloaded', () async {
     phone.others = {'a0'};
     await kept('A', assets('a', 2));

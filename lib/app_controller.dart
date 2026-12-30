@@ -239,7 +239,7 @@ class AppController extends ChangeNotifier {
         await _reload(force: true);
         _poll ??= Timer.periodic(
           const Duration(seconds: 1),
-          (_) => unawaited(refreshTimeline()),
+          (_) => unawaited(_tick()),
         );
         await refreshAll();
         // Turned on, or allowed just now: the first run starts by itself.
@@ -435,20 +435,39 @@ class AppController extends ChangeNotifier {
 
   Future<void> refreshTimeline() => _reload(force: false);
 
+  bool _ticking = false;
+  DateTime _quietUntil = DateTime(0);
+
+  /// The once a second look. A reload that was slow is left to rest for a while, so a large library
+  /// that is changing does not take the whole of a slow phone.
+  Future<void> _tick() async {
+    if (_ticking || DateTime.now().isBefore(_quietUntil)) return;
+    _ticking = true;
+    final watch = Stopwatch()..start();
+    try {
+      await refreshTimeline();
+    } finally {
+      _ticking = false;
+      _quietUntil = DateTime.now().add(watch.elapsed * 4);
+    }
+  }
+
   Future<void> _reload({required bool force}) async {
     final state = await media.backlogState();
-    final queue = await db.queueCounts();
-    final remote = await db.remoteAssets();
-    final local = await db.backupAssets();
+    // Read first: a change that lands while the rows are read is picked up by the next look.
+    final revision = await db.revision('timeline');
     authFailed = await settings.flag(SettingKeys.authFailed);
     stopped =
         await settings.flag(SettingKeys.backupStopped) ||
         await media.stopPressed(uploads: true);
     offWifi = wifiOnly && await media.isMetered();
-    sendable = offWifi && await _sendable();
-    final sig =
-        '$offWifi|$since|${local.length}|${remote.length}|$queue|${local.where((a) => a.checksum != null).length}|$authFailed|$stopped|$state';
+    await lookAtNetwork();
+    final sig = '$offWifi|$since|$revision|$authFailed|$stopped|$state';
     if (!force && sig == _signature) return;
+    sendable = offWifi && await _sendable();
+    final queue = await db.queueCounts();
+    final remote = await db.remoteAssets();
+    final local = await db.backupAssets();
     // A run that just ended may have crossed a refresh of ours, so ask the server again.
     final ended = backlog == BacklogState.running && state == BacklogState.idle;
     backlog = state;

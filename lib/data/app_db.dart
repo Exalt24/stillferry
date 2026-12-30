@@ -2,6 +2,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import 'package:stillferry_media/stillferry_media.dart';
 
+import '../core/keep_engine.dart' show KeptState;
 import '../core/models.dart';
 import '../core/upload_engine.dart';
 import 'busy_retry.dart';
@@ -15,7 +16,7 @@ class AppDb {
 
   final Database db;
 
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
 
   static Future<AppDb> open({String? path}) async {
     final file = path ?? p.join(await getDatabasesPath(), 'stillferry.db');
@@ -61,6 +62,7 @@ class AppDb {
           'CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)',
         );
         await _createKept(d);
+        await _toVersion4(d);
       },
       onUpgrade: (d, from, to) async {
         if (from < 2) {
@@ -80,6 +82,7 @@ class AppDb {
             "FROM settings WHERE key = 'api_key'",
           );
         }
+        if (from < 4) await _toVersion4(d);
       },
     );
     return AppDb._(db);
@@ -106,6 +109,56 @@ class AppDb {
       next_attempt_ms INTEGER NOT NULL, error TEXT)''');
   }
 
+  /// Which tables each counter watches: the timeline and its counts, and the kept albums' cards.
+  static const Map<String, List<String>> _counted = <String, List<String>>{
+    'timeline': <String>[
+      'local_assets',
+      'remote_assets',
+      'uploads',
+      'server_trash',
+      'kept_files',
+      'own_files',
+    ],
+    'kept': <String>['kept_albums', 'kept_members', 'kept_files'],
+  };
+
+  /// Version 4: the files given back to the person, a mark on checksums read under other rights,
+  /// an index for the download loop, and counters that say whether anything changed without reading
+  /// the tables. The counters are kept by the database itself, so every writer moves them.
+  static Future<void> _toVersion4(Database d) async {
+    await d.execute('CREATE TABLE own_files(media_id INTEGER PRIMARY KEY)');
+    await d.execute(
+      'ALTER TABLE local_assets ADD COLUMN other_access INTEGER NOT NULL DEFAULT 0',
+    );
+    await d.execute(
+      'CREATE INDEX kept_file_state ON kept_files(state, taken_ms)',
+    );
+    await d.execute(
+      'CREATE TABLE revisions(name TEXT PRIMARY KEY, n INTEGER NOT NULL)',
+    );
+    for (final MapEntry(key: name, value: tables) in _counted.entries) {
+      await d.execute("INSERT INTO revisions VALUES('$name', 0)");
+      for (final table in tables) {
+        for (final change in const <String>['INSERT', 'UPDATE', 'DELETE']) {
+          await d.execute(
+            'CREATE TRIGGER rev_${name}_${table}_$change AFTER $change ON $table '
+            "BEGIN UPDATE revisions SET n = n + 1 WHERE name = '$name'; END",
+          );
+        }
+      }
+    }
+  }
+
+  /// Goes up with every change to what [name] counts.
+  Future<int> revision(String name) async {
+    final rows = await db.query(
+      'revisions',
+      where: 'name = ?',
+      whereArgs: [name],
+    );
+    return rows.single['n']! as int;
+  }
+
   /// Forgets which albums are kept, for another server or a sign out. The files stay on the phone.
   Future<void> forgetKept() => retryWhileBusy(() async {
     final batch = db.batch()
@@ -130,9 +183,32 @@ class AppDb {
         await batch.commit(noResult: true);
       });
 
-  /// Every file is hashed again on the next scan.
-  Future<void> forgetChecksums() => retryWhileBusy(
-    () => db.rawUpdate('UPDATE local_assets SET checksum = NULL'),
+  /// Every checksum the server is known to hold, or has been sent.
+  static final String _held =
+      'SELECT checksum FROM remote_assets UNION SELECT checksum FROM server_trash '
+      'UNION SELECT checksum FROM uploads WHERE status = ${UploadStatus.done.index}';
+
+  /// The right to read where photos were taken came or went, and with it the bytes an app reads.
+  /// Every file is read again, except the ones whose checksum the server holds: reading those again
+  /// would send the same photo a second time.
+  Future<void> accessChanged() => retryWhileBusy(() async {
+    final batch = db.batch()
+      ..rawUpdate(
+        'UPDATE local_assets SET other_access = '
+        '(checksum IS NOT NULL AND checksum IN ($_held))',
+      )
+      ..rawUpdate(
+        'UPDATE local_assets SET checksum = NULL WHERE other_access = 0',
+      );
+    await batch.commit(noResult: true);
+  });
+
+  /// A checksum kept for the server's sake is read again once the server no longer holds it.
+  Future<void> dropStaleChecksums() => retryWhileBusy(
+    () => db.rawUpdate(
+      'UPDATE local_assets SET checksum = NULL, other_access = 0 '
+      'WHERE other_access = 1 AND checksum NOT IN ($_held)',
+    ),
   );
 
   Future<void> replaceTrash(Set<String> checksums) => retryWhileBusy(() async {
@@ -233,10 +309,32 @@ class AppDb {
     return <LocalAsset>[for (final r in rows) _local(r)];
   }
 
-  /// What backup may send: everything but the albums kept from the server.
-  Future<List<LocalAsset>> backupAssets() async => [
-    for (final a in await localAssets())
-      if (!isKeptPath(a.path)) a,
+  /// What backup may send and counts: the phone's own photos. A copy Stillferry keeps from the
+  /// server is not one, until the person keeps it after it left its album or edits it: then it may
+  /// be the only copy there is.
+  Future<List<LocalAsset>> backupAssets() async {
+    final own = <int>{
+      for (final r in await db.rawQuery(
+        'SELECT media_id FROM own_files UNION SELECT media_id FROM kept_files '
+        'WHERE state = ${KeptState.changed.index} AND media_id IS NOT NULL',
+      ))
+        r['media_id']! as int,
+    };
+    return [
+      for (final a in await localAssets())
+        if (!isKeptPath(a.path) || own.contains(a.id)) a,
+    ];
+  }
+
+  /// Path and checksum of every file that has one, without the ones in [except].
+  Future<List<(String, String)>> checksumPaths(Set<int> except) async => [
+    for (final r in await db.query(
+      'local_assets',
+      columns: const <String>['id', 'path', 'checksum'],
+      where: 'checksum IS NOT NULL',
+    ))
+      if (!except.contains(r['id']! as int))
+        (r['path']! as String, r['checksum']! as String),
   ];
 
   /// Photos with no checksum, or whose file changed since the checksum was taken.
@@ -267,6 +365,7 @@ class AppDb {
           'checksum': checksum,
           'checksum_size': a.size,
           'checksum_modified': a.modifiedMs,
+          'other_access': 0,
         },
         where: 'id = ?',
         whereArgs: [id],

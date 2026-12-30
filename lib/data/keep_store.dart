@@ -93,23 +93,78 @@ class SqliteKeepStore implements KeepStore {
 
   @override
   Future<List<KeptFile>> files() async => [
-    for (final r in await _db.db.query('kept_files'))
-      KeptFile(
-        checksum: r['checksum']! as String,
-        assetId: r['asset_id']! as String,
-        name: r['name']! as String,
-        mime: r['mime']! as String,
-        takenMs: r['taken_ms']! as int,
-        size: r['size']! as int,
-        folder: r['folder']! as String,
-        state: KeptState.values[r['state']! as int],
-        mediaId: r['media_id'] as int?,
-        modifiedMs: r['modified_ms']! as int,
-        attempts: r['attempts']! as int,
-        nextAttemptMs: r['next_attempt_ms']! as int,
-        error: r['error'] as String?,
-      ),
+    for (final r in await _db.db.query('kept_files')) _file(r),
   ];
+
+  KeptFile _file(Map<String, Object?> r) => KeptFile(
+    checksum: r['checksum']! as String,
+    assetId: r['asset_id']! as String,
+    name: r['name']! as String,
+    mime: r['mime']! as String,
+    takenMs: r['taken_ms']! as int,
+    size: r['size']! as int,
+    folder: r['folder']! as String,
+    state: KeptState.values[r['state']! as int],
+    mediaId: r['media_id'] as int?,
+    modifiedMs: r['modified_ms']! as int,
+    attempts: r['attempts']! as int,
+    nextAttemptMs: r['next_attempt_ms']! as int,
+    error: r['error'] as String?,
+  );
+
+  @override
+  Future<KeptFile?> file(String checksum) async {
+    final rows = await _db.db.query(
+      'kept_files',
+      where: 'checksum = ?',
+      whereArgs: [checksum],
+    );
+    return rows.isEmpty ? null : _file(rows.single);
+  }
+
+  @override
+  Future<({KeptFile? next, int count})> due(int nowMs, Set<String> skip) async {
+    final where = StringBuffer(
+      '(state = ${KeptState.waiting.index} OR '
+      '(state = ${KeptState.retry.index} AND next_attempt_ms <= ?))',
+    );
+    if (skip.isNotEmpty) {
+      where.write(
+        ' AND checksum NOT IN (${List.filled(skip.length, '?').join(',')})',
+      );
+    }
+    final args = <Object>[nowMs, ...skip];
+    final first = await _db.db.query(
+      'kept_files',
+      where: '$where',
+      whereArgs: args,
+      orderBy: 'taken_ms DESC, checksum',
+      limit: 1,
+    );
+    if (first.isEmpty) return (next: null, count: 0);
+    final count = await _db.db.rawQuery(
+      'SELECT COUNT(*) AS n FROM kept_files WHERE $where',
+      args,
+    );
+    return (next: _file(first.single), count: count.single['n']! as int);
+  }
+
+  @override
+  Future<Set<int>> mediaIds() async => {
+    for (final r in await _db.db.query(
+      'kept_files',
+      columns: const <String>['media_id'],
+      where: 'media_id IS NOT NULL',
+    ))
+      r['media_id']! as int,
+  };
+
+  @override
+  Future<void> markOwn(int mediaId) => retryWhileBusy(
+    () => _db.db.insert('own_files', <String, Object?>{
+      'media_id': mediaId,
+    }, conflictAlgorithm: ConflictAlgorithm.ignore),
+  );
 
   @override
   Future<void> putFile(KeptFile f) => retryWhileBusy(

@@ -47,12 +47,12 @@ class SyncService {
   }
 
   /// Android hands out different bytes with and without access to GPS positions, so a change in that
-  /// access means every checksum has to be taken again.
+  /// access means checksums have to be taken again.
   Future<void> _checkLocationAccess() async {
     final now = await media.hasMediaLocation() ? '1' : '0';
     final before = await db.setting(SettingKeys.hashedWithLocation);
     if (before == now) return;
-    if (before != null) await db.forgetChecksums();
+    if (before != null) await db.accessChanged();
     await db.putSetting(SettingKeys.hashedWithLocation, now);
   }
 
@@ -117,6 +117,7 @@ class SyncService {
     }
     await db.replaceTrash(trashed);
     await db.replaceRemote(remote);
+    await db.dropStaleChecksums();
     return remote.length;
   }
 }

@@ -2,6 +2,7 @@
 library;
 
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 import 'package:stillferry_media/stillferry_media.dart';
@@ -157,12 +158,14 @@ class MediaKeepDevice implements KeepDevice {
       return const <String>{};
     }
     final own = <int>{for (final m in await media.keptList()) m.id};
-    return <String>{
-      for (final a in await db.localAssets())
-        if (a.checksum != null &&
-            !own.contains(a.id) &&
-            File(a.path).existsSync())
-          a.checksum!,
-    };
+    return _stillThere(await db.checksumPaths(own));
   }
 }
+
+/// One look at the disk per photo, off the thread that draws the screen.
+Future<Set<String>> _stillThere(List<(String, String)> files) => Isolate.run(
+  () => <String>{
+    for (final (path, checksum) in files)
+      if (File(path).existsSync()) checksum,
+  },
+);

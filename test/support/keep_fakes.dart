@@ -48,6 +48,30 @@ class MemKeepStore implements KeepStore {
 
   @override
   Future<void> deleteFile(String checksum) async => fileRows.remove(checksum);
+  @override
+  Future<KeptFile?> file(String checksum) async => fileRows[checksum];
+  @override
+  Future<({KeptFile? next, int count})> due(int nowMs, Set<String> skip) async {
+    final due = [
+      for (final f in fileRows.values)
+        if ((f.state == KeptState.waiting ||
+                (f.state == KeptState.retry && f.nextAttemptMs <= nowMs)) &&
+            !skip.contains(f.checksum))
+          f,
+    ]..sort((a, b) => b.takenMs.compareTo(a.takenMs));
+    return (next: due.firstOrNull, count: due.length);
+  }
+
+  @override
+  Future<Set<int>> mediaIds() async => {
+    for (final f in fileRows.values) ?f.mediaId,
+  };
+
+  /// The files handed back to the person.
+  final Set<int> own = <int>{};
+
+  @override
+  Future<void> markOwn(int mediaId) async => own.add(mediaId);
 }
 
 /// The server: albums by id. A missing id is a deleted album.
