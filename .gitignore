@@ -47,5 +47,8 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
+# Local state of the review server's deploy tool
+.wrangler/
+
 # Perfetto traces are 30 MB each: regenerate with tools/anr_drill.py
 *.pftrace

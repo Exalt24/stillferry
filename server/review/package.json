@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "schema": "npx wrangler@4 d1 execute stillferry-review --remote --file schema.sql --yes",
+    "deploy": "npx wrangler@4 pages deploy public --project-name stillferry-review --branch main"
+  }
+}
